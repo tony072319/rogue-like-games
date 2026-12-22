@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>七种像素画风小样</title>
+<meta name="claude:search" content="Seven small animated pixel-art scenes for a roguelike with a gambling feel, shown one under another. Tap a scene to open a chest, spin a slot machine, roll dice or flip a card. Used to compare art styles and pick one by number.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:fp12;src:url(assets/fp12.woff2)}@font-face{font-family:fp10;src:url(assets/fp10.woff2)}
+:root{color-scheme:dark;--bg:#17131c;--ink:#f4ecdf;--dim:#b3a7b5;--hot:#ff6a4d}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+header,section,footer{max-width:1240px;margin:0 auto;padding:0 16px}header{padding-top:28px}
+h1{font:400 36px/1.15 fp12,system-ui;margin:0 0 6px}p{margin:0;color:var(--dim)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:10px 16px}
+nav a{flex:1;max-width:72px;height:44px;display:grid;place-items:center;background:#2a2231;color:var(--ink);font:24px/1 fp12,monospace;text-decoration:none}nav a:hover{background:#3b3045}
+nav a.on{background:var(--hot);color:#1d0d0a}a:focus-visible,canvas:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+section{padding-bottom:44px}.h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 8px}
+h2{font:400 24px/1.3 fp12,system-ui;margin:0}h2 b{color:var(--hot);font-weight:400;margin-right:8px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#0b0912;cursor:pointer;touch-action:manipulation}
+footer{padding-bottom:48px;font-size:14px;color:var(--dim)}footer a{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><h1>七种像素画风小样</h1><p>都会动。点一下画面，看它“开奖”是什么感觉，然后告诉我编号。</p></header>
+<nav id="nav" aria-label="跳到某种画风"></nav><main id="list"></main>
+<footer><p>画面里的角色、怪物、图标和场景来自免费可商用（CC0）素材，作者：ansimuz、Pixel-boy（Sparklin Labs）、Clint Bellanger、gnola14、ArMM1998、IshtartPixels，经 <a href="https://opengameart.org">OpenGameArt</a> 下载。中文像素字体改自 TakWolf 的 Fusion Pixel（<a href="assets/OFL.txt">OFL 授权</a>）。老虎机用 Blender 建模。排版、配色、光效和动效由 AI 编写。这些是画风小样，不是正式游戏。</p></footer>
+<script src="engine.js"></script><script src="scenes1.js"></script><script src="scenes2.js"></script><script src="scenes3.js"></script><script src="main.js"></script>
+</body></html>
