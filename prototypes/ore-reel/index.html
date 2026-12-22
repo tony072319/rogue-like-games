@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>矿老虎 · 试玩原型</title>
+<meta name="claude:search" content="像素风 roguelike 小游戏的试玩原型。白天在地下一格一格挖矿，晚上挖到的矿变成老虎机上的图案，转出来就开火守家。三天三夜一局，有道具、宝箱和首领。玩法接近挖矿守家和老虎机构筑。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:fp12;src:url(assets/fp12.woff2)}
+:root{--ink:#fff1cf;--dim:#d9b48c;--bark:#2a1a1c;--wood:#5a2f22;--wood2:#7c4229;--edge:#170d12;--sun:#ffb438;--leaf:#8fd11f;--red:#f0492e;--px:16px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#160e14 url(assets/cave.png);background-size:480px;color:var(--ink);font:var(--px)/1.5 fp12,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+main{container-type:inline-size;position:relative;height:100dvh;width:min(100vw,68dvh,620px);min-width:min(100vw,340px);margin:auto;display:flex;flex-direction:column;background:var(--bark);box-shadow:0 0 0 4px var(--edge)}
+button{font:inherit;color:var(--ink);background:var(--wood2);border:0;padding:0 14px;min-height:44px;cursor:pointer;box-shadow:inset 0 3px #a65a34,inset 0 -4px #4b2519,0 0 0 3px var(--edge);border-radius:3px}
+button:active{transform:translateY(2px)}button:disabled{filter:saturate(.3) brightness(.65);cursor:default;transform:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.go{background:var(--leaf);color:#1d2a06;box-shadow:inset 0 3px #c8f25c,inset 0 -4px #5f9410,0 0 0 3px var(--edge)}
+.hot{background:var(--red);box-shadow:inset 0 3px #ff8a5c,inset 0 -4px #a82418,0 0 0 3px var(--edge)}
+#hud{padding:8px 10px 8px;background:var(--wood);box-shadow:0 3px var(--edge);z-index:2}
+.row{display:flex;align-items:center;gap:12px;white-space:nowrap}.row>:last-child{margin-inline-end:0}
+.sp{flex:1}
+#hud b{font-weight:400;color:var(--sun)}
+#hud button{min-height:32px;padding:0 9px}
+#bar{position:relative;height:14px;margin:8px 0 6px;background:var(--edge);display:flex;border:3px solid var(--edge);border-radius:3px}
+#bar i{display:block;height:100%}#bar i:nth-child(1){background:#68c7f2}#bar i:nth-child(2){background:#ff8a2b}#bar i:nth-child(3){background:#6a49b8}
+#cur{position:absolute;inset:0 0 0 auto;background:#170d12a8;transition:width .15s}
+#cur::before{content:"";position:absolute;left:-5px;top:-4px;width:9px;height:16px;background:#fff1cf;box-shadow:0 0 0 2px var(--edge)}
+.bad{color:#ff8a6a}.good{color:var(--leaf)}
+#bm.off{text-decoration:line-through;color:var(--dim)}
+.ch{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.mon{width:43px;height:32px;margin:-6px 0;background:url(assets/chip.png) calc(var(--i)*-43px) 0/172px 32px}
+#view{position:relative;flex:1;min-height:0;overflow:hidden;background:#160e14}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer;touch-action:none}
+#rel{position:absolute;left:6px;top:6px;display:flex;gap:4px;padding:0;background:none;box-shadow:none;min-height:0;flex-wrap:wrap;max-width:70%}
+#rel:empty{display:none}
+#rel i{background-color:#170d12b0;border-radius:3px}
+#tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:94%;background:#170d12e0;padding:4px 12px;border-radius:3px;text-align:center;pointer-events:none}
+#tip.up{bottom:auto;top:46px}
+#tip:empty{display:none}
+#dock{background:var(--wood);padding:11px 10px 12px;box-shadow:0 -3px var(--edge);display:grid;gap:10px;z-index:2}
+#dock .row>button{flex:1}
+.bag{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.bag button,.slot{width:42px;height:42px;min-height:0;padding:0;background:#3a1f1a;box-shadow:inset 0 0 0 3px #170d12,0 0 0 2px #a65a34;border-radius:3px;display:grid;place-items:center;flex:none}
+i.o,i.r{display:inline-block;width:34px;height:34px;flex:none;background:url(assets/ore.png) calc(var(--i)*-34px) 0;image-rendering:pixelated}
+i.r{background-image:url(assets/relic.png)}
+i.s{width:22px;height:22px;background-size:auto 22px;background-position-x:calc(var(--i)*-22px);image-rendering:auto;vertical-align:-5px}
+#sheet{position:absolute;inset:0;background:#120a10c4;display:grid;place-items:center;padding:12px;z-index:5;overflow:auto;overscroll-behavior:contain}
+#sheet[hidden]{display:none}
+#sheet.title{background:none;align-content:space-between;padding-top:5dvh}
+#sheet.title h1{font-size:calc(var(--px)*6);color:#fff1cf;text-shadow:0 5px #c8501e,0 10px var(--edge),4px 0 var(--edge),-4px 0 var(--edge),0 -4px var(--edge)}
+.load{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:9px}.load .card{display:grid;justify-items:center;padding:7px 2px;gap:2px}
+.panel>.go:last-child{position:sticky;bottom:0;z-index:1}
+.panel{width:100%;max-width:500px;background:var(--wood);padding:18px 16px 16px;box-shadow:inset 0 0 0 3px #a65a34,0 0 0 4px var(--edge);border-radius:4px;display:grid;gap:12px;animation:in .22s cubic-bezier(.2,1.5,.5,1)}
+@keyframes in{from{transform:translateY(24px) scale(.97);opacity:0}}
+h1,h2{margin:0;font-weight:400;line-height:1.1;font-size:calc(var(--px)*2);color:var(--sun)}
+h1{font-size:calc(var(--px)*4);text-shadow:0 4px var(--edge);text-align:center}
+p{margin:0}.dim{color:var(--dim)}
+.card{display:flex;gap:12px;align-items:center;text-align:start;width:100%;padding:9px 12px;min-height:60px;background:#44231c;box-shadow:inset 0 0 0 2px #7c4229,0 0 0 3px var(--edge)}
+.card span{flex:1}.card em{font-style:normal;color:var(--sun);white-space:nowrap}
+.card.on{box-shadow:inset 0 0 0 3px var(--leaf),0 0 0 3px var(--edge)}
+.card.off{box-shadow:inset 0 0 0 3px var(--sun),0 0 0 3px var(--edge)}
+.pool{display:flex;flex-wrap:wrap;gap:6px 14px}
+.pool span{display:inline-flex;align-items:center;gap:4px}
+.how{display:grid;gap:9px}.how div{display:flex;gap:12px;align-items:center}
+.stat{display:grid;grid-template-columns:1fr auto;gap:3px 12px}.stat b{font-weight:400;color:var(--sun);text-align:end}
+.box{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 0}
+.box .big{transform:scale(2);margin:26px}
+.shake{animation:sh .09s 9 alternate}@keyframes sh{from{rotate:-7deg}to{rotate:7deg}}
+.pop{animation:pop .5s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{scale:0;rotate:-40deg}}
+.t3{color:#7ff0ff}.t2{color:var(--sun)}
+@container(max-width:380px){.row{gap:8px}.bag{gap:5px}.bag button,.slot{width:38px}.bag:has(:nth-child(8)) .dim:first-child{display:none}}
+@media(max-height:620px){#hud{padding-block:5px}#dock{padding-block:8px;gap:8px}.panel{padding:12px;gap:8px}#sheet.title h1{font-size:calc(var(--px)*4)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header id="hud"></header>
+<div id="view"><canvas id="cv" tabindex="0" aria-label="游戏画面。方向键挖矿，数字键锁图案，空格开火"></canvas><button id="rel" aria-label="看我的道具"></button><div id="tip" role="status"></div></div>
+<footer id="dock"></footer>
+<div id="sheet" hidden></div>
+</main>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
