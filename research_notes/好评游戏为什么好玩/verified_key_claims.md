@@ -1,0 +1,172 @@
+# 已经二次核对过的关键说法（写报告时以这里的措辞为准）
+
+整理日期 2026-12-23。两位核对员把下面每条对回了原文前后几句。别的笔记里如果说法不同，以这里为准。“站不住”的不要用。玩家说法的编号是 Steam 商店编号:评测号，评测来自该游戏商店页。
+
+## 作者自述、研究和市场
+
+- 【站得住】Dome Keeper 作者说，挖矿之所以有意思，是因为打怪给它加了时间限制，不然你其实不用做什么有意思的决定。
+  - 原文：“This gets interesting because of the time constraint put on the mining by the battles—otherwise you wouldn't really need to decide anything interesting.”
+  - 出处：https://www.gamedeveloper.com/road-to-igf-2023/how-dome-keeper-focuses-on-systems-that-feed-into-one-another
+  - 注意：没有断章取义。前一句说的是玩家要做几百个小决定（往哪挖、带多少矿等），“有意思”指的是这些决定。这是作者谈自己的游戏，别写成所有挖矿游戏的规律。
+- 【要改说法】同一位作者后来又说：太简单就没有时间压力，挖矿就只是干活；有些人也喜欢这样干活，但对多数人来说，要有一点压力才能一直好玩。
+  - 原文：“But if it's too easy, you don't feel the pressure, this time pressure. And then without any of the pressure, it's just work, basically. It's more of a chore. You might still enjoy the chore. Some people do that.”
+  - 出处：https://softwareengineeringdaily.com/wp-content/uploads/2026/06/SED1903-Dome-Keeper-1.txt
+  - 注意：原说法漏了紧接着的两句：有人就爱干活，甚至把整张图挖光；然后才说“大多数人需要一点压力”。另外这段话是在聊多人模式的难度怎么调，他还说太难也不好玩。
+- 【要改说法】Dome Keeper 在三天比赛里做的初版，美术 Anne 选了 8 种颜色、320x270 的分辨率，怪物只用一种颜色；后来试着给怪物加细节，玩家反馈还是单色的最好。
+  - 原文：“Anne chose an 8 color palette and a 320x270 resolution, which leaves very limited room to show details in addition to having a background world. The single-color monsters also meant they were very fast to animate”
+  - 出处：https://www.gamedeveloper.com/road-to-igf-2023/how-dome-keeper-focuses-on-systems-that-feed-into-one-another
+  - 注意：说话的是 René Habermann，定颜色和分辨率的是 Anne。数字只指比赛时的初版，不能说正式版全程也是 8 色、320x270。原文说的是“单色的形状”，“剪影”是我们的说法。这条笔记在 how_to_find_the_fun，不在 dev_mining_defense。
+- 【站得住】Thronefall 作者说他非常喜欢 Kingdom，但最难受的是晚上只能干等着看自己的小王国挨打，所以他们想在 Thronefall 里换个做法，让玩家自己上场打。
+  - 原文：“I absolutely love the game, but the one thing that frustrated me a lot while playing is that you had to just idle for the whole night while your little kingdom was under attack. This was something we wanted to do differently with Thronefall.”
+  - 出处：https://www.gamedeveloper.com/design/mastering-minimalism-and-layering-complexity-with-strategy-game-thronefall
+  - 注意：采访问的正是“为什么加入亲自战斗”，前后对得上。他还给了另一个理由：战斗容易上手、难精通，更耐玩。说话人是 Paul Schnepf，只代表他本人。
+- 【站得住】BALL x PIT 最早是回合制，做了几个月后改成即时制；作者说一玩上即时版，就知道改对了。
+  - 原文：“Then, a couple of months into development, I made a change to make it real-time.”
+  - 出处：https://www.dexerto.com/gaming/ball-x-pit-creator-reveals-how-the-game-was-almost-something-completely-different-3291825/
+  - 注意：紧接着的原话是 The moment I played it in real-time, I knew I’d made the right choice。a couple of months 严格说是“两三个月”。这是成功后的回忆，只说明这一款适合改即时，不说明即时一定比回合好。
+- 【要改说法】Downwell 作者说，枪靴开枪既能打怪，后坐力又能让人在空中挪位；据日本媒体记录，他花了 10 个月才对枪靴的玩法满意，之后 5 个月加内容、做收尾。
+  - 原文：“The shooting, of course, was the offensive option but the recoil could be used for manoeuvring in mid-air.”
+  - 出处：https://www.thumbsticks.com/gdc-2016-ojiro-fumoto-on-polishing-downwells-gun-boots/ ；时间见 https://www.famitsu.com/news/201603/16101475.html
+  - 注意：作者原话里只点了“攻击”和“空中挪位”两件事；“管节奏”按笔记是 Kill Screen 记者的概括，不能写成作者原话。10 个月、5 个月是法米通转述演讲（“ゲームプレイに満足するまでに要した時間は10カ月”），15 个月是两个数相加。作者还强调光有枪靴不够，围着它加的规则才让游戏变好。
+- 【要改说法】据媒体报道的任天堂演讲：玩家变身后常常没东西可砸，变成乱砸；团队就让声呐在变身时一直开着，照出地下藏的东西，乱砸就变成了有目的地砸。
+  - 原文：“To address this, they designed the sonar to be permanently active during transformation. When hidden underground items become visible, it provides a new motive for destruction and a clear reason to break the terrain. Aimless destruction is transformed into purposeful destruction”
+  - 出处：https://www.invenglobal.com/articles/24102/how-nintendo-perfected-the-game-through-destruction-donkey-kong-bananza
+  - 注意：原说法把两件事拼在了一起。“模糊地看得见”（vaguely visible）讲的是另一个设计：钻进地下时的“地下镜头”，为的是解决挖土时满屏是土、看不见东西。“乱砸变有目的”靠的是变身期间一直开着的声呐，原文没说它是模糊的。笔记第 166 行也有同样的混淆。全是记者转述，不是逐字原话。
+- 【站得住】SteamWorld Dig 做了两三个月时，团队惊恐地发现游戏不怎么好玩：操作是好的，可是能做的就只有挖。
+  - 原文：“The testers were asking us what they should do next, and we ourselves were frustrated with the notion that although the controls were good, all you did was… dig!”
+  - 出处：https://www.analogaddiction.org/2013/09/11/interview-brjann-sigurgeirs%e2%80%8bson-talks-steamworld-dig
+  - 注意：说话的是公司负责人 Brjann Sigurgeirsson。除了团队，试玩的人也在问“接下来该干嘛”。后面还有下文：他们砍内容、加了几个关键功能，把它救了回来，最好一起讲，别只留“挖不好玩”。
+- 【站得住】Grindstone 试过达标就直接结算，后来改成要自己走到门口才算过关；作者说感觉一下子变了，玩家自然会多待一会儿，贪心起来想把宝石都拿光。
+  - 原文：“And naturally players stuck around in levels longer, their greed kicking in pushing them to keep trying to squeeze every grindstone out of a level they could.”
+  - 出处：https://www.thexboxhub.com/exclusive_interview_capybara_games_grindstone/
+  - 注意：原文把先后两种做法直接对比了，因果是作者自己说的，但没有给数据，属于作者的观察。
+- 【站得住】Into the Breach 作者说，他们想让每次死都觉得是自己的错，所以把“提前亮出敌人的攻击”当成了核心玩法。
+  - 原文：“We wanted to make something where every death felt like your own fault. This lead us to use of telegraphed enemy attacks as a core mechanic.”
+  - 出处：https://www.gamedeveloper.com/game-platforms/road-to-the-igf-subset-games-i-into-the-breach-i-
+  - 注意：前一句说他们想要比前作 FTL 更少的随机，这是同一个思路。原文里 lead 是原样，不是抄错。
+- 【站得住】Balatro 作者说，没有小丑牌的早期版本差点意思；后来一位朋友说玩了几十个小时，这推了他一把，决定认真做完；分数着火的特效是动工一年多以后，另一次给朋友看时有人提议才加的。
+  - 原文：“This iteration of the game was lacking”
+  - 出处：https://rogueliker.com/balatro-interview/ ；朋友和火焰见 https://localthunk.com/blog/balatro-timeline-3aarh
+  - 注意：用词稍收一点：作者说的是从没收到过这样的反馈，这“推了他一把”（it really pushed me over the edge to fully flesh out this idea），没说“意识到游戏不一样”；他几个月前已经在考虑上 Steam。时间：2021-12 动工，2022-08 收到朋友反馈，2023-03 有人提火焰。火焰离 2024 年 2 月发售还有近一年，写“动工约 15 个月后”比“很晚”准确。作者一开始还讨厌这个提议。
+- 【站得住】Dave the Diver 的寿司店原本打算设好菜单就自动运转，后来为了让玩起来不那么松散，改成玩家亲手操作，并且只在晚上开店。
+  - 原文：“Bancho Sushi was originally intended to be automated once the menu was set up. However, in order to make the gameplay feel less loose, we later reworked this component to allow manual control of the characters and only run the sushi bar at night.”
+  - 出处：https://softwareengineeringdaily.com/articles/developing-dave-the-diver-with-jaeho-hwang-and-minsuk-cha/
+  - 注意：改动有两处：自动改手动，以及把白天黑夜分开。在另一篇采访里，作者说“真正带来变化”的是分昼夜（因为原来两边都没法专心）。所以别把功劳全算在“改手动”上。
+- 【要改说法】Animal Well 做到大约一年时，作者觉得画面像红白机游戏、不够抓眼；加了一个“轮廓光”效果（暗处的东西只亮一圈边）后，他马上觉得“这个样子很独特”。
+  - 原文：“Immediately, when I got that shader working, I'm like, 'This is a unique look.”
+  - 出处：https://www.gamedeveloper.com/design/why-animal-well-s-home-brewed-engine-was-key-to-its-success
+  - 注意：原文关键的是一个轮廓光着色器（rim light shader），不是“一套光影着色器”。引擎是他自己做的。烟、水的流体模拟和更多灯光效果是之后陆续加的，画面风格是逐步叠出来的。“有了辨识度”是作者自己的感觉，不是玩家调查。这条笔记在 how_to_find_the_fun，不在 dev_unique_ideas。
+- 【要改说法】一个 1,699 人的实验发现：在同一款游戏里，越好奇的人自愿玩得越久；“觉得好玩”则没有和多玩显著挂钩。这只说明两者有关联，不能说好奇一定让人多玩。
+  - 原文：“players played more when they were curious in the game, but not when they enjoyed it”
+  - 出处：https://doi.org/10.1145/3613904.3642656
+  - 注意：原文是“没发现显著关联”，不等于证明了好玩没用。文中好奇和好玩本身关系很紧（一个模型里是 .75），别写成“好玩不重要”。只测了一款动作角色扮演游戏，平均自愿多玩约 6 到 10 分钟，不能直接推到长期留存。
+- 【站得住】一个 3,018 人的实验把同一款游戏的特效分成四档：完全没有和夸张到极点的两档，玩的时间、体验、动力和表现都比中档、高档差。
+  - 原文：“both None and Extreme amounts of juiciness lead to significantly decreased play time, significantly decreased player experience, significantly decreased intrinsic motivation, and significantly decreased performance relative to both Medium and High.”
+  - 出处：https://doi.org/10.1016/j.entcom.2020.100359
+  - 注意：本机只有论文摘要，没看到全文，差多少不清楚。只测了一款动作角色扮演游戏；“更差”是和中、高两档比。
+- 【站得住】《7 天内做出原型》的作者建议：先做一个“玩具”，只有核心动作，没有目标，没有输赢，就是摆弄着好玩。
+  - 原文：“This "toy" should be the core mechanic of the game minus any goals or decisions. There is no win or lose state, just a fun thing to play with.”
+  - 出处：https://www.gamedeveloper.com/game-platforms/how-to-prototype-a-game-in-under-7-days
+  - 注意：这是第一步，不是全部：据笔记所录，同一篇还说没有玩法目标的原型只是玩具、不是游戏。这是一个小团队的经验，不是实验结论。
+- 【站得住】PC Gamer 一位记者玩过 RACCOIN 后说，因为机器里的局面会带到下一轮，所以可以有策略地慢慢养出一套互相配合的硬币。
+  - 原文：“Because the state of the machine carries over from round to round, there's strategy in building a kind of ecosystem, holding on to vital bonuses and accumulating particular coin types.”
+  - 出处：https://www.pcgamer.com/games/roguelike/i-thought-this-roguelike-was-just-about-playing-a-coin-pusher-machine-but-now-im-breeding-herds-of-rabbits-and-turning-wolf-poo-into-tree-fertiliser/
+  - 注意：记者说的是“有策略”，没用“深度”这个词，也没说这是唯一来源；前面还讲了特殊硬币之间的连锁。他紧接着说这套东西一直在往下流走，像涨潮时堆沙堡。据笔记，玩的是试玩版。这是一位记者的看法，不是作者说法。
+- 【站得住】Bills Must Be Paid 的作者说，最大的教训是点子最重要：可以一直打磨、营销、优化，但核心点子不够有意思，就很难补回来。
+  - 原文：“You can polish, market and optimize a game forever, but if the core idea isn’t interesting enough, it’s very hard to compensate for that.”
+  - 出处：https://howtomarketagame.com/2026/08/20/part-2-the-week-of-the-golden-age/
+  - 注意：原话是“很难弥补”，不是“不可能”。紧接着他也说，过去做游戏的经验帮他们把这个点子做得更好，所以不是说打磨没用。这是一个成功团队的事后总结。
+- 【要改说法】Vital Shell 的单人开发者认为类幸存者游戏已经很挤，要么做得特别精致，要么换个花样；另外，PC Gamer 引用 SteamDB 的数据说，Steam 上带“放置”标签的新作，2025 年是 1033 款，2026 年到 9 月初已有 1811 款。
+  - 原文：“In 2020 there were 100, in 2024 there were 647, last year there were 1033 and this year—so far!—there are 1811.”
+  - 出处：https://www.pcgamer.com/gaming-industry/steam-week-in-review-54-idle-games-released-on-steam-last-week-and-many-look-eerily-similar/ ；作者的话见 https://howtomarketagame.com/2026/05/19/2026-state-of-bullet-heavens-how-vital-shell-succeeded/
+  - 注意：这是两件不同的事：1811 说的是放置/增量游戏，不是类幸存者，要分成两句，不能用它证明幸存者类很挤。“很挤”是一位开发者的看法（原话 really saturated market），而他自己的游戏做成了。标签由人打，数量不等于同类竞品数。
+- 【站得住】三位作者各有说法：Luck be a Landlord 的转折是“相邻的符号会互相影响”；CloverPit 的诀窍是让老虎机越来越值钱、让人一直期待，同时把期限慢慢逼紧；Buckshot Roulette 则给“打自己”一个好处：是空包弹就能再来一次，玩家才愿意冒险。
+  - 原文：“The trick is to build up value on the slot machine, to keep players anticipating for better results, while also gradually scaling the deadline.”
+  - 出处：CloverPit：https://indiegames.wtf/interviews/cloverpit/ ；Landlord：https://my.playful.work/probably-designed-luck-be-a-ballionaire/ ；Buckshot：https://mobidictum.com/interview-with-mike-klubnika-developer-of-buckshot-roulette/
+  - 注意：quote 是 CloverPit 的。Landlord（Dan DiIorio）原话：The first time I thought that was when I thought, okay, symbols adjacent to each other do different things or interact. Buckshot（Mike Klubnika）原话：one of the main rules of the game is that if you shoot yourself with a blank, you get to go again. 三段前后文都核过。CloverPit 那句回答的是怎么平衡运气和玩家的掌控；Buckshot 那句回答的是规则怎么讲故事，他接着说这让整个游戏更有冒险感。都不是直接回答“为什么好玩”，写成“作者认为关键的设计”更稳。
+- 【站得住】三位作者各有说法：Vampire Survivors 让攻击自动进行，玩家就能专心想别的；Hades 的口号是“每一局都算数”，死了也不会觉得白打；Slay the Spire 的作者说，整套牌配合起来、像连锁机关一样转起来的时候特别开心。
+  - 原文：“I know the sheer joy when your deck comes together and feels like a well-oiled Rube Goldberg machine.”
+  - 出处：Slay the Spire：https://www.gamedeveloper.com/game-platforms/road-to-the-igf-mega-crit-games-i-slay-the-spire-i- ；Vampire Survivors：https://multiplayer.it/articoli/vampire-survivors-intervista.html ；Hades：https://www.tomsguide.com/features/hades-exclusive-interview-supergiant
+  - 注意：quote 是 Slay the Spire 的，他说的是自己作为卡牌玩家的感受。Vampire Survivors（Luca Galante）意大利语原话：automatizzando l'attacco il giocatore riesce così a concentrarsi su altro，出自他拿吃豆人打比方那段；他接着说很多人边干别的边玩，所以“别的”不一定指游戏里的策略。Hades（Greg Kasavin）原话：Our mantra from the start was "every run counts," 后文解释是不想让玩家觉得进度全被抹掉。Hades 这句讲的是死亡和成长，不是打斗手感。
+## 玩家评测和统计
+
+- 【要改说法】不少夸 Dome Keeper 的玩家提到同一种紧张：想往深处挖，又怕来不及赶回去守家。
+  - 原文：“the tension between exploring deeper caverns and getting back to defend your base is always keeping you on your toes”
+  - 出处：[Dome Keeper 商店页](https://store.steampowered.com/app/1637320/) 评测 A24
+  - 注意：“最抓人”没有依据：精读里这一点 6 条，夸画面音乐气氛的 7 条，和“上手简单、忘了时间”的 6 条差不多。A10 说的是夫妻俩一起挖深了、发现来不及守家时一起慌，合用。B22 的紧张是在列不足时说的（越深路上越久、怕暴毙），他自己说喜欢这游戏“单纯只是因为我喜欢挖矿”，不能当夸紧张的证据。建议改引 A24、A12、A10。“还回不回得来”是我们的概括，不能加引号当玩家原话。
+- 【站得住】Dome Keeper 被骂最多的是内容少、每局差不多；其次是越深回程越长、时间太赶，也有人说刚升得像样这局就结束了。
+  - 原文：“The base game is good, but there's honestly just too little content. Other than picking beam or sword the runs don't really change.”
+  - 出处：[Dome Keeper 商店页](https://store.steampowered.com/app/1637320/) 评测 C02
+  - 注意：条数对得上：内容少、重复 19 条，时间紧和回程长 7 条，刚升好就结束等 6 条（其中真正说“刚爽就结束”的主要是 C07、D10，别的是说解锁没用）。“挖和守不搭”只有 B02、D12 明说“割裂”，B20 与 B02 是同一段文字，不能算第三个人；这条要写成“有人说”。B02、D12 引的是割裂，不是回程长；回程长请引 B03、D06。条数来自挑出来的评测，不代表全体玩家比例。
+- 【要改说法】有玩家说，Grindstone 平时挺悠闲，真正的压力来自自己贪不贪。
+  - 原文：“It's chill enough depending on how much risk you wanna take, the challenge comes naturally as you progress through the levels but the real pressure comes from the greed of your decisions.”
+  - 出处：[Grindstone 商店页](https://store.steampowered.com/app/1818690/) 评测 A11
+  - 注意：原句没被曲解，但只有 A11 一人明说，B16 旁证“理论上不贪就不会卡关”。要写成“有玩家说”，不能写成大家的看法。夸得更多的是长连过瘾（9 条）和随时能停（7 条）；差评里也有 6 条说后期太看运气，所以压力不全来自贪。
+- 【站得住】Thronefall 里同一笔钱，是盖能生钱的房子还是修防御，玩家说这种小决定影响很大，贪心有赚头也会挨罚。
+  - 原文：“has lots of small decisions that have big impact. at higher difficulties gameplay feels super tight / on a razor's edge. greed is both rewarded and punished.”
+  - 出处：[Thronefall 商店页](https://store.steampowered.com/app/2239150/) 评测 A24
+  - 注意：A24 只说贪心有赏有罚，没直接说“生钱还是保命”；把这个选择说清楚的是 A20（“Do I invest in my economy or my defense”）和 B04（“再让我贪一晚……这晚过完我就建墙”），应一起引。A24 说的紧绷是高难度下。也有 9 条差评说建筑位置定死，玩几遍就变成找标准答案。
+- 【站得住】Loop Hero 每绕完一圈回到起点，可以带着全部收获撤走；中途撤只能带走六成，死了只剩三成。
+  - 原文：“At the start of each loop with 100% of the resources you gathered, whenever you want with 60% or only 30% on death.”
+  - 出处：[Loop Hero 商店页](https://store.steampowered.com/app/1282730/) 评测 A27
+  - 注意：出处要换：A21 只是玩笑“Just 1 more loop then I retreat back to base. *dies*”，能说明“总想再来一圈”，证明不了规则；规则在 A27。B08、B09 也提到六成或三成。
+- 【站得住】Super Motherload 里没油只会变慢、不会炸死，几位玩过老版的人说，少了那份害怕，就没那么有意思了。
+  - 原文：“i dont feel fear any more because when you run out of fuel you just move slower instead of dying.”
+  - 出处：[Super Motherload 商店页](https://store.steampowered.com/app/269110/) 评测 C01
+  - 注意：C14、A08、C12 也说到类似的意思（C12 说的是整体变得太安全），所以不止一个人，但都是拿老版来比的人，要写“几位老玩家”。A08 说的是普通模式，他当时还没打完硬核模式。C01 同时还嫌升级被剧情卡住、探索没乐趣，没油不死不是唯一原因。
+- 【站不住】Gamblers Table 抛硬币正反两面都有收获：反面给钱，正面给买装饰的代币；写这条评测的玩家觉得这样很好。
+  - 原文：“投掷硬币后，无论正反都有相应收益这点非常好（反面获得金钱，正面获得装饰代币）。”
+  - 出处：[Gamblers Table 商店页](https://store.steampowered.com/app/3618390/) 评测 B04
+  - 注意：断章取义，意思反了：B04 是好评，说这一点“非常好”。“没有悬念”是我们自己的推断，本机保存的这款评测里没搜到有人抱怨它没悬念。另外正面给的是装饰代币，不是钱，“正反都给钱”也不准。若要用，必须标明“这是我们的判断”。玩家真正抱怨的是升级慢、总在等（6 条）和内容少（7 条）。
+- 【要改说法】Lumencraft 里乱挖会给虫子开出一条好走的路；《深岩银河：幸存者》里，有玩家夸挖矿让走位更有意思，要不停权衡冒险和收获。
+  - 原文：“if you arent smart with how you mine you could accidentally make an easier path for the bugs and they'll 100% abuse it.”
+  - 出处：[Lumencraft 商店页](https://store.steampowered.com/app/1713810/) 评测 A19
+  - 注意：两头都要改。A19 这句是在说游戏“punishing”，不算明确夸这个设计（整篇是好评）；C14 夸过挖隧道的点子、也提到敌人同样能挖，但那篇是差评；D01 还抱怨挖穿通道后虫群改道，炮台白修。2321470:A22 只说挖矿让走位更有意思、有风险与回报的取舍，没提“逃跑的路”，那是我们加的。“玩家夸这个”应去掉或拆开写。
+- 【要改说法】Digseum 有玩家说，开局的乐趣是按古物的形状盘算该怎么挖。
+  - 原文：“游戏主要爽点在于开局根据地区藏品形状规划挖掘方法，以及后期数值飞涨。”
+  - 出处：[Digseum 商店页](https://store.steampowered.com/app/3361470/) 评测 B23
+  - 注意：B23 说的是照形状规划怎么挖，没说“先露一角再决定挖不挖”，那是我们推出来的。差评 C03 的全文也说早期按不同形状找古物有点意思，但很快就变成拼命多点（摘录里截掉了，在本机原始评测里）。一共就这两人左右，而且只限前期；5 条评测说后来强得太快，点哪格都一样。
+- 【要改说法】Pizza Tower 每关分两段：先不限时地慢慢探，再限时冲回入口；回去时有些路会堵上，有些新路会打开。
+  - 原文：“入侵阶段没有时限，玩家可以想花多少时间就花多少时间，放心探索关卡的结构和其中的机制，是在为逃脱阶段进行铺垫；而逃脱阶段则因为带有时限而非常紧张刺激”
+  - 出处：[Pizza Tower 商店页](https://store.steampowered.com/app/2231450/) 评测 B02
+  - 注意：“同一张地图用两次”过头了：B02 全文接着说“玩家逃跑的路线经常不等于玩家入侵时的路线”，有不少是没见过的新区域，这更让人紧张；B17 全文也说有的路会开、有的会封。所以精读里“第二遍刚好用上刚学会的路”与原文不符，要删。B11 只夸逃跑和跑圈时的音乐，不能证明这个结构。C04 说又要快又要到处搜，两个目标互相打架。
+- 【要改说法】《Wizard of Legend 2》（好评率 53%）常被抱怨打中没分量、奖励没劲、法术和道具凑不出配合；但被骂得更多的是内容太少和技术问题。
+  - 原文：“怪物前摇极短、遗物间很难凑combo、手感怪异、数值用脚填。 难度高不是问题，但爽点在哪？”
+  - 出处：[Wizard of Legend 2 商店页](https://store.steampowered.com/app/2193540/) 评测 D10
+  - 注意：三点都有原文：“打棉花”出自 D01 全文（反馈跟打棉花一样），分量弱另有 C05、D07、B02 和 C03 全文。但这三样合起来 21 条，排第三；内容少、重复 27 条，技术问题 24 条。打击感也有分歧：B20 说“打击感不错”，B19 说战斗手感有明显提升，另有 18 条夸人物动作顺。很多差评是拿它和一代比，不少写于抢先体验期。不能写成“因为这三点才 53%”。
+- 【要改说法】《Grind Survivors》（好评率 70%）有玩家抱怨，刚强化好的枪到下一关就不够用，得重新捡一把。
+  - 原文：“You upgrade it, it's obsolete on the very next level. You pick some other gun, put a few points in it. Obsolete the next level.”
+  - 出处：[Grind Survivors 商店页](https://store.steampowered.com/app/3816930/) 评测 C01
+  - 注意：明说这一点的主要是 C01、B20（“基本上一关就要换一个武器”）和 C02 全文（到下一个难度就没用），约三个人，要写“有玩家说”。更多人骂的是同一张图反复刷、新图也差不多（10 条）。“捡到的装备下一关就没用”是玩家的夸张说法，不是规则。
+- 【站得住】《Wall World 2》（好评率 72%）的老玩家抱怨，洞里塞了怪、挖矿总被打断，而且多数升级只在当局有效，每关又从头来。
+  - 原文：“原本一代还能爽挖矿，二代加入怪后挖矿的心流体验完全不存在了，挖一会就得切出武器打怪打孵化器”
+  - 出处：[Wall World 2 商店页](https://store.steampowered.com/app/3467710/) 评测 D07
+  - 注意：“砍掉长期成长”要改成“大幅减少”：C07 说的是多数升级变成当局临时的，基地里仍有永久升级。条数：刷得太多 11 条，永久变强被砍 9 条，洞里塞怪和地图切小 8 条，所以最大的抱怨其实是重复刷任务，应补上。A05 反而喜欢新的战斗。都是和一代相比的看法。
+- 【要改说法】《Spin Hero》（好评率 73%）有玩家说，拉完杆就只能盯着转盘看，也没有连成一排中大奖的惊喜。
+  - 原文：“there's not much to do other than stare at the screen while the wheels spin”
+  - 出处：[Spin Hero 商店页](https://store.steampowered.com/app/2917350/) 评测 C02
+  - 注意：“没大奖”基本是 B11 一个人的建议，D06 说它和抽奖机完全没关联；“没事可做”是 C02、C07。这类意见约 5 条，不是最大的问题：更多人骂的是能不能成套全看给什么（8 条）和套路少、容易重复（6 条）。也有人就喜欢看它转（A19、A28），所以不能写成大家都没爽感。
+- 【站得住】《KEEP GAMBLING》（好评率 75%）很多人说只有三种赌法，一小时左右就玩腻；也有几位说赚了钱没处花。
+  - 原文：“It's fun for about an hour. There are only three things to gamble on and the gameplay loop is okay.”
+  - 出处：[KEEP GAMBLING 商店页](https://store.steampowered.com/app/3720460/) 评测 C01
+  - 注意：内容少、很快见底有 14 条，是最大的抱怨；钱没处花、没有前进的理由 6 条（C12：no reason to make $）。“一小时左右”是 C01 等人的说法，不是人人如此。赌的手感和画面有人夸（C02），应顺带说明。
+- 【站得住】《Ballionaire》（好评率 85%）有玩家抱怨，球一放下就管不了，只能看着；解锁的东西越多，想要的那套越难凑齐。
+  - 原文：“你解锁东西的越多反而池子越大，不得不手动禁用不相干的，总体玩下来有点无聊。”
+  - 出处：[Ballionaire 商店页](https://store.steampowered.com/app/2667120/) 评测 D06
+  - 注意：解锁冲稀 8 条（C01、C05、D06、D12 都很明确），而且是差评里最突出的一点；插不上手约 5 条，加上 D09、A19 说球要弹很久、只能干等。需要补一句：东西可以手动禁用，但 D12 说禁了仍难凑齐。85% 不算低分，不要和 70% 多的那几款混成“失败案例”。
+- 【站得住】Noita 和 Spelunky 2 的好评里，很多人爱讲自己怎么把自己害死，以及一件小事怎样引出一连串意外。
+  - 原文：“I thew I rock at a bat but it missed ant hit the shop keeper he then shot me 13 times.”
+  - 出处：[Spelunky 2 商店页](https://store.steampowered.com/app/418530/) 评测 A25
+  - 注意：两款里这类死法故事都是好评中条数最多的一点（Noita 9 条，Spelunky 2 有 8 条），Noita 可引 A20、A17、A04。但“最爱讲”是数挑出来的评测得到的，建议写“很爱讲”。不全是自己惹的：Spelunky 的 A21、Noita 的 A04 更多是倒霉的连锁。差评也有反面：两款都有人说死得莫名其妙、防不住（Noita C03、Spelunky C01）。
+- 【站得住】PEAK 只有一根体力条，背得重、饿了、摔伤、中毒都会影响它，所以能爬多高要随时算。
+  - 原文：“玩家的体力条并不恒定，负重、饥饿、坠落受伤、严寒、高温、中毒等等游戏中存在的各种因素均会对体力条造成影响”
+  - 出处：[PEAK 商店页](https://store.steampowered.com/app/3527290/) 评测 B15
+  - 注意：摘录里没写这个规则，原句在本机原始评测 rv/3527290.json 里（B15 的全文）。B15 称它是全游戏最精髓的设计；D01 全文说“N合一体力条到处都在夸”，但他自己不喜欢，嫌犯错后只能干等体力恢复。玩家夸得最多的仍是和朋友互救互坑（8 条），不要写成体力条是它受欢迎的主因。
+- 【要改说法】Balatro：打扑克牌型凑分，用小丑牌改算分办法；玩家夸规则好懂、得分的声音画面带劲、总想再来一手；好玩在自己定的计划兑现时，看得见分数暴涨。Slay the Spire：边打边从几张新牌里挑，攒自己的牌组；玩家夸好懂、有深度、停不下来；好玩在多数时候能从输里学到东西，越打越明白。Vampire Survivors：只管走位，武器自动打，升级时挑强化；玩家夸简单、便宜、停不下来；好玩在出力很少，却几秒就有回应，从弱小变得很强。Hades：一间间房打过去，拿神的强化，死了回家再来；玩家夸人物故事、打斗手感和音画；好玩在输了也有新剧情和新东西，不算白打。
+  - 原文：“Im bad at video games. You unlock more story/content by losing. 10/10”
+  - 出处：[Hades 商店页](https://store.steampowered.com/app/1145360/) 评测 A06
+  - 注意：各款另见：Balatro A01、A05、A21；Slay the Spire A23、A13、A18；Vampire Survivors A16、A05、A10。要加限定：1）“为什么好玩”是我们从评测归纳的，不是玩家公认的原因。2）“停不下来”是结果，不能当原因。3）Balatro 的 NOPE 只是玩家玩梗，说“没中也有趣”是推断；高难度有 8 条骂太靠运气。4）Slay the Spire 不能说“输了都怪自己”，有 11 条说输赢看脸，C06 说七成的局死于随机事件；“怪的下一步会亮出来”、三选一等细节，精读注明是靠常识补的。5）Vampire Survivors 的 16 条“停不下来”里有 4 条来自差评，另有 12 条差评说自动打、像没在玩；便宜也是一大好评点（11 条），别漏。6）Hades 选门、信物等细节是靠常识补的；14 条说打通以后就重复。
+- 【站得住】重跑统计，数字都对得上；但低分款的差评只有 15 条，40% 其实就是 6 条，只能当线索看。
+  - 原文：“P16 良心划算    全体  16% | 高分  13% 低分  39%  差区间 -41%~-11% *”
+  - 出处：在 fun 目录运行 python3 stats2.py 的输出
+  - 注意：对上的数：运气开奖 2%（278 条里 6 条）；划算：低分款 39%（41 条里 16 条），高分款 13%（185 条里 24 条）；没新意：低分款 40%（15 条里 6 条），高分款 13%（70 条里 9 条）；没深度 31%、难度平衡 34%、重复内容少 30%，这三个是全体 104 条说了原因的差评的占比，不分高低分。要加限定：分母只算说了原因的评测；一条可算多个原因，不能相加；高分指好评率 93% 以上且不在对照组，低分指 82% 以下，共 15 款；没新意的差距区间是 -54% 到 -2%，很勉强；没深度在低分款是 47%，高分款 31%，但差距不明确；重复内容少、难度平衡两项，两次标注的一致程度只有中等。只能说“一起出现”，不能说便宜或没新意导致低分。

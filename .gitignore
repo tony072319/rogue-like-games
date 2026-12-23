@@ -1,2 +1,6 @@
 art/style-samples/src/build/
 __pycache__/
+art/concepts/*/src/atlas.json
+art/concepts/*/src/out/
+art/concepts/*/src/mon.png
+art/concepts/*/src/*.ppm

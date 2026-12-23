@@ -1,0 +1,1 @@
+const fs=require('fs');const A=JSON.parse(fs.readFileSync(__dirname+'/atlas.json')),T=JSON.parse(fs.readFileSync(__dirname+'/text.json'));for(const k in A){A[k].fill=Buffer.from(A[k].fill,'base64');A[k].ink=Buffer.from(A[k].ink,'base64')}for(const k in T)T[k].d=Uint8Array.from(T[k].d,Number);module.exports={A,T};
