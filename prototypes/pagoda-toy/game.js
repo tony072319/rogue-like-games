@@ -6,7 +6,7 @@ const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 
 // 八座塔。off＝哪层坠着东西往一边偏；iron＝箍了铁的层，抽不动也不弯；gone＝早就缺了的砖；gust＝风
 const STAGES = [
-  { n: '矮塔', rows: [5, 5, 4, 4, 3], goal: 150, time: 60, hollow: 2, boom: 0 },
+  { n: '矮塔', rows: [5, 5, 4, 4, 3], goal: 150, time: 60, hollow: 2, boom: 0, c0: 2.2 },
   { n: '砖塔', rows: [5, 5, 5, 4, 4, 3], goal: 400, time: 40, hollow: 2, boom: 1 },
   { n: '挂钟塔', rows: [5, 5, 5, 4, 4, 3, 3], goal: 800, time: 36, hollow: 3, boom: 1, bell: 3 },
   { n: '瘦塔', rows: [4, 4, 4, 4, 3, 3, 3], goal: 1400, time: 34, hollow: 3, boom: 1 },
@@ -40,12 +40,12 @@ const has = (run, id) => run.charms.includes(id);
 function newRun(seed) { return { seed, R: W.rng(seed), stage: 0, lives: 3, charms: [], total: 0, best: 0, bestLean: 0, bestMul: 0, towers: 0, luck: 0 } }
 function newTower(run, o = {}) {
   const st = STAGES[Math.min(run.stage, STAGES.length - 1)], R = run.R, rows = st.rows, n = rows.length, dir = R() < .5 ? -1 : 1, off = rows.map(() => 0); if (st.bell != null) off[st.bell] = dir * 11;
-  const tw = W.make({ rows, off, iron: st.iron, snap: W.T.SNAP + (has(run, 'vine') ? 5 : 0) });
+  const tw = W.make({ rows, off, iron: st.iron, c0: st.c0, snap: W.T.SNAP + (has(run, 'vine') ? 5 : 0) });
   const S = { run, st, tw, dir, phase: 'pull', slots: [], extra: 0, x2: 1, swing: 0, cap: 6 + (has(run, 'bag') ? 2 : 0), time: st.time, time0: st.time, hold: null, back: [], ev: [], t: 0, fall: null, red: 0, redT: 0, peak: [], pops: 0, sideRun: 0, braced: !has(run, 'brace'), gong: false, gongT: 0, booms: [], gustT: 1.5, lastSide: 0, res: null, mul: 1, base: 0, score: 0, goal: st.goal };
   const all = tw.b.flat().filter(b => !(st.iron || []).includes(b.r)); for (const b of tw.b.flat()) { b.kind = (st.iron || []).includes(b.r) ? 'iron' : 'brick'; b.look = Math.floor(R() * 3); b.v = 1 }
   const put = (kind, k, f) => { let g = 0; while (k > 0 && g++ < 200) { const b = all[Math.floor(R() * all.length)]; if (b.kind !== 'brick' || f && !f(b)) continue; b.kind = kind; k-- } };
   if (st.gone) { let k = st.gone, g = 0; while (k > 0 && g++ < 60) { const b = all[Math.floor(R() * all.length)]; if (!b.on || b.r > 4) continue; const q = W.copy(tw); q.b[b.r][b.j].on = false; let ok = true; for (let i = 0; i < 120 && ok; i++) { W.step(q, 1 / 60, 4); ok = q.broken < 0 } if (!ok || Math.abs(W.lean(q)) > 6.5) continue; b.on = false; b.was = true; k-- } for (let i = 0; i < 200; i++) W.step(tw, 1 / 60, 9); tw.t = 0 }
-  if (o.first) { tw.b[1][3].kind = 'hollow'; tw.b[1][3].gift = 'silver'; tw.b[0][1].kind = 'hollow' } else put('hollow', st.hollow + (has(run, 'find') ? 3 : 0), b => b.on); put('boom', st.boom + (has(run, 'boom') ? 2 : 0), b => b.on && b.r < n - 1);
+  if (o.first) { tw.b[0][2].kind = 'hollow'; tw.b[0][2].gift = 'silver'; tw.b[2][1].kind = 'hollow' } else put('hollow', st.hollow + (has(run, 'find') ? 3 : 0), b => b.on); put('boom', st.boom + (has(run, 'boom') ? 2 : 0), b => b.on && b.r < n - 1);
   run.towers++; tally(S); mark(S); return S;
 }
 // 一块砖现在值多少

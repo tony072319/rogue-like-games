@@ -3,7 +3,7 @@
 // 全塔的关节一起解，所以会像真的一样扭、晃、越歪越快。这里只管塔，不管分数。
 (function (root) {
 const BW = 22, BH = 16, SH = 12, L = BH + SH, DEG = Math.PI / 180;
-const T = { G: 900, C0: 1.05, DAMP: .032, SNAP: 15, HOLD: 3.4, CRACK: 1 };
+const T = { G: 900, C0: 1.6, DAMP: .032, SNAP: 15, HOLD: 3.4, CRACK: 1 };
 const rng = s => { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } };
 const px = (K, j) => (j - (K - 1) / 2) * BW;
 
@@ -13,7 +13,7 @@ function make(o = {}) {
   const l = (k, i) => i < k ? L : D[k], A = [], gv = [], go = [], load = [];
   for (let i = 0; i < n; i++) { A.push([]); for (let j = 0; j < n; j++) { let s = 0; for (let k = Math.max(i, j); k < n; k++) s += m[k] * l(k, i) * l(k, j); A[i].push(s) } let s = 0, w = 0; for (let k = i; k < n; k++) { s += m[k] * l(k, i); w += m[k] } gv.push(T.G * s); load.push(T.G * w); go.push(T.G * m[i] * off[i]) }
   const S = { n, rows, m, D, A, gv, go, load, phi: new Float64Array(n), om: new Float64Array(n), y: new Float64Array(n), th: new Float64Array(n), b: [], t: 0, broken: -1, ev: [], snap: (o.snap || T.SNAP) * DEG, hold: o.hold || T.HOLD, stiff: 1, wind: 0, M: [], R: new Float64Array(n), tq: new Float64Array(n + 1), ks: new Float64Array(n + 1), cd: new Float64Array(n + 1), iron: o.iron || [] };
-  for (let r = 0; r < n; r++) { const K = rows[r], c0 = T.C0 * (K / 5) ** 1.7; S.M.push(new Float64Array(n)); S.b.push([]); let q = 0; for (let j = 0; j < K; j++) { const b = { r, j, p: px(K, j), k: load[r] / (K * c0) * (S.iron.includes(r) ? 6 : 1), s: 0, f: load[r] / K, q: 1, dmg: 0, on: true }; S.b[r].push(b); q += b.k * b.p * b.p } S.cd[r] = q * T.DAMP; S.y[r] = -c0 }
+  for (let r = 0; r < n; r++) { const K = rows[r], c0 = (o.c0 || T.C0) * (K / 5) ** 1.7; S.M.push(new Float64Array(n)); S.b.push([]); let q = 0; for (let j = 0; j < K; j++) { const b = { r, j, p: px(K, j), k: load[r] / (K * c0) * (S.iron.includes(r) ? 6 : 1), s: 0, f: load[r] / K, q: 1, dmg: 0, on: true }; S.b[r].push(b); q += b.k * b.p * b.p } S.cd[r] = q * T.DAMP; S.y[r] = -c0 }
   for (let i = 0; i < 240; i++) step(S, 1 / 60, 9); S.t = 0; S.ev.length = 0; return S;
 }
 function step(S, dt, extra = 1) {
