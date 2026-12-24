@@ -4,6 +4,7 @@
 const D = root.Draw, C = D.C, TAU = 6.2832;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const EASE = { lin: u => u, out: u => 1 - (1 - u) ** 3, in: u => u * u * u, io: u => u < .5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2, back: u => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2, bounce: u => { const n = 7.56, d = 2.75; return u < 1 / d ? n * u * u : u < 2 / d ? n * (u -= 1.5 / d) * u + .75 : u < 2.5 / d ? n * (u -= 2.25 / d) * u + .94 : n * (u -= 2.625 / d) * u + .984 } };
+const calm = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); // 系统里关了动画的人：不抖屏、不闪白
 let P = [], TW = [], TX = [], shake = 0, shT = 0, stop = 0, slow = 1, slowT = 0, flash = 0;
 
 const Fx = {
@@ -12,7 +13,7 @@ const Fx = {
   to(o, v, d = .25, ease = 'out', delay = 0) { for (const k in v) TW = TW.filter(w => !(w.o === o && w.k === k)); for (const k in v) TW.push({ o, k, a: null, b: v[k], d, t: -delay, e: EASE[ease] }); return Fx },
   kill(o) { TW = TW.filter(w => w.o !== o) },
   // ---- 停一下、慢下来、震一下、闪一下 ----
-  stop(s) { stop = Math.max(stop, s) }, slow(k, s) { slow = k; slowT = s }, shake(v) { shake = Math.max(shake, v) }, flash(v) { flash = Math.max(flash, v) }, get flashV() { return flash },
+  stop(s) { stop = Math.max(stop, s) }, slow(k, s) { slow = k; slowT = s }, shake(v) { if (!calm) shake = Math.max(shake, v) }, flash(v) { if (!calm) flash = Math.max(flash, v) }, get flashV() { return flash },
   clear() { P = []; TW = []; TX = []; shake = stop = flash = 0; slow = 1; slowT = 0 },
   // ---- 飘字 ----
   text(s, x, y, c = C.wht, o = {}) { TX.push({ s: String(s), x, y, c, z: o.z || 1, d: o.d || .9, t: -(o.delay || 0), up: o.up == null ? 16 : o.up, ol: o.ol || C.ink, big: o.big, num: o.num, pop: o.pop }) },

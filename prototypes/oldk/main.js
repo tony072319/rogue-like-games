@@ -5,6 +5,8 @@ const D = root.Draw, C = D.C, UI = root.UI, F = root.Fx;
 const cv = document.getElementById('cv'), KEY = 'oldk1.';
 // 存档：浏览器不让存就只记在内存里
 const mem = {}; const Store = root.Store = { get(k, d) { try { const v = localStorage.getItem(KEY + k); if (v != null) return JSON.parse(v) } catch (e) {} return k in mem ? mem[k] : d }, set(k, v) { mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(KEY + k) } catch (e) {} } };
+// 页面换成新版本时，把存档交给下一页：浏览器不让存的时候就靠它
+if (root.claude && root.claude.hot && root.claude.hot.snapshot) root.claude.hot.snapshot(() => ({ mem }));
 let cur = null, over = null, fade = 0, fadeTo = null, last = 0, hidden = false, ptr = null, sceneI = 0, blown = 0, manual = false;
 const Main = root.Main = {
   L: null, bg: null, muted: false, run: null,
@@ -20,14 +22,15 @@ const Main = root.Main = {
   step(n = 1, dt = 1 / 60) { manual = true; for (let i = 0; i < n; i++) frame(dt) }, manual(v) { manual = v }, get fading() { return !!fadeTo || fade > 0 },
 };
 function fit() {
-  const dpr = Math.max(1, root.devicePixelRatio || 1), w = document.documentElement.clientWidth || innerWidth, h = innerHeight, L = root.Lay.fit(Math.round(w * dpr), Math.round(h * dpr));
+  const dpr = Math.max(1, root.devicePixelRatio || 1), w = document.documentElement.clientWidth || innerWidth, h = innerHeight, L = root.Lay.fit(Math.round(w * dpr), Math.round(h * dpr), dpr);
   if (Main.L && Main.L.W === L.W && Main.L.H === L.H && Main.L.s === L.s) return; Main.L = L; D.size(cv, L.W, L.H); cv.style.width = L.W * L.s / dpr + 'px'; cv.style.height = L.H * L.s / dpr + 'px'; Main.scene(sceneI, blown); if (cur && cur.fit) cur.fit(); if (over && over.fit) over.fit();
 }
 const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * Main.L.W / r.width, (e.clientY - r.top) * Main.L.H / r.height] };
 const scr = () => over || cur;
 cv.addEventListener('pointerdown', e => { e.preventDefault(); root.Snd && root.Snd.init(); if (ptr != null || fadeTo) return; ptr = e.pointerId; try { cv.setPointerCapture(e.pointerId) } catch (x) {} const p = xy(e); scr().down(p[0], p[1], e.pointerType !== 'mouse') });
 cv.addEventListener('pointermove', e => { const p = xy(e); if (ptr != null && e.pointerId !== ptr) return; if (scr().move) scr().move(p[0], p[1], ptr != null) });
-const end = e => { if (e.pointerId !== ptr) return; ptr = null; if (fadeTo) return; const p = xy(e); scr().up(p[0], p[1]) };
+const end = e => { if (e.pointerId !== ptr) return; ptr = null; root.Snd && root.Snd.init(); // 苹果手机要等手指抬起来才肯出声
+  if (fadeTo) return; const p = xy(e); scr().up(p[0], p[1]) };
 cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('contextmenu', e => e.preventDefault());
 root.addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'm' || e.key === 'M') return Main.mute(); if (over && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) return Main.close(); const s = scr(); if (s && s.key && !fadeTo) { root.Snd && root.Snd.init(); if (e.key === ' ') e.preventDefault(); s.key(e.key) } });
 root.addEventListener('resize', fit); root.addEventListener('orientationchange', () => setTimeout(fit, 150));
@@ -37,5 +40,5 @@ function frame(dt) {
   UI.begin(dt); if (cur && !over) cur.tick(dt); if (over && over.tick) over.tick(dt); if (cur) cur.draw(); if (over) { UI.wipe(); over.draw() } if (fade > 0) D.dith(0, 0, D.W, D.H, C.blk, Math.min(1, fade * 1.05), 1); D.end(F.flashV);
 }
 function loop(t) { requestAnimationFrame(loop); if (hidden || manual) return; const dt = last ? Math.min(.05, (t - last) / 1000) : 1 / 60; last = t; frame(dt) }
-Main.boot = () => { Main.muted = !!Store.get('mute', false); root.Snd && root.Snd.mute(Main.muted); fit(); cur = root.Screens.title; Main.scene(0); cur.start(); requestAnimationFrame(loop) };
+Main.boot = d => { if (d && d.mem) for (const k in d.mem) if (!(k in mem)) mem[k] = d.mem[k]; Main.muted = !!Store.get('mute', false); root.Snd && root.Snd.mute(Main.muted); fit(); cur = root.Screens.title; Main.scene(0); cur.start(); requestAnimationFrame(loop) };
 })(window);

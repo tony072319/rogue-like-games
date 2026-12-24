@@ -2,8 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>老K别死 · 第一章</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>老K别死 第一章</title>
+<meta name="claude:search" content="一款像素画的扑克牌肉鸽小游戏。把手里的牌拖到五条路上，牌就站起来当兵，和叛军对砍；死掉的牌永远少一张，四张老K 都没了就输。能凑顺子、同花、叠牌，打完抓俘虏、拿牌换规矩，第一章一共四场，最后打梅花A。手机竖着、电脑横着都能玩。类似小丑牌加自走棋。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0a0710">
 <style>
 html,body{margin:0;height:100%;background:#0a0710;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -27,6 +28,6 @@ canvas{display:block;image-rendering:pixelated;touch-action:none;outline:none}
 <script src="battle.js"></script>
 <script src="screens.js"></script>
 <script src="main.js"></script>
-<script>Main.boot()</script>
+<script>{ const h = window.claude && window.claude.hot; h && h.ready ? h.ready(d => Main.boot(d)) : Main.boot(h && h.data) }</script>
 </body>
 </html>

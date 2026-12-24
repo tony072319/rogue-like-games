@@ -326,8 +326,8 @@ function hud() {
     D.rect(0, 0, L.W, L.top, C.blk, 1); D.rect(0, L.top, L.W, 1, C.ln, 1); const w = Math.min(40, Math.floor((L.W - 40) / Math.max(4, n))); ks.forEach((i, k) => kingBox(i, 4 + k * w, 0, w)); UI.icons(L.W - 36, 3);
     const y = L.rosterY + 1; let x = 4; D.text(un.length ? '没露面' : '后面没怪了', x, y + 1, C.p1, C.blk); x += D.tw(un.length ? '没露面' : '后面没怪了') + 3; for (const f of un) { if (x > L.W - 14) break; x += UI.chip(f, x, y) + 1 }
   } else {
-    const w = L.side - 10, h = 24 * Math.ceil(n / 2) + 20; UI.panel(5, 4, w, h); D.text(T.FIGHT[run.f].h + '·' + T.FIGHT[run.f].n, 5 + w / 2, 7, C.g2, 0, 1, .5); ks.forEach((i, k) => kingBox(i, 8 + (k % 2) * ((w - 4) >> 1), 20 + (k >> 1) * 24, (w - 6) >> 1));
-    const rx = L.W - L.side + 5, rows = Math.max(1, Math.ceil(un.length * 11 / (w - 10))); UI.panel(rx, 4, w, 22 + rows * 15); D.text(un.length ? '还没露面' : '后面没怪了', rx + 6, 7, C.gry, 0); let x = rx + 6, y = 22; for (const f of un) { const cw = f.boss || f.r !== 10 ? 9 : 13; if (x + cw > rx + w - 4) { x = rx + 6; y += 15 } x += UI.chip(f, x, y) + 1 } UI.icons(L.W - 38, 7);
+    const w = L.side - 10, thin = w < 96, h = 24 * Math.ceil(n / 2) + 20; UI.panel(5, 4, w, h); D.text(T.FIGHT[run.f].h + '·' + T.FIGHT[run.f].n, 5 + w / 2, 7, C.g2, 0, 1, .5); ks.forEach((i, k) => kingBox(i, 8 + (k % 2) * ((w - 4) >> 1), 20 + (k >> 1) * 24, (w - 6) >> 1));
+    const rx = L.W - L.side + 5, rows = Math.max(1, Math.ceil(un.length * 11 / (w - 10))); UI.panel(rx, 4, w, 22 + rows * 15); D.text(un.length ? (thin ? '没露面' : '还没露面') : thin ? '没怪了' : '后面没怪', rx + 6, 7, C.gry, 0); let x = rx + 6, y = 22; for (const f of un) { const cw = f.boss || f.r !== 10 ? 9 : 13; if (x + cw > rx + w - 4) { x = rx + 6; y += 15 } x += UI.chip(f, x, y) + 1 } UI.icons(L.W - 38, 7);
   }
   // 牌堆
   const dy = L.deckY, k = Math.min(6, Math.ceil(V.deck / 3)); for (let j = 0; j < k; j++) UI.back(L.deckX - (j % 2), dy - j * 2, { sc: .62 }); if (!V.deck) D.text('空', L.deckX, dy - 20, C.red, C.blk, 1, .5); S.digits(V.deck, L.deckX - S.numW(V.deck) / 2 | 0, dy - 17 - k, C.wht, C.blk); UI.area('dead', L.deckX - 14, dy - 34, 28, 36);
@@ -349,9 +349,16 @@ function speech() {
   const bite = L.tall ? [[['咬 ' + pv.bites + ' 张牌，', C.hl], [p + '%', pc], [' 咬到老K', C.gry]]] : [[['咬 ' + pv.bites + ' 张牌', C.hl]], [[p + '%', pc], [' 咬到老K', C.gry]]];
   if (!q.lane.some(x => x.us.length) && pv.bites) { lines([[['还没放牌。这么开打：', C.wht]], ...bite], x, y, w); return }
   const dn = pv.downs || [], die = pv.dies.filter(i => q.c[i].w !== 'deck'), a = dn.length ? [[nm(dn) + ' 会倒下', C.red], [die.length ? '，还死 ' + die.length + ' 张' : '', C.hl]] : die.length ? [['会死 ', C.gry], [nm(die), C.hl]] : [[pv.bites ? '场上一个不死' : '一个不死', C.grn]], sv = pv.lane.find(x => x.save != null);
-  if (pv.lose > .995) lines([a, [['老K 全没了，要输！', C.red]]], x, y, w); else if (pv.bites) lines([a, ...bite], x, y, w); else if (pv.win) lines([a, [['打完这回合就赢了！', C.yel]]], x, y, w); else if (sv) lines([a, [['能把' + T.name(q.c[sv.save]) + ' 拖回来！', C.yel]]], x, y, w); else lines([a, [['没有怪能冲进牌堆', C.gry]]], x, y, w);
+  if (pv.lose > .995) lines([a, [['老K 全没了，要输！', C.red]]], x, y, w); else if (pv.bites) lines([a, ...bite], x, y, w); else if (pv.win) lines([a, [[L.tall ? '打完这回合就赢了！' : '打完就赢了！', C.yel]]], x, y, w); else if (sv) lines([a, [['能把' + T.name(q.c[sv.save]) + ' 拖回来！', C.yel]]], x, y, w); else lines([a, [[L.tall ? '没有怪能冲进牌堆' : '牌堆没事', C.gry]]], x, y, w);
 }
-function lines(ls, x, y, w) { UI.panel(x, y - 1, w, ls.length * 13 + 6, { flat: 1 }); ls.forEach((l, k) => { if (typeof l === 'string') l = [[l, C.wht]]; let W = 0; l.forEach(s => W += D.tw(s[0])); let X = Math.round(x + (w - W) / 2); for (const s of l) { D.text(s[0], X, y + 2 + k * 13, s[1], 0); X += D.tw(s[0]) } }) }
+// 一行太长就折下去：先整段挪，一段自己就太长才从中间断
+function flow(l, w) {
+  const out = [[]]; let X = 0; const put = (s, c) => { out[out.length - 1].push([s, c]); X += D.tw(s) }, nl = () => { out.push([]); X = 0 };
+  for (const [s, c] of l) { if (X && X + D.tw(s) > w) nl(); if (D.tw(s) <= w) { put(X ? s : s.trimStart(), c); continue } D.wrap(s, w).forEach((q, i) => { if (i) nl(); put(q, c) }) }
+  return out;
+}
+function lines(ls, x, y, w) {
+  ls = ls.flatMap(l => flow(typeof l === 'string' ? [[l, C.wht]] : l, w - 6)); UI.panel(x, y - 1, w, ls.length * 13 + 6, { flat: 1 }); ls.forEach((l, k) => { let W = 0; l.forEach(s => W += D.tw(s[0])); let X = Math.round(x + (w - W) / 2); for (const s of l) { D.text(s[0], X, y + 2 + k * 13, s[1], 0); X += D.tw(s[0]) } }) }
 function infoBox(x, y, w) {
   if (info.f) { const f = info.f; lines([f.boss ? '梅花A：砍不死他，两边各挨 2' : [['叛军 ' + T.r(f.r), C.rn], [f.hp < f.max ? '，剩 ' + f.hp : '', C.org]], f.boss ? '还剩 ' + f.hp + ' 点' : f.k === 1 ? '先出手' : f.k === 2 ? '这回合砍不死，旁边两路各挨 2' : '放过去会咬死 ' + Math.ceil(f.hp / 5) + ' 张'], x, y, w); return }
   const c = info.c, R = root.Rules; lines([[[T.full(c), C.wht], [c.t ? '·' + R.TRAIT[c.t].name : '', C.yel], [c.kc ? '  这场砍倒 ' + c.kc + ' 个' : '', C.grn]], c.t ? R.TRAIT[c.t].text : c.kc === 1 && c.r < 12 ? '再砍一个、活到打完，就升一点' : c.up ? '老兵，升过 ' + c.up + ' 点' : '拖到路上，或者再点一条路'], x, y, w);
