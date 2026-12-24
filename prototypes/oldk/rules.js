@@ -4,24 +4,25 @@
 (function (root) {
 const LANES = 5, KING = 13, QUEEN = 12, LAST = 3; // LAST：第一章最后一场的 f
 const T = { // 可以调的数，空跑时从外面改
-  HAND: 8, DRAW: 2, HMAX: 10, STACK: 4, // 开局摸几张、每回合摸几张、手里最多几张、一路最多叠几张
+  HAND: 8, DRAW: 2, HMAX: 10, STACK: 4, KINGS: 1, // 开局摸几张、每回合摸几张、手里最多几张、一路最多叠几张、一路最多站几个老K（原版不限，可四个老K 叠一路闭着眼睛也能赢五成）
   BITE: 5, NEED: 2, // 没挡的怪每几点咬一张；砍倒几个才升点
   SPADE: 3, HEART: 3, CLUB: 2, DIAMOND: 1, // 同花：多砍、回血、少挨、多摸
+  ALONE: 7, TIRE: 3, SPARED: 'hand', // 规矩里的：独苗多砍几点；亲征打完累掉几点；有替身的老K 回哪儿（原版是 4、0、rest）
   FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], SPECIAL: 8, // 每场几张怪（四更另有梅花A）、平均点数、百分之几带“先出手”或“打两边”
-  BOSS: 26, PICKS: [1, 2, 2, 4], CAMP: 1, // 梅花A 几点；每场打完抓几个；第几场打完换规矩
+  BOSS: 26, PICKS: [1, 3, 3, 0], CAMP: 1, // 梅花A 几点；每场打完抓几个（第二章还没有，最后一场就不抓了）；第几场打完换规矩
 };
 
 const [断桥, 拜把, 红黑, 哀兵, 敢死, 独苗, 亲征, 伯乐, 替身, 人海, 铁桶, 军粮, 绊马] = Array(13).keys();
 const RULE = [ // 名字、价钱（交几点牌，越强越贵；怎么定的见 test/ladder.js 的“规矩”）、说明
   ['断桥', 14, '顺子中间能隔一个数，4、6、7 也算'],
-  ['拜把', 8, '差一点的也能叠在一路，像 5 和 6'],
-  ['红黑', 16, '同颜色就算同花，好处拿两样，也能救老K'],
+  ['拜把', 6, '差一点的也能叠在一路，像 5 和 6'],
+  ['红黑', 18, '同颜色就算同花，好处拿两样，也能救老K'],
   ['哀兵', 10, '这场每死一张，后上场的多一点，最多四点'],
   ['敢死', 10, '5 点和更小的，死时再砍自己那么多点'],
-  ['独苗', 6, '左右都没人的那一路，多砍 4 点'],
-  ['亲征', 18, '老K 单独站一路，就先出手'],
+  ['独苗', 8, '左右都没人的那一路，多砍 7 点'],
+  ['亲征', 18, '老K 单独站一路就先出手，打完累掉 3 点'],
   ['伯乐', 8, '砍倒一个就升两点，多砍一个多升一点'],
-  ['替身', 6, '老K 倒下时，手里最小的替他死'],
+  ['替身', 8, '老K 倒下时，手里最小的替他死，他回到手里'],
   ['人海', 6, '牌堆里每有 10 张，上场的就多一点'],
   ['铁桶', 14, '叠着的，每次少挨 3 点'],
   ['军粮', 14, '每次多摸一张，开局也多一张'],
@@ -151,7 +152,7 @@ function advance(B) {
 // ── 摆 ── 一路里最先放的那张（us[0]）定点数：能不能叠、算不算顺子都看它
 function canPlace(B, i, lane) {
   const us = B.lane[lane].us; if (B.phase !== 'place' || !B.hand.includes(i)) return 'phase';
-  return !us.length ? '' : us.length >= T.STACK ? 'full' : near(B, us[0], i) ? '' : 'rank';
+  return !us.length ? '' : us.length >= T.STACK ? 'full' : !near(B, us[0], i) ? 'rank' : B.c[i].r === KING && us.filter(k => B.c[k].r === KING).length >= T.KINGS ? 'king' : '';
 }
 function place(B, i, lane) {
   if (canPlace(B, i, lane)) return false;
@@ -171,11 +172,11 @@ function unplace(B, i) {
 }
 
 // ── 开打 ──
-// 一路自己带的本事，不看左右两路：先出手、多砍几点、少挨几点
+// 一路自己带的本事，不看左右两路：先出手、多砍几点、少挨几点、打完自己累掉几点
 function own(B, us) {
-  const c = us.map(i => B.c[i]), any = t => c.some(x => x.t === t);
+  const c = us.map(i => B.c[i]), any = t => c.some(x => x.t === t), lone = has(B, 亲征) && c.length === 1 && c[0].r === KING;
   return {
-    first: any(快手) || has(B, 亲征) && c.length === 1 && c[0].r === KING,
+    first: any(快手) || lone, tire: lone ? T.TIRE : 0,
     two: sum(c, x => x.t === 双刀 ? x.r : 0),
     cut: (any(硬皮) ? 3 : 0) + (has(B, 铁桶) && c.length > 1 ? 3 : 0),
   };
@@ -221,12 +222,12 @@ function clash(B) {
   N.forEach((a, lane) => {
     const x = on[lane], e = a.foe; if (!x.fight) return;
     const from = a.pool, hp = e.hp, me = own(B, a.us), cut = me.cut + (x.suit[2] ? T.CLUB : 0);
-    const plus = { spade: x.suit[0] ? T.SPADE : 0, solo: x.solo ? 4 : 0, two: me.two }; // 多砍的几份
+    const plus = { spade: x.suit[0] ? T.SPADE : 0, solo: x.solo ? T.ALONE : 0, two: me.two }; // 多砍的几份
     const { first, dealt, taken } = strike(from, hp, { us: me.first || x.run, foe: e.k === 1 || x.foeRun, plus: plus.spade + plus.solo + plus.two, cut, weak: e.k === 3 && !x.form });
-    const left = Math.max(0, from - taken), boom = left ? 0 : sum(a.us, i => (c[i].t === 爆竹 ? 8 : 0) + (has(B, 敢死) && c[i].r <= 5 ? c[i].r : 0)); // boom 死的时候炸对面几点
+    const left = Math.max(0, from - taken - me.tire), boom = left ? 0 : sum(a.us, i => (c[i].t === 爆竹 ? 8 : 0) + (has(B, 敢死) && c[i].r <= 5 ? c[i].r : 0)); // boom 死的时候炸对面几点
     a.pool = left; e.hp = Math.max(0, hp - dealt - boom);
     if (!e.hp) for (const i of a.us) c[i].kc++; // 砍倒算这一路每张牌的，哪怕自己也死了
-    ev.push({ t: 'duel', lane, first, us: { from, to: left }, foe: { from: hp, to: e.hp }, dealt, taken, plus, cut, boom, usDie: !left, foeDie: !e.hp, cards: a.us.slice() });
+    ev.push({ t: 'duel', lane, first, us: { from, to: left }, foe: { from: hp, to: e.hp }, dealt, taken, tire: me.tire, plus, cut, boom, usDie: !left, foeDie: !e.hp, cards: a.us.slice() });
     if (!e.hp) a.foe = null;
     if (!left) fall(lane, e.r);
   });
@@ -245,7 +246,7 @@ function clash(B) {
     a.pool = to; ev.push({ t: 'heal', lane, from, to });
   });
 
-  // 倒下的各有下场：命硬的头一回不算；有替身的老K 让手里最小的顶上；剩下的，老K 躺着，别人死
+  // 倒下的各有下场：命硬的头一回不算；有替身的老K 让手里最小的顶上，自己回手里；剩下的，老K 躺着，别人死
   for (const x of fell) {
     if (c[x.i].t !== 命硬 || c[x.i].used) continue;
     c[x.i].used = x.ok = true; rest(x.i); ev.push({ t: 'tough', i: x.i, lane: x.lane });
@@ -254,7 +255,7 @@ function clash(B) {
     if (x.ok || c[x.i].r !== KING || !B.hand.length) continue;
     const k = best(B.hand, (a, b) => a < b); if (c[B.hand[k]].r === KING) continue; // 手里全是老K，没人能顶
     const by = pull(k); dead(by, x.by, 'subst');
-    x.ok = true; rest(x.i); ev.push({ t: 'subst', i: x.i, by, lane: x.lane });
+    x.ok = true; c[x.i].w = T.SPARED; if (T.SPARED === 'hand') B.hand.push(x.i); ev.push({ t: 'subst', i: x.i, by, lane: x.lane });
   }
   for (const { i, lane, by, ok } of fell) {
     if (ok) continue;
@@ -392,13 +393,14 @@ function pay(run, id, ids) {
   run.rules.push(id); next(run);
   return true;
 }
-// 过了第一章，挑一张 Q 升成老K，只能一次
+// 过了第一章，梅花A 的皇冠给活下来的小兵戴：最大的五个里挑一个当老K，只能一次。改：原来只有 Q 能戴，可打完第一章手里有 Q 的十局里不到一局
+const heirs = run => run.won && !run.crowned ? run.cards.filter(c => c.r !== KING).sort((a, b) => b.r - a.r || b.kills - a.kills || a.id - b.id).slice(0, 5) : [];
 function crown(run, id) {
-  const c = run.cards.find(c => c.id === id); if (!run.won || run.crowned || !c || c.r !== QUEEN) return false;
-  c.r = KING; run.crowned = true;
+  const c = heirs(run).find(c => c.id === id); if (!c) return false;
+  c.was = c.r; c.r = KING; run.crowned = true;
   return true;
 }
 
-const api = { T, LANES, RULE, TRAIT, rng, newRun, foes, openBattle, unseen, stayOdds, retreat, advance, value, canPlace, place, unplace, preview, clash, grown, finish, picks, offer, take, next, camp, pay, crown };
+const api = { T, LANES, RULE, TRAIT, rng, newRun, foes, openBattle, unseen, stayOdds, retreat, advance, value, canPlace, place, unplace, preview, clash, grown, finish, picks, offer, take, next, camp, pay, heirs, crown };
 root.Rules = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

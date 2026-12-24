@@ -41,7 +41,12 @@ async function run(b, S) {
       await step(20); if (rounds < 4 || rounds % 6 === 0) await shot('摆好');
       // 预览和真打出来的比：谁死、剩几点、咬几张
       const pv = await ev(() => { const p = Rules.preview(Battle.B), q = Battle.pv; return { ok: JSON.stringify(p) === JSON.stringify(q), want: p.lane.map(x => [x.us.hp, x.us.die, x.foe.hp, x.foe.die]), bites: p.bites, dies: p.dies.length } }); if (!pv.ok) fail('画面上的预览不是最新的');
-      rounds++; await btn('go'); if (await ev(() => Battle.phase) === 'place') { if (await ev(() => Battle.pv.lose <= .3 && Battle.pv.kingOdds <= .7 && !Battle.pv.downs.length && !Battle.pv.lane.some(q => q.gone.length) && Battle.B.lane.some(q => q.us.length))) fail('点了开打没反应'); asked++; if (asked === 1) await shot('真打吗'); await btn('go') } await step(30); if (rounds < 3) { await step(24); await shot('砍') }
+      rounds++; await btn('go'); if (await ev(() => Battle.phase) === 'place') { if (await ev(() => Battle.pv.lose <= .3 && Battle.pv.kingOdds <= .7 && !Battle.pv.downs.length && !Battle.pv.lane.some(q => q.gone.length) && Battle.B.lane.some(q => q.us.length))) fail('点了开打没反应'); asked++; if (asked === 1) await shot('真打吗'); await step(30); await btn('go') } await step(30); if (rounds < 3) { await step(24); await shot('砍') }
+      if (rounds === 3) { // 一直点着快放：打完不能顺手把“翻牌”也点了
+        const go = await ev(() => [Main.L.goX + Main.L.goW / 2, Main.L.goY + Main.L.goH / 2]), busy = () => ev(() => Main.cur === Screens.fight && Battle.phase === 'play');
+        for (let k = 0; k < 400 && await busy(); k++) { await tap(go); await step(8) }
+        if (await ev(() => Main.cur === Screens.fight && Battle.phase === 'keep')) { for (let k = 0; k < 4; k++) { await tap(go); await step(8) } if (await ev(() => Battle.phase !== 'keep')) fail('连点快放，把“翻牌”也点了'); await step(30); log.push('连点快放不误触') }
+      }
       await until(() => Main.cur !== Screens.fight || ['place', 'keep', 'over'].includes(Battle.phase), '打完这回合', 9000);
       const got = await ev(() => ({ us: Battle.B.lane.map(q => q.pool), dead: Battle.B.deadN })); if (pv.want.some((x, l) => x[0] !== got.us[l])) { bad++; fail('预览和打出来的不一样 ' + JSON.stringify([pv.want, got.us])) }
       if (rounds === 2) { await ev(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }); await step(3); await ev(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }) }

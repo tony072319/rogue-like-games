@@ -40,7 +40,8 @@ function setFoes(list) {
 
 const die = (S, c) => { S[W + c] = GONE; S[DEAD]++ };
 const kin = (a, b) => SM[a] >> SU[b] & 1 || TR[b] === 4;
-const can = (S, c, l) => !S[LC + l] || S[LC + l] < T.STACK && Math.abs(RK[S[LN + l * 4]] - RK[c]) <= on(1);
+const can = (S, c, l) => !S[LC + l] || S[LC + l] < T.STACK && Math.abs(RK[S[LN + l * 4]] - RK[c]) <= on(1) && (RK[c] !== KING || crowned(S, l) < T.KINGS);
+const crowned = (S, l) => { let n = 0; for (let i = 0; i < S[LC + l]; i++) n += RK[S[LN + l * 4 + i]] === KING; return n }; // 这一路站了几个老K
 function runUp(a, b, c, gap) {
   const x = b - a, y = c - b;
   return x >= 1 && x <= gap && y >= 1 && y <= gap || x <= -1 && x >= -gap && y <= -1 && y >= -gap;
@@ -79,14 +80,14 @@ function fall(S, l) {
   S[LC + l] = S[PL + l] = 0;
 }
 function clash(S) {
-  let fs = 0, es = 0, form = 0, solo = 0, held = 0; // 都是按路的位：我们先出手、对面先出手、成了阵、独苗、有人挡
+  let fs = 0, es = 0, form = 0, solo = 0, lone = 0, held = 0; // 都是按路的位：我们先出手、对面先出手、成了阵、独苗、亲征、有人挡
   nd = 0;
   for (let l = 0; l < L; l++) {
     const n = S[LC + l], o = LN + l * 4, bit = 1 << l;
     mask[l] = suit[l] = 0;
     for (let i = 0; i < n; i++) { const c = S[o + i]; mask[l] |= SM[c]; if (TR[c] === 1) fs |= bit }
     if (n > 1) form |= bit;
-    if (n === 1 && on(6) && RK[S[o]] === KING) fs |= bit;
+    if (n === 1 && on(6) && RK[S[o]] === KING) { fs |= bit; lone |= bit }
     if (n && on(5) && !(l && S[LC + l - 1]) && !(l < L - 1 && S[LC + l + 1])) solo |= bit;
     if (S[EF + l] >= 0 && FK[S[EF + l]] === 1) es |= bit;
     PN[l] = S[LYC + l]; S[LYC + l] = 0;
@@ -103,12 +104,13 @@ function clash(S) {
   for (let l = 0; l < L; l++) {
     const e = S[EF + l], n = S[LC + l], o = LN + l * 4, bit = 1 << l;
     if (e < 0 || !n) continue;
-    let p = S[PL + l], x = S[EH + l], plus = (solo & bit ? 4 : 0) + (suit[l] & 1 ? T.SPADE : 0), skin = 0;
+    let p = S[PL + l], x = S[EH + l], plus = (solo & bit ? T.ALONE : 0) + (suit[l] & 1 ? T.SPADE : 0), skin = 0;
     for (let i = 0; i < n; i++) { const c = S[o + i]; if (TR[c] === 3) plus += RK[c]; if (TR[c] === 2) skin = 3 }
     const cut = (suit[l] & 4 ? T.CLUB : 0) + (n > 1 && on(10) ? 3 : 0) + skin, weak = FK[e] === 3 && !(form & bit), us = fs & bit, foe = es & bit;
     if (us && !foe) { x -= weak ? 1 : p + plus; if (x > 0) p -= Math.max(1, x - cut) }
     else if (foe && !us) { p -= Math.max(1, x - cut); if (p > 0) x -= weak ? 1 : p + plus }
     else { const hit = weak ? 1 : p + plus; p -= Math.max(1, x - cut); x -= hit }
+    if (lone & bit) p -= T.TIRE;
     if (p <= 0) for (let i = 0; i < n; i++) { const c = S[o + i]; if (TR[c] === 5) x -= 8; if (on(4) && RK[c] <= 5) x -= RK[c] } // 爆竹、敢死
     held |= bit;
     if (x > 0) S[EH + l] = x;
@@ -121,13 +123,14 @@ function clash(S) {
     for (let j = l - 1; j <= l + 1; j += 2) if (j >= 0 && j < L && S[LC + j]) { S[PL + j] -= 2; if (S[PL + j] <= 0) fall(S, j) }
   }
   for (let l = 0; l < L; l++) if (suit[l] & 2 && S[LC + l]) S[PL + l] = Math.min(S[MP + l], S[PL + l] + T.HEART);
-  // 倒下的：命硬的歇着，有替身的老K 歇着，别的老K 躺下，剩下的死
+  // 倒下的：命硬的歇着，有替身的老K 回手里，别的老K 躺下，剩下的死
   for (let i = 0; i < nd; i++) { const c = DC[i]; if (TR[c] === 6 && !S[USED + c]) { S[USED + c] = 1; S[W + c] = REST; DC[i] = -1 } }
   if (on(8)) for (let i = 0; i < nd; i++) {
     if (DC[i] < 0 || RK[DC[i]] !== KING || !S[HN]) continue;
     let b = 0; for (let k = 1; k < S[HN]; k++) if (RK[S[H + k]] < RK[S[H + b]]) b = k;
     if (RK[S[H + b]] === KING) continue;
-    die(S, drop(S, b)); S[W + DC[i]] = REST; DC[i] = -1;
+    die(S, drop(S, b)); if (T.SPARED === 'hand') { S[W + DC[i]] = HAND; S[H + S[HN]++] = DC[i] } else S[W + DC[i]] = REST;
+    DC[i] = -1;
   }
   for (let i = 0; i < nd; i++) {
     const c = DC[i], l = DL[i]; if (c < 0) continue;
