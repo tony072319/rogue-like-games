@@ -464,6 +464,7 @@ Scr.wall = page({
 // 规则页每条左边的小画。(x,y)＝画框左上角，30 宽
 const FIG = {
   打仗: (x, y, h, t) => S.draw({ r: 5, s: 0, id: 3 }, x + 14, y + h - 3, { t, top: 1, noshadow: 1 }),
+  摸牌: (x, y, h) => { const c = y + rd(h / 2); UI.sback(x + 9, c + 14); UI.mini({ r: 4, s: 0 }, x + 9, c - 15); UI.mini({ r: 6, s: 1 }, x + 14, c - 8) },
   叠: (x, y, h) => [[2, 3], [8, 0], [14, 3]].forEach(([a, b], i) => UI.mini({ r: 7, s: [0, 2, 1][i] }, x + a, y + rd(h / 2) - 11 + b)),
   顺子: (x, y, h) => [4, 5, 6].forEach((r, i) => UI.mini({ r, s: [3, 0, 1][i] }, x + 1 + i * 7, y + rd(h / 2) - 7 - i * 3)),
   同花: (x, y, h) => [0, 1, 2, 3].forEach(s => D.text(T.SU[s], x + 9 + (s % 2) * 13, y + rd(h / 2) - 14 + (s >> 1) * 13, C[S.TINT[s]], C.ink, 1, .5)),

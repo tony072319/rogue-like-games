@@ -152,7 +152,7 @@ function put(i, l, from = -1) {
   if (top) { const r = royal().pop(); if (!mood.run) play('run', { v: .7 }); F.shake(2); F.hush(); F.text('同花顺！', L.lx[r[1]], L.foeY - 48, C.yel, { z: 2, d: 1.5, up: 4 }); for (let k = 0; k < 3; k++) F.star(L.lx[r[k]], L.ourY - 20, 10, [C.g2, C.wht, C[S.TINT[r[3]]]]) } // 又连号又同花：两行字并成一行大的
   if (mood.run) { play('run', { v: .7 }); const r = pv.runs.filter(r => r[3] === 'us').pop(); if (!top) label('顺子！先出手', L.lx[r[1]], C.yel); for (let k = 0; k < 3; k++) { const q = V.lane[r[k]].us; q.forEach(x => { A[x].up = 7; F.to(A[x], { up: 0 }, .3, 'bounce', k * .06) }); F.star(L.lx[r[k]], L.ourY - 20, 4) } }
   if (newF) { const r = pv.flush[nf - 1]; play('flush', { i: r[3], v: .8 }); if (!top) label(T.SU[r[3]] + '同花！' + ['多砍 3', '打完回 3', '少挨 2', '多摸一张'][r[3]], L.lx[r[1]], C[S.TINT[r[3]]]) }
-  if (talk && (['drag', 'stack', 'run'].includes(talk.key) || talk.key === 'run0' && mood.nr)) talk = null; if (!talk || talk.t > 2.5) { talk = null; hints() }
+  if (talk && (['drag', 'stack', 'run'].includes(talk.key) || talk.key === 'run0' && mood.nr)) talk = null; if (!talk || talk.t > (talk.key === 'run0' ? 7 : 2.5)) { talk = null; hints() } mood.due = !!talk && talk.t > 0; // 又放了一张，可上一句还没看够：等它看够了再换
 }
 // 凑成了什么：黑底的字条贴在怪的头顶上，不压着任何数字；紧跟着又来一条就往上排
 let labT = -9, labK = 0; const LAB = [];
@@ -288,6 +288,7 @@ function tick(dt) {
   for (const a of A) { if (a.flash > 0) a.flash -= dt; if (a.crown && !a.crown.fly) { a.crown.t += dt; a.crown.vy += 300 * dt; a.crown.y += a.crown.vy * dt; const g = a.y - 1; if (a.crown.y > g) { a.crown.y = g; a.crown.vy *= -.35; if (Math.abs(a.crown.vy) < 12) a.crown.vy = 0 } } } for (const id in Q) if (Q[id].flash > 0) Q[id].flash -= dt;
   if (sure > 0) sure -= dt; for (const r of rips) r.t += dt; rips = rips.filter(r => r.t < .8); if (talk) talk.t += dt; if (info) { info.t += dt; if (info.t > 4) info = null } if (big) big.t += dt; if (banner) banner.t += dt; if (mood.won) mood.won.t += dt; if (mood.deadPop) mood.deadPop = Math.max(0, mood.deadPop - dt * 3);
   if ((phase === 'place' || phase === 'keep') && talk && talk.t > 14) { talk = null; hints() } if (phase === 'place' && !talk && !drag) hints();
+  if (phase === 'place' && talk && talk.key === 'num' && run.first && !run.f && !B.rnd && !drag && talk.t > (mood.due ? 2.5 : 6)) { talk = null; hints() } // 头一回合：教完怎么看牌子，紧跟着指手里现成的顺子，别等他都摆完了才说
   if (phase === 'place' && mood.auto > 0 && (mood.auto -= dt) <= 0) hit();
 }
 
