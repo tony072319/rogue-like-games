@@ -2,11 +2,10 @@
 // 四种打法各打若干局第一章，看难度。数字都是程序打的，不是真人。
 //   node ladder.js                      四种打法都跑一遍：瞎摆 2000 局、只顾杀 600、看一步 600、会往后想 200（一两分钟）
 //   node ladder.js 看一步 1000 [种子]   只跑一种打法
-//   node ladder.js 梅花A 1000 [种子]    梅花A 固定最后来，和混在怪里比
 //   node ladder.js 规矩 1000 [种子]     每条规矩值多少：第二场打完白送一条、照价换一条、白丢几点牌，各接着打后两场
 //   node ladder.js 头一场 1000 [种子]   第一次玩的那场摆好的顺序，和平常随机的第一场比
 // 环境变量：JOBS=2 分两个进程跑；LEVEL=4 规矩那项改用会往后想；BOSS=24 改梅花A 的点数；COSTS=8,12,… 改 13 条规矩的价钱；
-//           MIX=1 梅花A 混着来、PEEK=1 让程序偷看牌堆，两个都开就是旧空跑的样子；SAMP CAND ROLL LM PLAY 想多细，见 bot.js
+//           PEEK=1 让程序偷看牌堆（不算数，只看“看得见能强多少”）；SAMP CAND ROLL LM PLAY 想多细，见 bot.js
 const { fork } = require('child_process'), R = require('../rules.js'), Bot = require('../bot.js');
 const E = process.env, [what = '全部', num, seed0 = 1] = process.argv.slice(2), copy = o => JSON.parse(JSON.stringify(o));
 if (E.BOSS) R.T.BOSS = +E.BOSS;
@@ -15,16 +14,9 @@ if (E.PEEK) Bot.P.peek = true;
 for (const k of ['SAMP', 'CAND', 'ROLL', 'LM', 'PLAY']) if (E[k]) Bot.P[k] = +E[k];
 
 // ── 打一局 ──
-// 梅花A 混在怪里（旧空跑的样子）：所有怪重新洗一遍再分到五路
-function shuffleIn(B, r) {
-  const all = B.lane.flatMap(a => [a.foe, ...a.q]);
-  for (let i = all.length - 1; i > 0; i--) { const j = r.n(i + 1), x = all[i]; all[i] = all[j]; all[j] = x }
-  B.lane.forEach((a, l) => { [a.foe, ...a.q] = all.filter((_, k) => k % 5 === l) });
-}
 // 打一场，把这场的数加进 st[第几场]，返回赢没赢
 function battle(run, level, st) {
   const f = run.f, size = run.cards.length, B = R.openBattle(run);
-  if (Bot.P.mix && f === 3) shuffleIn(B, R.rng(run.seed ^ 0x5bd1e995));
   Bot.fight(B, level);
   const { dead, ups } = R.finish(run, B), won = B.phase === 'won', king = dead.filter(c => c.r === 13).length, up = ups.reduce((n, u) => n + u.to - u.from, 0);
   add(st, { [f]: { in: 1, won: +won, size, dead: dead.length, king, bite: B.stat.bite || 0, up, rnd: B.rnd } });
@@ -65,7 +57,7 @@ const JOB = {
     return out;
   },
 };
-function some(job, from, to, o) { const sum = {}; Bot.P.mix = !!o.mix; for (let i = from; i < to; i++) add(sum, JOB[job](i, o)); return sum }
+function some(job, from, to, o) { const sum = {}; for (let i = from; i < to; i++) add(sum, JOB[job](i, o)); return sum }
 if (process.send) process.on('message', a => process.send(some(...a), () => process.exit()));
 function run(job, n, o) {
   const J = Math.max(1, Math.min(4, +E.JOBS || 1)), at = j => +seed0 + Math.floor(n * j / J); if (J === 1) return some(job, at(0), at(1), o);
@@ -81,13 +73,7 @@ const rows = s => Object.entries(s.f).map(([f, a]) => {
 }).join('\n');
 const REPORT = {
   async 打法(plan) {
-    for (const [level, n] of plan) { const s = await run('打法', n, { level, mix: E.MIX }); console.log(`${Bot.LEVEL[level]}：过第一章 ${s.won}/${s.n} ＝ ${pc(s.won, s.n)}\n${rows(s)}`) }
-  },
-  async 梅花A(n) {
-    for (const level of [3, 4]) for (const mix of [true, false]) {
-      const s = await run('打法', n, { level, mix });
-      console.log(`${Bot.LEVEL[level]}，梅花A ${R.T.BOSS} 点${mix ? '混在怪里' : '固定最后来'}：过第一章 ${pc(s.won, s.n)}，打到他的过 ${pc(s.f[3].won, s.f[3].in)}`);
-    }
+    for (const [level, n] of plan) { const s = await run('打法', n, { level }); console.log(`${Bot.LEVEL[level]}：过第一章 ${s.won}/${s.n} ＝ ${pc(s.won, s.n)}\n${rows(s)}`) }
   },
   async 头一场(n) {
     for (let level = 1; level <= 4; level++) for (const first of [false, true]) { const s = await run('头一场', n, { level, first }); console.log(`${Bot.LEVEL[level]}，${first ? '摆好的' : '随机的'}：过 ${pc(s.f[0].won, s.n)}\n${rows(s)}`) }

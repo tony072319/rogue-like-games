@@ -83,19 +83,23 @@ part('咬到老K 的机会、输掉的机会：把老K 在牌堆里的位置全�
   return `${n} 个局面，其中拿不准会不会咬到的 ${mid} 个，拿不准输不输的 ${risk} 个`;
 });
 
-part('留不留：没露面的怪里，单挑能砍死这一路的有几张（一张一张真打一遍）', () => {
+part('留不留：没露面的怪里，能砍死这一路的有几张', () => {
+  // 自己算得清的几种
+  const pose = (rs, next, more = () => {}) => { const B = blank(); rs.forEach((v, l) => { if (v) Object.assign(B.lane[l], { us: [card(B, 'lane', v, l % 4)], pool: v, max: v }) }); next.forEach((v, k) => B.lane[k % 5].q.push(foe(k + 1, v))); more(B); B.phase = 'keep'; return B }, bads = B => B.lane.map((_, l) => R.stayOdds(B, l).bad);
+  const run = pose([4, 5, 6, 0, 3], [4, 7, 5, 8, 6, 3, 2]); // 4-5-6 先出手：5、6、7 剩下的力气砍不死 4，只有 8 行
+  same([R.stayOdds(run, 0).n, ...bads(run)], [7, 1, 0, 0, 0, 6], '顺子先出手也要算上'); R.retreat(run, 1); same(bads(run), [5, 0, 3, 0, 6], '撤掉中间那路，顺子就没了；要撤的那路不用算');
+  const boss = foe(9, 0, 2, 26); same(R.stayOdds(pose([0, 0, 6], [3, 3, 3], B => B.lane[2].q = [boss]), 2), { n: 1, bad: 1, now: false }, '后面站的是梅花A，就只能是他');
+  same(bads(pose([5], [3])), [0, 0, 0, 0, 0], '5 打 3 死不了'); same(bads(pose([5], [3], B => B.lane[1].foe = foe(8, 9, 2))), [1, 0, 0, 0, 0], '旁边那个拿炮仗的没人挡，还要挨他 2 点');
+  same(R.stayOdds(pose([5], [3], B => B.lane[0].foe = foe(8, 9)), 0), { n: 1, bad: 1, now: true }, '眼前的还没死，就还是他');
+
+  // 随手造的：一张一张真翻出来，再照预览说的数
   const r = R.rng(13); let n = 0, some = 0;
-  // 搬到第三路单挑；四路站个没怪的，免得算上独苗
-  const dies = (B, a, e) => {
-    const X = blank(B.rules); X.c = copy(B.c);
-    Object.assign(X.lane[2], { us: a.us.slice(), pool: a.pool, max: a.max, foe: copy(e) }); Object.assign(X.lane[3], { us: [card(X, 'lane', 2, 0)], pool: 2, max: 2 });
-    R.clash(X); return !X.lane[2].us.length;
-  };
+  const dies = (B, l, e) => { const X = copy(B); X.lane.forEach((a, k) => { a.q = a.q.filter((x, i) => k !== l && !i && x.boss); if (k === l && !a.foe) a.q = [copy(e)] }); R.advance(X); return R.preview(X).lane[l].us.die };
   for (let q = 0; q < 4000 && bad() < 30; q++) {
-    const B = rndB(r, 'keep'), un = R.unseen(B), odds = B.lane.map((_, l) => R.stayOdds(B, l));
+    const B = rndB(r, 'keep'); rndKeep(B, r); const un = R.unseen(B), was = JSON.stringify(B), odds = B.lane.map((_, l) => R.stayOdds(B, l)); ok(JSON.stringify(B) === was, '算的时候不能动 B');
     B.lane.forEach((a, l) => {
-      const o = odds[l]; if (!a.us.length) return same([o.n, o.bad], [0, 0], '没人的路');
-      const may = a.foe ? [a.foe] : !a.q.length ? [] : a.q[0].boss ? [a.q[0]] : un.filter(e => !e.boss), kill = may.filter(e => dies(B, a, e)).length;
+      const o = odds[l]; if (!a.us.length || l === B.back) return same([o.n, o.bad], [0, 0], '没人的路、要撤的路');
+      const may = a.foe ? [a.foe] : !a.q.length ? [] : a.q[0].boss ? [a.q[0]] : un.filter(e => !e.boss), kill = may.filter(e => dies(B, l, e)).length;
       same([o.n, o.bad, o.now], [may.length, kill, !!a.foe], '能砍死这一路的张数'); n++; some += kill > 0 && kill < may.length;
     });
     const X = copy(B), hidden = mix(r, X.lane.flatMap(a => a.q.filter(e => !e.boss))); for (const a of X.lane) a.q = a.q.map(e => e.boss ? e : hidden.pop());
@@ -131,9 +135,14 @@ function replay(B, ev, A) {
     die(e, a) { same(e.by, a.killer, '死在谁手里'); end(e.i, 'dead'); Object.assign(c[e.i], { by: a.killer, how: 'cut' }) },
     down(e, a) { end(e.i, 'lie'); c[e.i].by = a.killer; a.fell.push(e.i) },
     bite(e, a) {
-      ok(!B.lane[e.lane].us.length, '有人挡就咬不着'); same([e.foe.hp, e.foe.r], [a.foe.hp, a.foe.r], '咬人的是谁'); ok(e.cards.length <= e.n, '咬几张');
+      ok(!B.lane[e.lane].us.length, '有人挡就咬不着'); same([e.foe.hp, e.foe.r], [a.foe.hp, a.foe.r], '咬人的是谁'); 
+      const gulp = e.cards.filter(x => x.from === 'lane'); ok(e.cards.length - gulp.length <= e.n, '咬几张');
+      if (gulp.length) { // 梅花A 不够咬，吞掉剩得最多的一路
+        const b = lane[gulp[0].lane]; ok(e.foe.boss && e.cards.length - gulp.length < e.n, '谁在吞'); same(gulp.map(x => x.i), b.us, '吞的是一整路'); ok(lane.every(q => q.pool <= b.pool), '剩得最多的那一路');
+        b.us = []; b.pool = 0;
+      }
       for (const x of e.cards) { same(c[x.i].w, x.from, '从哪儿咬的'); lose(x.i, e.foe.r, 'bite') }
-      a.foe = null;
+      if (!e.foe.boss) a.foe = null; // 梅花A 咬完不走
     },
     save(e, a) { ok(a.lie.includes(e.i) && a.us.includes(e.by), '拖他回来的人站在那条路上'); c[e.i].w = 'rest' },
     gone(e, a) { ok(a.lie.includes(e.i), '本来就躺着'); lose(e.i, c[e.i].by, 'gone') }, // 真没了，还算在砍倒他的那个头上
@@ -185,7 +194,7 @@ part('边角：随手打一万场都能打完；不出牌、只剩一张老K、�
   ok(full > 100 && dry > 100, '手满和牌堆空都碰到了', { full, dry });
   for (let q = 0; q < 500; q++) { // 一张都不出
     const run = R.newRun(q); run.f = q % 4; const B = go(run, false, false);
-    ok(B.rnd <= 4, '不出牌最多四回合就完', B.rnd); same(B.stat.duel || 0, 0, '不出牌就没有砍');
+    ok(B.rnd <= (run.f === 3 ? 8 : 4), '不出牌几回合就完', [run.f, B.rnd]); if (run.f === 3) same(B.phase, 'lost', '不砍倒梅花A 就赢不了'); same(B.stat.duel || 0, 0, '不出牌就没有砍');
   }
   for (let q = 0; q < 500; q++) { // 只剩一张老K
     const run = R.newRun(q); run.f = q % 4; run.cards = run.cards.filter(c => c.r === K).slice(0, 1);
@@ -246,7 +255,7 @@ part('第一次玩的第一场：摆好的顺序', () => {
   ok(B.lane.every(a => [a.foe, ...a.q].every(e => e.k === 0 && !e.boss && e.hp === e.r)), '都是普通怪');
   ['♠4', '♦5', '♥6', '♣K'].forEach((n, l) => R.place(B, at(n), l)); const pv = R.preview(B);
   same(pv.runs, [[0, 1, 2, 'us']], '4-5-6 是顺子'); same(pv.lane.slice(0, 3).map(p => [p.foe.die, p.us.hp]), [[true, 4], [true, 5], [true, 6]], '三路先出手全砍死，不挨打');
-  R.clash(B); same(B.lane[3].pool, 4, '老K 剩 4 点'); const o = R.stayOdds(B, 3); ok(o.n === 7 && o.bad >= 4, '没露面的多半能砍死他', o);
+  R.clash(B); same(B.lane[3].pool, 4, '老K 剩 4 点'); same(B.lane.slice(0, 4).map((_, l) => R.stayOdds(B, l)), [1, 0, 0, 5].map(bad => ({ n: 7, bad, now: false })), '顺子那三路几乎砍不死，老K 多半会死');
 
   const other = R.openBattle(R.newRun(78, { first: true })); same(names(other, other.hand), hand, '换种子也一样');
   const plain = R.openBattle(R.newRun(77)); ok(names(plain, plain.hand) !== hand, '不是第一次玩就随机了');
@@ -254,13 +263,36 @@ part('第一次玩的第一场：摆好的顺序', () => {
   same(winNow(run).loot.length, 3, '能抓的只有三张'); same(R.offer(run).map(c => name(c) + R.TRAIT[c.t].name).sort(), ['♠9', '♥3双刀', '♦5快手'].sort(), '第一次抓俘虏固定这三张');
 });
 
-part('梅花A：固定在中间那路最后一个来', () => {
+part('梅花A：固定站在中间那路第二个', () => {
   for (let q = 0; q < 500; q++) {
-    const run = R.newRun(q); run.f = 3; const B = R.openBattle(run), all = B.lane.map(a => [a.foe, ...a.q]), e = all[2][2];
-    same(all.map(a => a.length), [3, 3, 3, 3, 3], '十四张加他'); ok(e.boss && e.k === 2 && e.r === 0 && e.hp === e.max && e.hp > K, '他在中间最后', e);
-    same(all.flat().filter(x => x.boss).length, 1, '就他一个'); same([B.loot.length, B.foeN], [14, 15], '抓不到他');
+    const run = R.newRun(q); run.f = 3; const B = R.openBattle(run), all = B.lane.map(a => [a.foe, ...a.q]), e = all[2][1];
+    same(all.map(a => a.length), [3, 3, 2, 2, 2], '十一张加他'); ok(e.boss && e.k === 2 && e.r === 0 && e.hp === e.max && e.hp > K, '他在中间第二个', e);
+    same(all.flat().filter(x => x.boss).length, 1, '就他一个'); same([B.loot.length, B.foeN], [11, 12], '抓不到他');
   }
   for (let f = 0; f < 3; f++) { const run = R.newRun(9); run.f = f; ok(!R.openBattle(run).lane.some(a => [a.foe, ...a.q].some(e => e && e.boss)), '前三场没有他') }
+});
+
+part('梅花A：没人挡就咬，咬完不走；不够咬就吞掉剩得最多的一路；砍倒他才算赢', () => {
+  const pose = (deck, hand, rest, lanes, hp = 26) => {
+    const B = blank(), put = (w, list) => list.map(v => card(B, w, v, 0)); B.deck = put('deck', deck); B.hand = put('hand', hand); put('rest', rest);
+    lanes.forEach((v, l) => { if (v) Object.assign(B.lane[l], { us: put('lane', [].concat(v)), pool: [].concat(v).reduce((a, b) => a + b), max: 99 }) }); B.lane[2].foe = foe(1, 0, 2, hp); return B;
+  };
+  const left = B => ['deck', 'hand', 'rest', 'lane'].map(w => B.c.filter(c => c.w === w).map(c => c.r)), go = (...a) => { const B = pose(...a), pv = R.preview(B), ev = R.clash(B); same(pv.bites, ev.filter(e => e.t === 'bite').reduce((n, e) => n + e.cards.length, 0), '预览说的张数'); return B };
+  let B = go([2, 3, 4, 5, 6, 2, 3, 4], [K], [], [9]); same([left(B), B.lane[2].foe.hp, B.phase], [[[2, 3], [K], [], [9]], 26, 'keep'], '26 点咬六张，全从牌堆咬，咬完还在');
+  B = go([2, 3], [4, 9, K], [5, 6], [8]); same([left(B), B.phase], [[[], [], [5], [8]], 'lost'], '牌堆、手里、歇着的挨着咬，手里和歇着的先咬大的；老K 没了就输');
+  B = go([2, 3], [K], [], [5, 0, 0, [4, 4], 6]); same([left(B), B.lane.map(a => a.pool), B.phase, B.deadN], [[[], [], [], [5, 6]], [5, 0, 0, 0, 6], 'lost', 5], '不够六张，吞掉剩得最多的一路（四路被扫掉 2，剩 6，和五路一样多，先吞左边的）');
+  B = go([], [], [], [0, 0, [K, K, K], 0, 5]); same([B.phase, B.lane[2].foe, B.lane[2].pool, left(B)[3]], ['won', null, 13, [K, K, K, 5]], '三张老K 叠着砍倒他：赢了');
+  B = go([], [], [2], [0, 0, 0, 0, K], 6); same([B.phase, left(B)], ['lost', [[], [], [], []]], '老K 在场上被一口吞了，不倒下，直接没了');
+  const r = R.rng(17); let stay = 0, gulp = 0;
+  for (let q = 0; q < 4000 && bad() < 30; q++) {
+    const A = rndB(r), l = r.n(5); Object.assign(A.lane[l], { us: [], pool: 0, max: 0, foe: foe(999, 0, 2, 1 + r.n(26)) }); A.c.forEach(c => { if (c.w === 'lane' && !A.lane.some(a => a.us.includes(A.c.indexOf(c)))) c.w = 'dead' });
+    if (r.n(2)) { A.deck.splice(r.n(3)).forEach(i => A.c[i].w = 'dead'); A.hand.splice(r.n(2)).forEach(i => A.c[i].w = 'dead') } // 牌少一点，才吞得着
+    rndPlace(A, r); if (A.lane[l].us.length) continue; const hp = A.lane[l].foe.hp, X = copy(A), ev = R.clash(A), e = ev.find(e => e.t === 'bite' && e.lane === l);
+    ok(A.phase !== 'won' && A.lane[l].foe && A.lane[l].foe.hp === hp, '他还站在那儿，没赢'); same(e.n, Math.ceil(hp / (X.rules.includes(12) ? 8 : 5)), '咬几张'); stay++;
+    const field = A.lane.some(a => a.us.length), more = ['deck', 'hand', 'rest'].some(w => A.c.some((c, i) => c.w === w && !ev.some(x => (x.t === 'save' || x.t === 'carry') && x.i === i))), g = e.cards.some(x => x.from === 'lane'); gulp += g;
+    if (e.cards.length < e.n && !g) ok(!field && !more, '没咬够又没吞，就是一张都不剩了', [field, more]); if (g) ok(!more, '别处还有，就不吞场上的');
+  }
+  ok(gulp > 200, '吞的也要碰到', gulp); return `${stay} 次没人挡，其中吞掉一路 ${gulp} 次`;
 });
 
 // 清空对面，白赢一场
@@ -268,7 +300,7 @@ function winNow(run) { const B = R.openBattle(run); for (const a of B.lane) { a.
 // 抓一次俘虏，挑第 k 张
 function capture(run, k) {
   same(run.stage, 'loot', '还在抓'); const o = R.offer(run), mine = run.cards.map(c => c.id);
-  same([o.length, new Set(o.map(c => c.id)).size, new Set(o.map(c => name(c) + c.t)).size], [3, 3, 3], '亮三张，不重复，看着也不一样'); ok(!o.some(c => mine.includes(c.id)), '抓过的不再亮');
+  same([o.length, new Set(o.map(c => c.id)).size, new Set(o.map(c => name(c) + c.t)).size], [3, 3, 3], '亮三张，不重复，看着也不一样'); ok(!o.some(c => mine.includes(c.id)), '抓过的不再亮'); ok(o.some(c => c.t) || !run.loot.some(c => c.t && !mine.includes(c.id)), '还有带本事的，就至少亮一张');
   same(R.offer(run), o, '刷新网页还是这三张'); same(R.offer(run, run.loot), o, '把名单传进去也一样');
   ok(R.take(run, o[k]) && run.cards.some(c => c.id === o[k].id), '归队了'); return o[k];
 }
@@ -288,8 +320,8 @@ part('一场接一场：收场、抓俘虏、拿牌换规矩、加冕', () => {
     const run = R.newRun(seed); same([run.seed, run.first, run.f, run.stage, run.dead, run.rules, run.won], [seed, false, 0, 'fight', [], [], false], '开局');
     same([run.cards.length, run.cards.filter(c => c.r === K).length, new Set(run.cards.map(c => c.id)).size], [24, 4, 24], '二十四张，四张老K，每张一个号');
     for (let f = 0; f < 4; f++) {
-      same([run.f, run.stage], [f, 'fight'], '第几场'); const n = run.cards.length, { loot } = winNow(run), times = f === 3 ? 4 : 1;
-      same(loot.length, [12, 13, 14, 14][f], '能抓的有几张'); same(R.picks(run), times, '能抓几次');
+      same([run.f, run.stage], [f, 'fight'], '第几场'); const n = run.cards.length, { loot } = winNow(run), times = [1, 2, 2, 4][f];
+      same(loot.length, [12, 13, 14, 11][f], '能抓的有几张'); same(R.picks(run), times, '能抓几次');
       ok(loot.every(c => c.caught && c.r >= 2 && c.r <= 12 && !run.cards.some(o => o.id === c.id)), '俘虏的号不能和自己人重');
       for (let p = 0; p < times; p++) capture(run, p % 3);
       same(run.cards.length, n + times, '多了几张'); if (f === 1) trade(run, seed);

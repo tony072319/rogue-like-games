@@ -5,8 +5,10 @@ const { execFileSync } = require('child_process'), fs = require('fs'), os = requ
 const R = require('../rules.js');
 const N = +process.argv[2] || 20000, SEED = +process.argv[3] || 1, CHUNK = 5000, W = ['deck', 'hand', 'lane', 'rest', 'dead', 'lie'];
 
-// 这一版故意改得和原版不一样的只有一处：有伯乐时打完升几点（原版砍倒两个以上才多升一点，这里砍倒一个就算数）。
-// 别的照旧逐项比；这一处按改过的说法另算一遍来比，并且查它从不比原版少
+// 这一版故意改得和原版不一样的有两处，别的照旧逐项比：
+// 一、有伯乐时打完升几点（原版砍倒两个以上才多升一点，这里砍倒一个就算数）：按改过的说法另算一遍来比，并且查它从不比原版少。
+// 二、梅花A 咬完不走、不够咬就吞掉一路（原版咬完就走）：这里把他当成咬完就走的普通怪来比，留下不走的那一段在 rules.test.js 里查。
+// 梅花A 站哪儿、第四场几张怪、抓几个俘虏也改了，那些不是打仗的规矩，不在这里比
 const 伯乐 = 7, boleGrown = (r, kc) => r >= 12 ? r : Math.min(12, r + (kc ? kc + 1 : 0));
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oldk-parity-')), bin = path.join(dir, 'parity');
@@ -15,7 +17,7 @@ execFileSync('g++', ['-std=c++20', '-O2', '-w', '-o', bin, path.join(__dirname, 
 const lines = (...a) => execFileSync(bin, a.map(String), { maxBuffer: 1 << 28 }).toString().trim().split('\n').map(JSON.parse);
 
 // ── 两边的状态 ── 原版的字段见 parity.cpp 的 dump
-const foeOf = ([hp, r, k], id) => hp > 0 ? { hp, max: hp, r, k, boss: r === 0, id, s: 0, t: 0 } : null;
+const foeOf = ([hp, r, k], id) => hp > 0 ? { hp, max: hp, r, k, boss: false, id, s: 0, t: 0 } : null;
 function build(d) { // 原版的状态 → B
   const B = R.openBattle(R.newRun(1)), z = d.s0;
   B.rules = R.RULE.map(q => q.id).filter(k => d.rules >> k & 1);
@@ -113,7 +115,7 @@ const thin = Object.keys(seen).filter(k => seen[k] < N / 1000);
 if (thin.length) { bad++; console.log('✗ 碰到得太少，等于没比：' + thin.map(k => `${k} ${seen[k]}`).join('，')) }
 
 // ── 怪和俘虏 ── 两边随机数不一样，只能比分布：每一格差出 4.5 个标准差就算不对
-const M = 20000, SIZE = [12, 13, 14, 15]; let worst = 0;
+const M = 20000, SIZE = [12, 13, 14, 12], OLD = [12, 13, 14, 15]; let worst = 0;
 function spread(at, a, b) {
   const sum = x => x.reduce((n, v) => n + v, 0), na = sum(a), nb = sum(b);
   a.forEach((v, i) => {
@@ -129,7 +131,7 @@ for (const h of lines('怪', M, SEED)) {
     for (const e of all) if (!e.boss) { r[e.r]++; k[e.k]++ }
     for (const c of B.loot) { t[c.r <= 5 ? 0 : c.r <= 8 ? 1 : 2][c.t]++; s[c.s]++ }
   }
-  if (cnt !== SIZE[h.f] * M || h.cnt !== cnt) { bad++; console.log(`✗ ${nth}怪的张数：这边 ${cnt / M}，原版 ${h.cnt / M}`) }
+  if (cnt !== SIZE[h.f] * M || h.cnt !== OLD[h.f] * M) { bad++; console.log(`✗ ${nth}怪的张数：这边 ${cnt / M}，原版 ${h.cnt / M}`) }
   spread(nth + '点数', r, h.r); spread(nth + '种类', k, h.k); spread(nth + '花色', s, h.s);
   ['小牌本事', '中牌本事', '大牌本事'].forEach((nm, i) => spread(nth + nm, t[i], h.t[i]));
 }

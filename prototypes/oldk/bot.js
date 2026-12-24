@@ -9,9 +9,7 @@ const P = {
   CAND: 10, ROLL: 10, LM: 14, // 会往后想：挑几种细想，每种往后打几遍，往后打时每回合摆几种
   BACK: 8, BSAMP: 24, // 想撤哪一路：每种往后打几遍，撤完摆几种
   PLAY: 24, // 挑俘虏、换规矩：每种选法往后打几遍
-  // 下面两个只在和旧空跑比数字时打开
-  mix: false, // 梅花A 混在怪里，程序也不知道他在哪
-  peek: false, // 挑摆法时看得见牌堆的真先后（旧程序就是这样，不算数）
+  peek: false, // 挑摆法时看得见牌堆的真先后：不算数，只在想知道“看得见能强多少”时打开
 };
 const dice = R.rng(1), any = () => dice.n(4294967296); // 拿主意用
 const Z = R.rng(1); // 往后打用：每遍重新给种子，几种摆法碰上同样的运气才好比
@@ -37,7 +35,7 @@ function setCards(cards, rules) {
 }
 function setFoes(list) {
   ids = list.map(e => e.id);
-  list.forEach((e, k) => { FR[k] = e.r; FH[k] = e.hp; FK[k] = e.k; FB[k] = e.boss && !P.mix ? 1 : 0 });
+  list.forEach((e, k) => { FR[k] = e.r; FH[k] = e.hp; FK[k] = e.k; FB[k] = e.boss ? 1 : 0 });
 }
 
 const die = (S, c) => { S[W + c] = GONE; S[DEAD]++ };
@@ -135,12 +133,12 @@ function clash(S) {
     const c = DC[i], l = DL[i]; if (c < 0) continue;
     if (RK[c] === KING) { S[W + c] = LIE; S[LY + l * 4 + S[LYC + l]++] = c } else die(S, c);
   }
-  // 没人挡的咬牌
+  // 没人挡的咬牌，咬完就走；梅花A 不走，没咬够还要吞掉一路
   for (let l = 0; l < L; l++) {
     if (S[EF + l] < 0 || held >> l & 1) continue;
     let k = Math.ceil(S[EH + l] / (T.BITE + (on(12) ? 3 : 0)));
-    while (k-- > 0 && bite(S));
-    S[EF + l] = -1; S[EH + l] = 0;
+    while (k > 0 && bite(S)) k--;
+    if (!FB[S[EF + l]]) { S[EF + l] = -1; S[EH + l] = 0 } else if (k) gulp(S);
   }
   // 躺了一回合的老K
   const won = !left(S);
@@ -160,6 +158,13 @@ function bite(S) { // 咬一张：牌堆最上面的，手里最大的，歇着�
   b = -1; for (let i = 0; i < N; i++) if (S[W + i] === REST && (b < 0 || RK[i] > RK[b])) b = i;
   if (b >= 0) die(S, b);
   return b >= 0;
+}
+
+function gulp(S) { // 场上剩得最多的那一路整个没了
+  let b = -1; for (let l = 0; l < L; l++) if (S[LC + l] && (b < 0 || S[PL + l] > S[PL + b])) b = l;
+  if (b < 0) return;
+  for (let i = 0; i < S[LC + b]; i++) die(S, S[LN + b * 4 + i]);
+  S[LC + b] = S[PL + b] = 0;
 }
 
 // ── 估值 ── 点数越大越值，有本事加一点；老K 头几个最值钱
@@ -295,7 +300,7 @@ function thinkBack(S) {
 // ── 从 B 搬进来 ── 先按编号排好再洗，牌堆和怪的真先后一点都不看
 function load(B, peek = P.peek) {
   const S = new Int16Array(SZ), list = B.lane.flatMap(a => a.foe ? [a.foe, ...a.q] : a.q), at = new Map(list.map((e, k) => [e, k]));
-  const seen = e => peek || e.boss && !P.mix, hidden = B.lane.flatMap(a => a.q.filter(e => !seen(e))).sort((a, b) => b.id - a.id);
+  const seen = e => peek || e.boss, hidden = B.lane.flatMap(a => a.q.filter(e => !seen(e))).sort((a, b) => b.id - a.id);
   setCards(B.c, B.rules); setFoes(list.map(e => ({ ...e, hp: e.max })));
   B.c.forEach((c, i) => { S[W + i] = WHERE.indexOf(c.w); S[KC + i] = c.kc; S[USED + i] = c.used ? 1 : 0 });
   S.set(peek ? B.deck : B.deck.slice().sort((a, b) => a - b), DP); S[DN] = B.deck.length;
@@ -329,7 +334,6 @@ function ahead(cards, rules, f, fights) {
   cards = cards.map(c => ({ r: c.r, s: c.s, t: c.t }));
   for (let q = 0; q < fights && f < T.FOES.length; q++, f++) {
     const S = F, list = R.foes(f, Z);
-    if (P.mix) list.push(...list.splice(Z.n(list.length), 1));
     setCards(cards, rules); setFoes(list);
     S.fill(0); S[DN] = N; for (let i = 0; i < N; i++) S[DP + i] = i;
     for (let i = N - 1; i > 0; i--) { const j = Z.n(i + 1), x = S[DP + i]; S[DP + i] = S[DP + j]; S[DP + j] = x }

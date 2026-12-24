@@ -7,8 +7,8 @@ const T = { // 可以调的数，空跑时从外面改
   HAND: 8, DRAW: 2, HMAX: 10, STACK: 4, // 开局摸几张、每回合摸几张、手里最多几张、一路最多叠几张
   BITE: 5, NEED: 2, // 没挡的怪每几点咬一张；砍倒几个才升点
   SPADE: 3, HEART: 3, CLUB: 2, DIAMOND: 1, // 同花：多砍、回血、少挨、多摸
-  FOES: [12, 13, 14, 14], MEAN: [6, 6.6, 7.2, 7.8], SPECIAL: 8, // 每场几张怪、平均点数、百分之几带“先出手”或“打两边”
-  BOSS: 26, PICKS: [1, 1, 1, 4], CAMP: 1, // 梅花A 几点；每场打完抓几个；第几场打完换规矩
+  FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], SPECIAL: 8, // 每场几张怪（四更另有梅花A）、平均点数、百分之几带“先出手”或“打两边”
+  BOSS: 26, PICKS: [1, 2, 2, 4], CAMP: 1, // 梅花A 几点；每场打完抓几个；第几场打完换规矩
 };
 
 const [断桥, 拜把, 红黑, 哀兵, 敢死, 独苗, 亲征, 伯乐, 替身, 人海, 铁桶, 军粮, 绊马] = Array(13).keys();
@@ -80,7 +80,7 @@ function foes(f, r, fixed) {
   }
   if (fixed) { for (const [k, s, t] of FIRST.prize) Object.assign(list[k], { s, t }); return list }
   shuffle(r, list);
-  if (f === LAST) list.splice(12, 0, { hp: T.BOSS, max: T.BOSS, r: 0, k: 2, boss: true, id: 100 * (f + 1) + 99, s: 2, t: 0 }); // 改：梅花A 不再混在里面，固定在中间那路最后一个
+  if (f === LAST) list.splice(7, 0, { hp: T.BOSS, max: T.BOSS, r: 0, k: 2, boss: true, id: 100 * (f + 1) + 99, s: 2, t: 0 }); // 改：梅花A 不再混在里面，固定站在中间那路第二个
   return list;
 }
 function openBattle(run) {
@@ -111,12 +111,17 @@ function grown(B, i) {
 
 // ── 谁留下、翻牌 ──
 const unseen = B => B.lane.flatMap(a => a.q).map(e => ({ ...e })).sort((a, b) => a.hp - b.hp || a.k - b.k || a.id - b.id);
-// 这一路留下来会碰上谁：眼前的怪还在就还是他（now），后面站的是梅花A 就是梅花A（他藏不住），不然没露面的都有可能
+// 这一路留下来会碰上谁：眼前的怪还在就还是他（now），后面站的是梅花A 就是梅花A（他藏不住），不然没露面的都有可能。
+// 一个一个拿副本真打一遍，数几个能砍死这一路：顺子、同花、旁边扫过来的都算上，说了要撤的那路先撤掉。
+// 别的路会来谁不知道，就当没来；也当他一张新牌都没摆
 function stayOdds(B, lane) {
-  const a = B.lane[lane], e = a.foe || a.q[0]; if (!a.us.length || !e) return { n: 0, bad: 0, now: false };
-  const may = a.foe || e.boss ? [e] : unseen(B).filter(x => !x.boss), me = own(B, a.us);
-  const hurt = x => strike(a.pool, x.hp, { us: me.first, foe: x.k === 1, plus: me.two, cut: me.cut, weak: x.k === 3 && a.us.length < 2 }).taken;
-  return { n: may.length, bad: may.filter(x => hurt(x) >= a.pool).length, now: !!a.foe };
+  const a = B.lane[lane], e = a.foe || a.q[0]; if (!a.us.length || !e || lane === B.back) return { n: 0, bad: 0, now: false };
+  const may = a.foe || e.boss ? [e] : unseen(B).filter(x => !x.boss);
+  const falls = x => {
+    const A = copy(B); A.lane.forEach((b, l) => { b.q = l !== lane ? b.q.slice(0, 1).filter(y => y.boss) : a.foe ? [] : [{ ...x }] });
+    advance(A); clash(A); return !A.lane[lane].us.length;
+  };
+  return { n: may.length, bad: may.filter(falls).length, now: !!a.foe };
 }
 function retreat(B, lane) {
   if (B.phase !== 'keep' || lane !== -1 && !(B.lane[lane] && B.lane[lane].us.length)) return false;
@@ -257,7 +262,8 @@ function clash(B) {
     else { dead(i, by, 'cut'); ev.push({ t: 'die', i, lane, by }) }
   }
 
-  // 没人挡的冲进牌堆咬人，咬完就走：先咬最上面的，牌堆空了咬手里最大的，再没有就咬歇着的最大的
+  // 没人挡的冲进牌堆咬人，咬完就走：先咬最上面的，牌堆空了咬手里最大的，再没有就咬歇着的最大的。
+  // 改：梅花A 咬完不走，非砍倒他不可；牌不够他咬，就把场上剩得最多的那一路整个吞了（from 是 lane）
   const prey = () => {
     if (B.deck.length) return { i: B.deck.pop(), from: 'deck' };
     if (B.hand.length) return { i: pull(best(B.hand, (a, b) => a > b)), from: 'hand' };
@@ -268,7 +274,13 @@ function clash(B) {
     const e = a.foe, cards = []; if (!e || on[lane].fight) return;
     const n = Math.ceil(e.hp / (T.BITE + (has(B, 绊马) ? 3 : 0)));
     for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, e.r, 'bite'); cards.push(x) }
-    a.foe = null; ev.push({ t: 'bite', lane, foe: { r: e.r, hp: e.hp, k: e.k }, n, cards });
+    if (!e.boss) a.foe = null;
+    else if (cards.length < n && N.some(b => b.us.length)) {
+      const l = N.reduce((m, b, j) => b.us.length && (m < 0 || b.pool > N[m].pool) ? j : m, -1), b = N[l];
+      for (const i of b.us) { dead(i, e.r, 'bite'); cards.push({ i, from: 'lane', lane: l }) }
+      b.us = []; b.pool = b.max = 0;
+    }
+    ev.push({ t: 'bite', lane, foe: { r: e.r, hp: e.hp, k: e.k, boss: e.boss }, n, cards });
   });
 
   // 躺了一回合的老K：同花色的兄弟还站在那条路上就拖回来；这一仗赢了就抬回来；不然真没了
@@ -354,12 +366,14 @@ function next(run) {
 }
 const picks = run => T.PICKS[run.f], mine = run => new Set(run.cards.map(c => c.id));
 const taken = run => { const me = mine(run); return run.loot.filter(c => me.has(c.id)).length }; // 这一场已经抓了几个
-// 亮三张俘虏：抓走的不再亮，看着一样的（点数花色本事都同）不一起亮
+// 亮三张俘虏：抓走的不再亮，看着一样的（点数花色本事都同）不一起亮。改：三张里至少有一张带本事的（还有得挑的话）
 function offer(run, loot = run.loot) {
   const me = mine(run), out = [], twin = (a, b) => a.r === b.r && a.s === b.s && a.t === b.t;
   for (const c of shuffle(dice(run, 3, taken(run)), loot.slice())) {
     if (out.length < 3 && !me.has(c.id) && !out.some(o => twin(o, c))) out.push({ ...c });
   }
+  const able = out.length < 3 || out.some(c => c.t) ? [] : loot.filter(c => c.t && !me.has(c.id));
+  if (able.length) out[2] = { ...shuffle(dice(run, 5, taken(run)), able)[0] };
   return out;
 }
 function take(run, card) {
