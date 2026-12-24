@@ -22,8 +22,8 @@ async function run(b, S) {
   const press = async p => S.touch ? touch('touchStart', p) : (await pg.mouse.move(...p), await pg.mouse.down()), glide = p => S.touch ? touch('touchMove', p) : pg.mouse.move(...p), lift = () => S.touch ? touch('touchEnd') : pg.mouse.up();
   const tap = async p => { const q = await at(p); await press(q); await step(2); await lift(); await step(2) };
   const key = async k => { await pg.keyboard.press(k); await step(3) };
-  // 只按键盘时，每个按钮对应的键：挑人、挑规矩按数字，挑牌用左右键加空格，不换按两下 Esc，别的都是回车
-  const byKey = async id => { if (/^[pqr]\d$/.test(id)) return key(String(+id[1] + 1)); if (id === 'no') { await key('Escape'); return key('Escape') } if (id[0] === 'c' && +id.slice(1) >= 0) { for (let k = 0; k < 60 && await ev(n => { const c = Main.cur.cards()[Main.cur.cu]; return !c || c.id !== n }, +id.slice(1)); k++) await key('ArrowRight'); return key(' ') } if (id === 'wall') return ev(() => Main.wall()); return key('Enter') };
+  // 只按键盘时，每个按钮对应的键：挑人、挑规矩按数字，挑牌用左右键加空格，不换按 Esc（要按两回，外面那一圈会再来一次），别的都是回车
+  const byKey = async id => { if (/^[pqr]\d$/.test(id)) return key(String(+id[1] + 1)); if (id === 'no') return key('Escape'); if (id[0] === 'c' && +id.slice(1) >= 0) { for (let k = 0; k < 60 && await ev(n => { const c = Main.cur.cards()[Main.cur.cu]; return !c || c.id !== n }, +id.slice(1)); k++) await key('ArrowRight'); return key(' ') } if (id === 'wall') return ev(() => Main.wall()); return key('Enter') };
   const btn = async id => { if (S.keys) return byKey(id); const p = await ev(id => { const h = UI.hits.filter(h => h.id === id).pop(); return h ? [h.x + h.w / 2, h.y + h.h / 2] : null }, id); if (!p) fail('找不到按钮 ' + id); const L = await ev(() => [Main.L.W, Main.L.H]); if (p[0] < 0 || p[1] < 0 || p[0] > L[0] || p[1] > L[1]) fail('按钮跑到屏幕外面 ' + id); await tap(p) };
   const until = async (f, what, max = 4000) => { for (let k = 0; k < max; k += 10) { if (await ev(f)) return; await step(10) } await shot('卡住'); fail('卡住了，等不到：' + what) };
   await boot(); await shot('开头');

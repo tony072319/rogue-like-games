@@ -16,7 +16,7 @@ const Fx = {
   stop(s) { stop = Math.max(stop, s) }, slow(k, s) { slow = k; slowT = s }, shake(v) { if (!calm) shake = Math.max(shake, v) }, flash(v) { if (!calm) flash = Math.max(flash, v) }, get flashV() { return flash },
   clear() { P = []; TW = []; TX = []; shake = stop = flash = 0; slow = 1; slowT = 0 },
   // ---- 飘字 ----
-  text(s, x, y, c = C.wht, o = {}) { TX.push({ s: String(s), x, y, c, z: o.z || 1, d: o.d || .9, t: -(o.delay || 0), up: o.up == null ? 16 : o.up, ol: o.ol || C.ink, big: o.big, num: o.num, pop: o.pop, bg: o.bg }) },
+  text(s, x, y, c = C.wht, o = {}) { const p = { s: String(s), x, y, c, z: o.z || 1, d: o.d || .9, t: -(o.delay || 0), up: o.up == null ? 16 : o.up, ol: o.ol || C.ink, big: o.big, num: o.num, pop: o.pop, bg: o.bg }; TX.push(p); return p },
   hush() { for (const p of TX) p.d = Math.min(p.d, Math.max(0, p.t) + .1) }, // 飘着的字赶紧收掉
   // ---- 碎屑 ----
   add(p) { if (P.length < 700) P.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, dr: 1, t: 0, d: .6, c: C.wht, w: 1, h: 1, top: 1 }, p)) },

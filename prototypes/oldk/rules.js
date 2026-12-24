@@ -8,16 +8,18 @@ const T = { // 可以调的数，空跑时从外面改
   BITE: 5, NEED: 2, // 没挡的怪每几点咬一张；砍倒几个才升点
   SPADE: 3, HEART: 3, CLUB: 2, DIAMOND: 1, // 同花：多砍、回血、少挨、多摸
   ALONE: 7, TIRE: 3, SPARED: 'hand', // 独苗多砍几点；亲征打完累掉几点；倒下又救回来的（兄弟拖回来的老K、替身替下来的老K、命硬的）去哪儿（原版是 4、0、rest）
+  FLEE: true, // 梅花A 一倒，别的怪全跑，当场就赢（原版要全砍完，最响的一下以后还得收拾小的，气就泄了）
+  BRO: 2, BROS: 3, // 拜把：和先站的那张差几点以内能叠、叠着的多砍几点（原版 1、0，白送都不顶用）
   BOTH: false, // 红黑：混着颜色凑的同花，好处拿两样还是只拿一样（原版拿两样，强得一亮就该拿）
   FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], SPECIAL: 8, // 每场几张怪（四更另有梅花A）、平均点数、百分之几带“先出手”或“打两边”
-  BOSS: 26, PICKS: [1, 3, 3, 0], FEW: 12, CAMP: 1, // 梅花A 几点；每场打完抓几个（第二章还没有，最后一场就不抓了）；家里不到几张就多抓一个；第几场打完换规矩
+  BOSS: 30, PICKS: [1, 3, 3, 0], FEW: 12, CAMP: 1, // 梅花A 几点；每场打完抓几个（第二章还没有，最后一场就不抓了）；家里不到几张就多抓一个；第几场打完换规矩
 };
 
 const [断桥, 拜把, 红黑, 哀兵, 敢死, 独苗, 亲征, 伯乐, 替身, 人海, 铁桶, 军粮, 绊马] = Array(13).keys();
 const RULE = [ // 名字、价钱（交几点牌，越强越贵；怎么定的见 test/ladder.js 的“规矩”）、说明
   ['断桥', 14, '顺子里挨着的差两点也算，像 4、6、8'],
-  ['拜把', 6, '和先站的那张差一点，也能叠在一路'],
-  ['红黑', 18, '同颜色就算同花，黑的当♠红的当♥，也能救老K'],
+  ['拜把', 10, '差两点以内就能叠，叠着的多砍 3 点'],
+  ['红黑', 14, '颜色一样也算同花，混着时黑当♠红当♥，也能救老K'],
   ['哀兵', 12, '这场每死一张，后上场的多一点，最多四点'],
   ['敢死', 10, '5 点和更小的，被砍死时再砍自己那么多点'],
   ['独苗', 6, '左右都没人的那一路，多砍 7 点'],
@@ -26,7 +28,7 @@ const RULE = [ // 名字、价钱（交几点牌，越强越贵；怎么定的�
   ['替身', 8, '老K 倒下时，手里最小的替他死，他回到手里'],
   ['人海', 6, '牌堆里每有 10 张，上场的就多一点'],
   ['铁桶', 14, '叠着的，对砍时少挨 3 点'],
-  ['军粮', 14, '每次多摸一张，开局也多一张'],
+  ['军粮', 10, '每次多摸一张，开局也多一张'],
   ['绊马', 6, '没挡的怪，每 8 点才咬一张'],
 ].map(([name, cost, text], id) => ({ id, name, cost, text }));
 const [, 快手, 硬皮, 双刀, 花脸, 爆竹, 命硬] = Array(7).keys();
@@ -37,7 +39,7 @@ const TRAIT = [
   { name: '双刀', text: '多砍一份自己的点数' },
   { name: '花脸', text: '四种花色都算' },
   { name: '爆竹', text: '被砍死时炸对面 8 点' },
-  { name: '命硬', text: '头一回倒下不死，回到手里' },
+  { name: '命硬', text: '每场头一回倒下不死，回到手里' },
 ];
 
 // 第一次玩的第一场。牌从上往下，前八张是开局的手牌；接着摸到的 3 和 5 正好和手里的叠，再下来的 ♣6 能去救 ♣K；老K 都压在后面
@@ -100,7 +102,7 @@ function openBattle(run) {
 const has = (B, k) => B.rules.includes(k);
 const oneSuit = (B, c, s) => c.s === s || c.t === 花脸 || has(B, 红黑) && c.s % 2 === s % 2;
 const kin = (B, a, b) => oneSuit(B, a, b.s) || b.t === 花脸; // 兄弟：同花色，能把老K 拖回来
-const near = (B, i, j) => Math.abs(B.c[i].r - B.c[j].r) <= (has(B, 拜把) ? 1 : 0); // 能叠在一路
+const near = (B, i, j) => Math.abs(B.c[i].r - B.c[j].r) <= (has(B, 拜把) ? T.BRO : 0); // 能叠在一路
 const runUp = (a, b, c, gap) => { const up = d => d >= 1 && d <= gap; return up(b - a) && up(c - b) || up(a - b) && up(b - c) };
 // 一张牌现在上场算几点
 const value = (B, i) => B.c[i].r + (has(B, 哀兵) ? Math.min(4, B.deadN) : 0) + (has(B, 人海) ? Math.floor(B.deck.length / 10) : 0);
@@ -181,7 +183,7 @@ function own(B, us) {
   const c = us.map(i => B.c[i]), any = t => c.some(x => x.t === t), lone = has(B, 亲征) && c.length === 1 && c[0].r === KING;
   return {
     first: any(快手) || lone, tire: lone ? T.TIRE : 0,
-    two: sum(c, x => x.t === 双刀 ? x.r : 0),
+    two: sum(c, x => x.t === 双刀 ? x.r : 0) + (has(B, 拜把) && c.length > 1 ? T.BROS : 0),
     cut: (any(硬皮) ? 3 : 0) + (has(B, 铁桶) && c.length > 1 ? 3 : 0),
   };
 }
@@ -224,6 +226,7 @@ function clash(B) {
   }
 
   // 一路一路砍
+  let slain = false; // 梅花A 这一轮倒了没有
   const fell = [], fall = (lane, by, from = '') => { const a = N[lane]; for (const i of a.us) fell.push({ i, lane, by, from }); a.us = []; a.pool = a.max = 0 };
   N.forEach((a, lane) => {
     const x = on[lane], e = a.foe; if (!x.fight) return;
@@ -234,9 +237,13 @@ function clash(B) {
     a.pool = left; e.hp = Math.max(0, hp - dealt - boom);
     if (!e.hp) for (const i of a.us) c[i].kc++; // 砍倒算这一路每张牌的，哪怕自己也死了
     ev.push({ t: 'duel', lane, first, us: { from, to: left }, foe: { from: hp, to: e.hp }, dealt, taken, tire: me.tire, plus, cut, boom, usDie: !left, foeDie: !e.hp, cards: a.us.slice() });
-    if (!e.hp) a.foe = null;
-    if (!left) fall(lane, e.r);
+    if (!e.hp) { a.foe = null; if (e.boss) slain = true }
+    if (!left) fall(lane, e.r, from > taken ? 'tire' : ''); // tire：没被砍倒，是自己累倒的
   });
+  if (slain && T.FLEE) {
+    const run = []; for (const a of N) { if (a.foe) run.push(a.foe.id); run.push(...a.q.map(e => e.id)); a.foe = null; a.q = [] }
+    if (run.length) ev.push({ t: 'flee', foes: run });
+  }
   // 打两边的怪，打完还活着就扫旁边两路；没人挡的也扫
   N.forEach((a, lane) => {
     if (a.foe && a.foe.k === 2) for (const to of [lane - 1, lane + 1]) {
@@ -332,6 +339,7 @@ function preview(B) {
   for (const e of ev) {
     const p = lane[e.lane];
     if (e.t === 'duel') { p.first = e.first; p.foe = { hp: e.foe.to, die: e.foeDie } }
+    else if (e.t === 'flee') lane.forEach((q, l) => { if (B.lane[l].foe && !q.foe.die) q.foe.flee = true }); // 梅花A 倒了，没砍死的也跑了
     else if (e.t === 'splash') lane[e.to].splash += e.dmg;
     else if (e.t === 'heal') p.heal = e.to - e.from;
     else if (e.t === 'die') dies.push(e.i);

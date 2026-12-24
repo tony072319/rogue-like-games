@@ -40,7 +40,7 @@ function setFoes(list) {
 
 const die = (S, c) => { S[W + c] = GONE; S[DEAD]++ };
 const kin = (a, b) => SM[a] >> SU[b] & 1 || TR[b] === 4;
-const can = (S, c, l) => !S[LC + l] || S[LC + l] < T.STACK && Math.abs(RK[S[LN + l * 4]] - RK[c]) <= on(1) && (RK[c] !== KING || crowned(S, l) < T.KINGS);
+const can = (S, c, l) => !S[LC + l] || S[LC + l] < T.STACK && Math.abs(RK[S[LN + l * 4]] - RK[c]) <= on(1) * T.BRO && (RK[c] !== KING || crowned(S, l) < T.KINGS);
 const crowned = (S, l) => { let n = 0; for (let i = 0; i < S[LC + l]; i++) n += RK[S[LN + l * 4 + i]] === KING; return n }; // 这一路站了几个老K
 function runUp(a, b, c, gap) {
   const x = b - a, y = c - b;
@@ -101,11 +101,12 @@ function clash(S) {
     if (m) { suit[i] |= m; suit[i + 1] |= m; suit[i + 2] |= m; form |= 7 << i }
     if (m & 8) S[MORE] = T.DIAMOND;
   }
+  let slain = false; // 梅花A 倒了没有
   // 一路一路砍：p 我们剩几点，x 对面剩几点
   for (let l = 0; l < L; l++) {
     const e = S[EF + l], n = S[LC + l], o = LN + l * 4, bit = 1 << l;
     if (e < 0 || !n) continue;
-    let p = S[PL + l], x = S[EH + l], plus = (solo & bit ? T.ALONE : 0) + (suit[l] & 1 ? T.SPADE : 0), skin = 0;
+    let p = S[PL + l], x = S[EH + l], plus = (n > 1 && on(1) ? T.BROS : 0) + (solo & bit ? T.ALONE : 0) + (suit[l] & 1 ? T.SPADE : 0), skin = 0;
     for (let i = 0; i < n; i++) { const c = S[o + i]; if (TR[c] === 3) plus += RK[c]; if (TR[c] === 2) skin = 3 }
     const cut = (suit[l] & 4 ? T.CLUB : 0) + (n > 1 && on(10) ? 3 : 0) + skin, weak = FK[e] === 3 && !(form & bit), us = fs & bit, foe = es & bit;
     if (us && !foe) { x -= weak ? 1 : p + plus; if (x > 0) p -= Math.max(1, x - cut) }
@@ -115,9 +116,10 @@ function clash(S) {
     if (p <= 0) for (let i = 0; i < n; i++) { const c = S[o + i]; if (TR[c] === 5) x -= 8; if (on(4) && RK[c] <= 5) x -= RK[c] } // 爆竹、敢死
     held |= bit;
     if (x > 0) S[EH + l] = x;
-    else { for (let i = 0; i < n; i++) S[KC + S[o + i]]++; S[EF + l] = -1; S[EH + l] = 0 }
+    else { for (let i = 0; i < n; i++) S[KC + S[o + i]]++; S[EF + l] = -1; S[EH + l] = 0; if (FB[e]) slain = true }
     if (p > 0) S[PL + l] = p; else fall(S, l);
   }
+  if (slain && T.FLEE) for (let l = 0; l < L; l++) { S[EF + l] = -1; S[EH + l] = S[EC + l] = 0 } // 剩下的全跑
   // 打两边的扫旁边，红桃回血
   for (let l = 0; l < L; l++) {
     if (S[EF + l] < 0 || FK[S[EF + l]] !== 2) continue;

@@ -4,11 +4,11 @@
 //   node ladder.js 看一步 1000 [种子]   只跑一种打法
 //   node ladder.js 规矩 1000 [种子]     每条规矩值多少：第二场打完白送一条、照价换一条、白丢几点牌，各接着打后两场
 //   node ladder.js 头一场 1000 [种子]   第一次玩的那场摆好的顺序，和平常随机的第一场比
-// 环境变量：JOBS=2 分两个进程跑；LEVEL=4 规矩那项改用会往后想；BOSS=24 改梅花A 的点数；FOES=12,13,14,9 改每场几张怪；MEAN=6,6.6,7.2,7.5 改平均点数；PICKS=1,2,3,0 改抓几个；COSTS=8,12,… 改 13 条规矩的价钱；
+// 环境变量：JOBS=2 分两个进程跑；LEVEL=4 规矩那项改用会往后想；BOSS=24 改梅花A 的点数；BRO=1 BROS=0 改拜把能差几点、多砍几点；FOES=12,13,14,9 改每场几张怪；MEAN=6,6.6,7.2,7.5 改平均点数；PICKS=1,2,3,0 改抓几个；COSTS=8,12,… 改 13 条规矩的价钱；RULES=红黑,军粮 只量这几条；
 //           PEEK=1 让程序偷看牌堆（不算数，只看“看得见能强多少”）；SAMP CAND ROLL LM PLAY 想多细，见 bot.js
 const { fork } = require('child_process'), R = require('../rules.js'), Bot = require('../bot.js');
 const E = process.env, [what = '全部', num, seed0 = 1] = process.argv.slice(2), copy = o => JSON.parse(JSON.stringify(o));
-if (E.BOSS) R.T.BOSS = +E.BOSS;
+if (E.BOSS) R.T.BOSS = +E.BOSS; if (E.BRO) R.T.BRO = +E.BRO; if (E.BROS) R.T.BROS = +E.BROS;
 for (const k of ['FOES', 'MEAN', 'PICKS']) if (E[k]) E[k].split(',').forEach((v, f) => { R.T[k][f] = +v });
 if (E.COSTS) E.COSTS.split(',').forEach((c, i) => { R.RULE[i].cost = +c });
 if (E.PEEK) Bot.P.peek = true;
@@ -51,6 +51,7 @@ const JOB = {
     };
     go('什么都不换', t => R.next(t));
     for (const q of R.RULE) {
+      if (E.RULES && !E.RULES.split(',').includes(q.name)) continue;
       go('送 ' + q.name, t => { t.rules.push(q.id); R.next(t) });
       go('换 ' + q.name, t => { const use = Bot.bill(t, q.cost, false); return !!use && R.pay(t, q.id, use.map(c => c.id)) });
     }

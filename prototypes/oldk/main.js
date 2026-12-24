@@ -22,7 +22,7 @@ const Main = root.Main = {
   step(n = 1, dt = 1 / 60) { manual = true; for (let i = 0; i < n; i++) frame(dt) }, manual(v) { manual = v }, get fading() { return !!fadeTo || fade > 0 },
 };
 // 刚换的画面先不接点按：上一屏还在连点的人，停手一下才算新的一下，别把“输了”“收拾”顺手点掉
-const mash = () => quiet > 0 && (quiet = Math.max(quiet, .4)) > 0;
+const mash = () => quiet > 0 && (cur === root.Screens.fight && root.Battle.busy || (quiet = Math.max(quiet, .4)) > 0); // 演着的时候点是要快放：只挡头一下，别越点越不灵
 function fit() {
   const dpr = Math.max(1, root.devicePixelRatio || 1), w = document.documentElement.clientWidth || innerWidth, h = innerHeight; if (w < 60 || h < 60) return; // 还没露出来的框里：等它露出来
   const L = root.Lay.fit(Math.round(w * dpr), Math.round(h * dpr), dpr);
@@ -30,10 +30,11 @@ function fit() {
 }
 const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * Main.L.W / r.width, (e.clientY - r.top) * Main.L.H / r.height] };
 const scr = () => over || cur;
-// 手掌先搭在空地上的不算：后来的手指能顶掉它
-const idle = () => cur === root.Screens.fight && !over && !UI.downId && !root.Battle.holding;
-cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus({ preventScroll: true }); root.Snd && root.Snd.init(); if (ptr != null && ptr !== e.pointerId && idle()) { root.Battle.letgo(); ptr = null } if (ptr != null || fadeTo || !Main.L || !over && mash()) return; ptr = e.pointerId; try { cv.setPointerCapture(e.pointerId) } catch (x) {} const p = xy(e); scr().down(p[0], p[1], e.pointerType !== 'mouse') });
-cv.addEventListener('pointermove', e => { const p = xy(e); if (ptr != null && e.pointerId !== ptr) return; if (scr().move) scr().move(p[0], p[1], ptr != null) });
+// 手掌、托着手机的拇指先搭在屏幕上：搭了一会儿、没挪过地方、也没拎着牌，后来的手指就顶掉它
+let since = 0, from = null, moved = false;
+const idle = () => !moved && performance.now() - since > 250 && !(cur === root.Screens.fight && !over && root.Battle.held);
+cv.addEventListener('pointerdown', e => { e.preventDefault(); cv.focus({ preventScroll: true }); root.Snd && root.Snd.init(); if (ptr != null && ptr !== e.pointerId && idle()) { UI.press(null); root.Battle.letgo(); ptr = null } if (ptr != null || fadeTo || !Main.L || !over && mash()) return; ptr = e.pointerId; since = performance.now(); from = [e.clientX, e.clientY]; moved = false; try { cv.setPointerCapture(e.pointerId) } catch (x) {} const p = xy(e); scr().down(p[0], p[1], e.pointerType !== 'mouse') });
+cv.addEventListener('pointermove', e => { const p = xy(e); if (ptr != null && e.pointerId !== ptr) return; if (ptr != null && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) moved = true; if (scr().move) scr().move(p[0], p[1], ptr != null) });
 const end = e => { if (e.pointerId !== ptr) return; ptr = null; root.Snd && root.Snd.init(); // 苹果手机要等手指抬起来才肯出声
   if (fadeTo) return; const p = xy(e); scr().up(p[0], p[1]) };
 // 手指被系统打断（来电话、切后台）：手里拎着的放回去，别掉在路上

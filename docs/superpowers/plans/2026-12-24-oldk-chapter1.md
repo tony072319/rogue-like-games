@@ -77,11 +77,11 @@ Rules.TRAIT[编号] = { name, text }
 // advance 吐的：{t:'back', lane, cards} {t:'foe', lane, foe} {t:'draw', i} {t:'full'}
 ```
 
-- [ ] 先写对照测试：把 `oldk.cpp` 的 `clash` 包一层小程序，吐出两万个随机局面的前后状态；`test/parity.js` 用 `rules.js` 跑同样的局面，生死、剩余力气、咬死的牌、老K 状态要一个不差。
-- [ ] 写 `test/rules.test.js`：描述里那个真实局面的五种摆法结果；`preview` 和 `clash` 一致；空牌堆、满手牌、没人上场、只剩老K 都能打完；存取 JSON 后结果一样；第一次玩的固定开局。
-- [ ] 写 `rules.js`，测试全过。`Rules.RULE` 的价钱先填 12。
-- [ ] 写 `bot.js`：瞎摆、只顾杀、看一步、会往后想四种打法；`test/ladder.js` 报过第一章的比例。
-- [ ] 对照三处改动各跑一遍：梅花A 固定最后来；13 条规矩分开定价；第一次玩的固定开局。报数字，按约定调。
+- [x] 先写对照测试：把 `oldk.cpp` 的 `clash` 包一层小程序，吐出两万个随机局面的前后状态；`test/parity.js` 用 `rules.js` 跑同样的局面，生死、剩余力气、咬死的牌、老K 状态要一个不差。
+- [x] 写 `test/rules.test.js`：描述里那个真实局面的五种摆法结果；`preview` 和 `clash` 一致；空牌堆、满手牌、没人上场、只剩老K 都能打完；存取 JSON 后结果一样；第一次玩的固定开局。
+- [x] 写 `rules.js`，测试全过。`Rules.RULE` 的价钱先填 12。
+- [x] 写 `bot.js`：瞎摆、只顾杀、看一步、会往后想四种打法；`test/ladder.js` 报过第一章的比例。
+- [x] 对照三处改动各跑一遍：梅花A 固定最后来；13 条规矩分开定价；第一次玩的固定开局。报数字，按约定调。
 
 ### 任务 2：声音（`sound.js`）
 
@@ -94,28 +94,28 @@ Snd.mute(bool); Snd.pause(bool)
 
 名字：pick 拎起牌、drop 落桌、stand 站起来、back 收回、no 不能放、sel 点一下、ok 按钮、go 开打、flip 翻开、march 脚步、draw 摸牌、hit 砍、big 重砍、block 挡、kill 砍倒、rip 牌被撕、run 顺子、flush 同花（四种花色 i=0..3 各有一点不同）、stack 叠上、heal 回血、boom 爆竹、splash 横扫、bite 咬、turn 翻看被咬的牌、phew 不是老K、doom 是老K、down 老K 倒下、beat 心跳、save 拖回来、gone 老K 真没了、up 升点、wash 洗脸、take 抓到、fire 牌进火里、rule 换到新规矩、crown 加冕、watch 更夫的梆子（i＝几更）、blow 吹灭蜡烛、roar 梅花A、win、lose、one 只剩一点。
 
-- [ ] 全部现算，不带音频文件。用 `OfflineAudioContext` 把每个声音渲染出来，查：不爆音、不无声、长度合理、音量差不多；拼一张波形和频谱图自己看。
-- [ ] 音乐：思考时稀疏（梆子、低音弦），开打加鼓，梅花A 更凶；循环接得上；不盖过音效。
+- [x] 全部现算，不带音频文件。用 `OfflineAudioContext` 把每个声音渲染出来，查：不爆音、不无声、长度合理、音量差不多；拼一张波形和频谱图自己看。
+- [x] 音乐：思考时稀疏（梆子、低音弦），开打加鼓，梅花A 更凶；循环接得上；不盖过音效。
 
 ### 任务 3：画面引擎和牌兵（`draw.js`、`soldier.js`、`art-src/`、`art-data.js`、`lay.js`）
 
-- [ ] 从 `prototypes/pagoda-toy/draw.js` 接过来，去掉砖的部分；`art-src/build.js` 同时认矢量和字符格两种画法。
-- [ ] `Lay.fit(pw, ph) -> {W,H,tall,s,lx:[5 个路中心],lw,horizon,backY,foeY,ourY,plateY,handY,…}`。
-- [ ] `Soldier.draw(c, x, y, pose)`：牌兵、老K、叛军、梅花A、没翻开的；姿势有站、走、举、冲、挨打、躺、倒、欢呼、拎着蹬腿；表情跟着处境变。
-- [ ] 截图看，改到好看为止。
+- [x] 从 `prototypes/pagoda-toy/draw.js` 接过来，去掉砖的部分；`art-src/build.js` 同时认矢量和字符格两种画法。
+- [x] `Lay.fit(pw, ph) -> {W,H,tall,s,lx:[5 个路中心],lw,horizon,backY,foeY,ourY,plateY,handY,…}`。
+- [x] `Soldier.draw(c, x, y, pose)`：牌兵、老K、叛军、梅花A、没翻开的；姿势有站、走、举、冲、挨打、躺、倒、欢呼、拎着蹬腿；表情跟着处境变。
+- [x] 截图看，改到好看为止。
 
 ### 任务 4：四个场景（`scene.js`）
 
-- [ ] `Scene.build(i, L)` 拼好不动的底；`Scene.draw(i, t, L)` 画会动的；`Scene.light(i, t, L)` 打光。不挡住五条路。
+- [x] `Scene.build(i, L)` 拼好不动的底；`Scene.draw(i, t, L)` 画会动的；`Scene.light(i, t, L)` 打光。不挡住五条路。
 
 ### 任务 5：打仗（`battle.js`、`fx.js`、`text.js`）
 
-- [ ] 拖牌、点牌两种操作；实时预览；照事件演出；老K 说话；点一下加快。
+- [x] 拖牌、点牌两种操作；实时预览；照事件演出；老K 说话；点一下加快。
 
 ### 任务 6：其余画面和主流程（`screens.js`、`main.js`、`index.html`）
 
-- [ ] 开头、抓俘虏、拿牌换规矩、死人墙、加冕、结尾、规则总表、静音、存档。
-- [ ] `test/play.js`：Playwright 自动从头打到尾，五种屏幕大小，查报错和截图。
+- [x] 开头、抓俘虏、拿牌换规矩、死人墙、加冕、结尾、规则总表、静音、存档。
+- [x] `test/play.js`：Playwright 自动从头打到尾，五种屏幕大小，查报错和截图。
 
 ### 任务 7：挑刺和修
 

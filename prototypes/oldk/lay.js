@@ -17,9 +17,9 @@ function fit(pw, ph, dpr = 1) {
     L.horizon = 52 + Math.round(ex * .16); L.backY = L.horizon + 18 + Math.round(ex * .04); const sq = H < 340 ? 4 : 0; L.foeY = L.backY + 46 - sq + Math.round(ex * .1); L.ourY = L.foeY + 50 - sq + Math.round(ex * .1); // 太矮就把两排人靠近一点
     L.plateY = L.ourY + 15; L.talkY = L.plateY + 17 + Math.round(ex * .04); L.talkH = 34; L.talkX = 4; L.talkW = W - 8;
     L.barY = H - 30 - Math.round(ex * .06); L.barH = 26; L.handY = L.barY - 8 - Math.round(ex * .06); // handY＝手牌底边
-    L.goW = 92; L.goX = Math.round((W - L.goW) / 2); L.goY = L.barY; L.goH = L.barH;
+    L.goW = W < 206 ? 78 : 92; L.goX = Math.round((W - L.goW) / 2); L.goY = L.barY; L.goH = L.barH; // 太窄时按钮收一收，“理”别压着骷髅
     L.deckX = 22; L.deckY = L.barY + 25; L.ruleX = L.deckX + 24; L.ruleY = L.deckY; L.deadX = W - (W < 230 ? 17 : 22); L.deadY = L.barY + 25;
-    L.sortX = L.goX + L.goW + 6; L.sortY = L.barY + 7; L.handX = 6; L.handW = W - 12; L.sumX = 4; L.sumW = W - 8; L.sumY = L.handY - 38 - 32;
+    L.sortX = L.goX + L.goW + 6; L.sortY = L.barY + 7; L.handX = 6; L.handW = W - 12; L.sumX = 4; L.sumW = W - 8; L.sumY = L.handY - 38 - 37; // 底下留够 5 格：选中的牌翘起来，别顶住字
   } else {
     const lw = W < 464 ? 46 : cl(Math.round(H / 6), 50, 60), side = Math.floor((W - lw * 5) / 2), ex = cl(H - 236, 0, 130);
     L.lw = lw; L.x0 = side; L.side = side;

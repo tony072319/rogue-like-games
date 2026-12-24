@@ -99,7 +99,7 @@ D.text = (s, x, y, c, ol, z = 1, al = 0, fat = 0) => {
 // 折行：先在标点后面断，断不开再按宽度断；标点不放行首
 D.wrap = (s, w) => {
   const o = []; let t = '';
-  for (const ch of s) { if (ch === '\n') { o.push(t); t = ''; continue } if (D.tw(t + ch) > w && t) { if ('，。！？、：）”'.includes(ch)) { t += ch; continue } let k = -1; for (let i = t.length - 1; i > t.length * .42; i--) if ('，。！？、：'.includes(t[i])) { k = i; break } if (k >= 0 && k < t.length - 1) { o.push(t.slice(0, k + 1)); t = t.slice(k + 1) } else { o.push(t); t = '' } } t += ch }
+  for (const ch of s) { if (ch === '\n') { o.push(t); t = ''; continue } if (D.tw(t + ch) > w && t) { if ('，。！？、：）”…'.includes(ch)) { t += ch; continue } let k = -1; for (let i = t.length - 1; i > t.length * .35; i--) if ('，。！？、：…'.includes(t[i])) { k = i; break } if (k >= 0 && k < t.length - 1) { o.push(t.slice(0, k + 1)); t = t.slice(k + 1) } else { o.push(t); t = '' } } t += ch }
   if (t) o.push(t); return o;
 };
 
