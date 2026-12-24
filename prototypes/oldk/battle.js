@@ -343,7 +343,7 @@ function kingBox(i, x, y, w) { const s = V.kst[i], c = B.c[i], dead = s === 'dea
 function speech() {
   if (phase === 'intro' || phase === 'over' || phase === 'play') return; const held = drag && drag.on;
   if (info) infoBox(L.talkX, L.talkY, L.talkW); else if (talk && !held) UI.say(talk.who, talk.text, L.talkX, L.talkY, L.talkW, { talk: talk.t < 1.2 });
-  if (L.tall && L.sumY < L.talkY + 34 && (info || talk) && !held) return; // 屏幕太矮，两样只放得下一样
+  const th = info ? 47 : talk ? UI.sayH(talk.text, L.talkW) : 0; if (L.tall && th && !held && L.sumY < L.talkY + th) return; // 屏幕太小、话又长：两样只放得下一样
   const x = L.sumX, y = L.sumY, w = L.sumW; if (phase === 'keep') { const no = !V.lane.some(q => q.q.length); lines(L.tall ? ['谁留下？点一个兵，撤他回来歇着', [[no ? '后面没怪了，带伤的可以下来' : '骷髅：没露面的里头，几张能砍死他', C.gry]]] : ['谁留下？', '点一个兵', '撤他回来', ...(no ? ['后面没怪了'] : ['骷髅：没露面', '的里头，几张', '能砍死他']).map(s => [[s, C.gry]])], x, y, w); return }
   if (!pv) return; const q = ghost ? ghost.b : B, N = L.tall ? 6 : 3, p = Math.round(pv.kingOdds * 100), pc = p > 30 ? C.red : p > 0 ? C.org : C.grn, nm = is => is.slice(0, N).map(i => T.name(q.c[i])).join(' ') + (is.length > N ? '…' : '');
   const bite = L.tall ? [[['咬 ' + pv.bites + ' 张牌，', C.hl], [p + '%', pc], [' 咬到老K', C.gry]]] : [[['咬 ' + pv.bites + ' 张牌', C.hl]], [[p + '%', pc], [' 咬到老K', C.gry]]];

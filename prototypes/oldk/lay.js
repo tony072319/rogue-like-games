@@ -18,7 +18,7 @@ function fit(pw, ph, dpr = 1) {
     L.plateY = L.ourY + 15; L.talkY = L.plateY + 17 + Math.round(ex * .04); L.talkH = 34; L.talkX = 4; L.talkW = W - 8;
     L.barY = H - 30 - Math.round(ex * .06); L.barH = 26; L.handY = L.barY - 8 - Math.round(ex * .06); // handY＝手牌底边
     L.goW = 92; L.goX = Math.round((W - L.goW) / 2); L.goY = L.barY; L.goH = L.barH;
-    L.deckX = 22; L.deckY = L.barY + 25; L.deadX = W - 22; L.deadY = L.barY + 25;
+    L.deckX = 22; L.deckY = L.barY + 25; L.deadX = W - (W < 230 ? 17 : 22); L.deadY = L.barY + 25;
     L.sortX = L.goX + L.goW + 6; L.sortY = L.barY + 7; L.handX = 6; L.handW = W - 12; L.sumX = 4; L.sumW = W - 8; L.sumY = L.handY - 38 - 32;
   } else {
     const lw = W < 464 ? 46 : cl(Math.round(H / 6), 50, 60), side = Math.floor((W - lw * 5) / 2), ex = cl(H - 236, 0, 130);
