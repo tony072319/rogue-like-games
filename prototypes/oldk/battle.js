@@ -1,0 +1,363 @@
+'use strict';
+// 一场仗：摆牌、看预览、照着规则吐出来的事件演。规则只管算，这里只管让人看懂、让人过瘾。
+(function (root) {
+const D = root.Draw, C = D.C, S = root.Soldier, F = root.Fx, T = root.Txt, UI = root.UI;
+const Snd = () => root.Snd, play = (n, o) => root.Snd && root.Snd.play(n, o), cl = F.cl;
+let L, run, B, V, A, Q, seq, pars, phase, t, done, drag, sel, talk, info, pv, ghost, chosen, fast, banner, big, seen, mood, wait0, overT, st;
+// phase：intro 开场 / keep 谁留下 / place 摆牌 / play 正在演 / over 打完了
+
+// ---- 位置 ----
+const SPOT = [[[0, 0]], [[-9, 0], [9, 0]], [[-11, -4], [10, -3], [-1, 4]], [[-11, -5], [9, -4], [-8, 4], [12, 5]]];
+const laneSpot = (l, k, n) => { const s = SPOT[Math.min(4, n) - 1][k] || [0, 0]; return [L.lx[l] + s[0], L.ourY + s[1]] };
+const handSpot = (k, n) => { const gap = n > 1 ? Math.min(UI.CW + 1, (L.handW - UI.CW) / (n - 1)) : 0, x = L.handX + L.handW / 2 + (k - (n - 1) / 2) * gap; return [Math.round(x), L.handY] };
+const isK = i => B.c[i].r === 13;
+let order = 0; const sorted = h => h.slice().sort((a, b) => { a = B.c[a]; b = B.c[b]; return order ? a.s - b.s || a.r - b.r : a.r - b.r || a.s - b.s });
+
+// ---- 看得见的那份状态：演的时候慢慢追上规则 ----
+function sync() {
+  V = { lane: B.lane.map(q => ({ us: q.us.slice(), pool: q.pool, max: q.max, foe: q.foe ? q.foe.id : null, hp: q.foe ? q.foe.hp : 0, fmax: q.foe ? q.foe.max : 0, lie: q.lie.slice(), q: q.q.map(f => f.id) })), hand: sorted(B.hand), deck: B.deck.length, dead: B.deadN, kst: {} };
+  B.c.forEach((c, i) => { if (c.r === 13) V.kst[i] = c.w });
+}
+function actor(c, i) { return { i, c: { r: c.r, s: c.s, t: c.t, id: c.id * 7 + 3, up: c.up }, x: L.deckX, y: L.deckY, ox: 0, oy: 0, face: '', arm: 0, rot: 0, sx: 1, sy: 1, up: 0, vis: false, card: 1, flash: 0, melt: 0, lie: 0, sc: 1 } }
+function foeActor(f, l) { return { f, l, x: L.lx[l], y: L.backY, ox: 0, oy: 0, face: '', arm: 0, rot: 0, sx: 1, sy: 1, up: 0, vis: true, back: 1, flash: 0, walk: 0, melt: 0, pose: 'idle', u: 0, seenHp: f.hp } }
+function place0() { // 全部直接就位（换屏幕大小、读档时用）
+  V.hand.forEach((i, k) => { const p = handSpot(k, V.hand.length); Object.assign(A[i], { x: p[0], y: p[1], vis: true, card: 1 }) });
+  V.lane.forEach((q, l) => { q.us.forEach((i, k) => { const p = laneSpot(l, k, q.us.length); Object.assign(A[i], { x: p[0], y: p[1], vis: true, card: 0 }) }); q.lie.forEach(i => Object.assign(A[i], { x: L.lx[l], y: L.ourY + 9, vis: true, card: 0, lie: 1 })); if (q.foe != null) Object.assign(Q[q.foe], { x: L.lx[l], y: L.foeY, back: 0 }); q.q.forEach(id => { Q[id].x = L.lx[l]; Q[id].y = L.backY }) });
+}
+function settle(d = .22) { // 手牌和场上的人各回各位
+  V.hand.forEach((i, k) => { if (drag && drag.on && drag.i === i) return; const p = handSpot(k, V.hand.length), a = A[i]; a.vis = true; a.card = 1; F.to(a, { x: p[0], y: p[1] - (sel === i ? 8 : 0) }, d) });
+  V.lane.forEach((q, l) => q.us.forEach((i, k) => { const p = laneSpot(l, k, q.us.length), a = A[i]; F.to(a, { x: p[0], y: p[1] }, d) }));
+}
+
+// ---- 时间线里常用的 ----
+const par = g => { const q = F.seq(); q.go(g); pars.push(q); return q };
+function* all() { while (pars.length) yield .016 }
+const say = (key, o = {}) => { if (seen[key] || !T.HINT[key]) return false; seen[key] = 1; root.Store.set('hints', seen); talk = { key, text: T.fill(T.HINT[key], o), t: 0, who: o.who == null ? speaker() : o.who, lane: o.lane }; play('sel', { v: .5 }); return true };
+function speaker() { const ks = B.c.map((c, i) => i).filter(i => isK(i) && B.c[i].w !== 'dead' && B.c[i].w !== 'lie'); const h = ks.find(i => B.c[i].s === 1); return B.c[h == null ? (ks[0] == null ? 0 : ks[0]) : h].s }
+
+// ==================== 开场 ====================
+function start(run_, cb) {
+  L = root.Main.L; run = run_; done = cb; B = root.Rules.openBattle(run); seq = F.seq(); pars = []; t = 0; drag = null; sel = null; talk = null; info = null; ghost = null; chosen = -1; fast = 0; big = null; phase = 'intro'; mood = {}; rips = []; reveal = null; LATER.length = 0; st = { blown: 0 }; overT = 0; seen = root.Store.get('hints', {}) || {}; order = root.Store.get('order', 0) ? 1 : 0; sure = 0;
+  A = B.c.map(actor); Q = {}; B.lane.forEach((q, l) => { if (q.foe) Q[q.foe.id] = foeActor(q.foe, l); q.q.forEach(f => Q[f.id] = foeActor(f, l)) });
+  sync(); V.hand = []; V.deck = B.deck.length + B.hand.length; const first = V.lane.map(q => q.foe); V.lane.forEach((q, l) => { if (q.foe != null) { q.q.unshift(q.foe); q.foe = null } });
+  F.clear(); st.pal = 0; if (root.Snd) Snd().music('think'); seq.go(intro(first)); calc();
+}
+function* intro(first) {
+  const w = T.FIGHT[run.f]; banner = { a: w.h, b: w.n, t: 0 }; play('watch', { i: run.f + 1 }); yield 1.7; banner = null;
+  if (B.lane.some(q => q.q.some(f => f.boss) || (q.foe && q.foe.boss))) { play('roar', { v: .6 }); F.shake(3); yield .5 }
+  yield* foesIn(first.map((id, l) => id == null ? null : { lane: l, id }).filter(Boolean));
+  yield* dealIn(B.hand.slice()); sync(); phase = 'place'; pv = root.Rules.preview(B); hints();
+}
+// 新来的怪：走上来，一个个转过身
+function* foesIn(list) {
+  if (!list.length) return; play('march');
+  for (const e of list) { const a = Q[e.id]; V.lane[e.lane].q = V.lane[e.lane].q.filter(x => x !== e.id); V.lane[e.lane].foe = e.id; V.lane[e.lane].hp = a.f.hp; V.lane[e.lane].fmax = a.f.max; a.walk = 11; F.to(a, { y: L.foeY }, .42, 'lin') }
+  yield .44; let k = 0;
+  for (const e of list) {
+    const a = Q[e.id]; a.walk = 0; if (a.f.boss) { yield* bossIn(a); continue }
+    F.to(a, { sx: .05 }, .07, 'in'); yield .07; a.back = 0; play('flip', { i: k++, v: a.f.r >= 10 ? 1.2 : .9 }); F.to(a, { sx: 1 }, .12, 'back'); F.dust(a.x, a.y, 4); if (a.f.r >= 10) { F.shake(a.f.r >= 12 ? 4 : 2.5); a.sy = 1.18; F.to(a, { sy: 1 }, .25, 'back') } yield .1;
+  }
+  yield .12;
+}
+function* bossIn(a) {
+  play('roar'); a.back = 0; F.shake(7); mood.boss = 1; if (root.Snd) Snd().music('boss');
+  if (run.f === 3 && !st.blown) { yield .5; a.pose = 'blow'; a.u = 0; F.to(a, { u: 1 }, 1.1, 'lin'); yield .55; play('blow'); F.to(st, { blown: 1 }, .7, 'io'); for (let i = 0; i < 24; i++) F.smoke(L.lx[2] + F.rnd(-50, 50), L.horizon - 10, 1); yield 1; a.pose = 'idle' } else yield .5;
+}
+function* dealIn(ids) { let k = 0; for (const i of ids) { if (V.hand.includes(i)) continue; const a = A[i]; V.hand = sorted(V.hand.concat(i)); V.deck = Math.max(0, V.deck - 1); Object.assign(a, { x: L.deckX, y: L.deckY - 4, vis: true, card: 1, sx: .1, rot: 0 }); F.to(a, { sx: 1 }, .18); play('draw', { i: k++ }); if (isK(i)) V.kst[i] = 'hand'; settle(.2); yield .07 } yield .12 }
+
+// ==================== 预览和提示 ====================
+let odds = [], kp = null;
+function calc() { kp = null; odds = []; if (B.phase === 'keep') { odds = B.lane.map((q, l) => root.Rules.stayOdds(B, l)); const c = JSON.parse(JSON.stringify(B)); c.phase = 'place'; kp = root.Rules.preview(c) } if (B.phase !== 'place') { pv = null; return } pv = ghost ? ghost.pv : root.Rules.preview(B) }
+function ghostAt(i, l) { // 假装已经放上去，看看会怎样
+  if (ghost && ghost.i === i && ghost.l === l) return; ghost = null;
+  if (l >= 0) { const c = JSON.parse(JSON.stringify(B)); if (drag && drag.from >= 0) root.Rules.unplace(c, i); swapOut(c, i, l); const why = root.Rules.canPlace(c, i, l); if (!why) { root.Rules.place(c, i, l); ghost = { i, l, b: c, pv: root.Rules.preview(c) } } else ghost = { i, l, why, b: B, pv: root.Rules.preview(B) } }
+  calc();
+}
+// 那一路只有这回合刚放的、点数又不一样：换下来
+function swapOut(b, i, l) { const q = b.lane[l]; if (q.us.length && q.us.every(x => q.fresh.includes(x)) && root.Rules.canPlace(b, i, l) === 'rank') q.us.slice().forEach(x => root.Rules.unplace(b, x)) }
+const suitIn = (b, l, s) => b.lane[l].us.some(i => b.c[i].s === s || b.c[i].t === 4);
+function hints() {
+  if (phase === 'keep') {
+    const hurt = B.lane.find(q => q.us.length && q.pool < q.max), alive = B.lane.some((q, l) => q.us.length && root.Rules.stayOdds(B, l).bad > 0);
+    if (alive) { let w = null; B.lane.forEach((q, l) => { const o = q.us.length ? root.Rules.stayOdds(B, l) : null; if (o && o.n > 1 && (!w || o.bad / o.n > w.bad / w.n)) w = { ...o, lane: l } }); if (w && say('keep', w)) return } if (hurt && seen.keep && say('wound')) return;
+    const g = B.lane.find(q => q.us.some(i => B.c[i].kc === 1 && B.c[i].r < 12)); if (g && say('grow', { c: T.name(B.c[g.us.find(i => B.c[i].kc === 1)]) })) return;
+  }
+  if (phase !== 'place') return;
+  const foes = B.lane.map(q => q.foe), put = B.lane.reduce((n, q) => n + q.fresh.length, 0), ranks = B.hand.map(i => B.c[i].r), low = B.c.find((c, i) => c.w === 'lie');
+  if (low && say('down', { s: T.SU[low.s], who: low.s })) return;
+  if (foes.some(f => f && f.boss) && say('boss')) return;
+  if (foes.some(f => f && !f.boss && f.k === 1) && say('fast')) return; if (foes.some(f => f && !f.boss && f.k === 2) && say('bomb')) return;
+  if (pv && pv.runs.some(r => r[3] === 'foe') && say('efs')) return;
+  if (!put && !B.rnd && say('drag')) return; if (put >= 1 && say('num')) return;
+  if (run.first && !run.f && !B.rnd && !seen.run && !(pv && pv.runs.some(r => r[3] === 'us')) && say('run0')) { seen.run = 1; return } // 第一次玩：手里现成的 4、5、6，直接指给他看
+  if (canRun(ranks) && say('run')) return; if (put >= 1 && say('see')) return;
+  const two = ranks.find(r => B.lane.some(q => q.us.length && B.c[q.us[0]].r === r)) || ranks.find((r, k) => ranks.indexOf(r) !== k); if (put >= 2 && two && say('stack')) return;
+  if (put >= 2 && pv && pv.bites && say('bite')) return;
+  if (pv && pv.flush.length && say('flush')) return;
+  if (!B.deck.length && say('empty')) return; if (B.c.filter(c => c.r === 13 && c.w !== 'dead').length === 1 && say('last')) return;
+  if (put >= 3 && say('go')) return;
+}
+function canRun(ranks) { const pool = ranks.concat(...B.lane.map(q => q.us.length ? [B.c[q.us[0]].r] : [])); return pool.some(r => pool.includes(r + 1) && pool.includes(r + 2)) }
+
+// ==================== 手指 ====================
+function down(x, y, touch) {
+  if (phase === 'play' || phase === 'intro') { fast = 1; return }
+  const h = UI.at(x, y); info = null; if (h && h.id !== 'lane' && h.id !== 'hand') { UI.press(h.id); return }
+  if (phase === 'place') {
+    const i = handAt(x, y); if (i != null) { drag = { i, from: -1, x0: x, y0: y, x, y, on: false, touch }; return }
+    const l = laneAt(x, y); if (l >= 0) { const q = B.lane[l], f = q.fresh[q.fresh.length - 1]; if (sel == null && f != null) { drag = { i: f, from: l, x0: x, y0: y, x, y, on: false, touch }; return } drag = { lane: l, x0: x, y0: y } }
+  } else if (phase === 'keep') { const l = laneAt(x, y); if (l >= 0) drag = { lane: l, x0: x, y0: y } }
+}
+const handAt = (x, y) => { if (y < L.handY - UI.CH - 10 || y > L.handY + 4) return null; let b = null, bd = 1e9; V.hand.forEach((i, k) => { const p = handSpot(k, V.hand.length), d = Math.abs(x - p[0]); if (d < 16 && d < bd) { bd = d; b = i } }); return b };
+const laneAt = (x, y) => y > L.backY - 6 && y < L.plateY + 12 ? L.lane(x) : -1;
+function move(x, y) {
+  if (!drag || drag.i == null) { hoverAt(x, y); return } drag.x = x; drag.y = y;
+  if (!drag.on && Math.hypot(x - drag.x0, y - drag.y0) > 5) { drag.on = true; sel = null; play('pick'); const a = A[drag.i]; a.card = 0; a.vis = true; F.kill(a); a.sx = .1; a.sy = 1; a.up = 0; F.to(a, { sx: 1 }, .16, 'back'); if (drag.from < 0) V.hand = V.hand.filter(i => i !== drag.i); else V.lane[drag.from].us = V.lane[drag.from].us.filter(i => i !== drag.i); settle(.15) }
+  if (drag.on) { const yy = y - (drag.touch ? 22 : 6), l = yy < L.plateY + 6 && yy > L.backY - 30 ? L.lane(x) : -1; const g0 = ghost && ghost.l; ghostAt(drag.i, l); if (l >= 0 && l !== g0 && ghost && !ghost.why) play('sel', { v: .6 }) }
+}
+function hoverAt(x, y) { if (phase !== 'place' && phase !== 'keep') return; const h = UI.at(x, y); UI.hover(h ? h.id : null) }
+function up(x, y) {
+  const id = UI.downId; if (id) { UI.press(null); const h = UI.at(x, y); if (h && h.id === id) button(id, h.data); return }
+  const d = drag; drag = null; if (!d) { fast = fast ? 1 : 0; return }
+  if (d.i != null && d.on) { const g = ghost; ghost = null; if (g && !g.why && g.l >= 0) { if (d.from >= 0) root.Rules.unplace(B, d.i); put(d.i, g.l) } else { if (g && g.why) no(g.why, g.l); if (d.from >= 0) { root.Rules.unplace(B, d.i); play('back') } sync(); A[d.i].card = B.hand.includes(d.i) ? 1 : 0; settle(); calc() } return }
+  if (d.i != null && d.from < 0) { sel = sel === d.i ? null : d.i; play('sel'); info = { c: B.c[d.i], t: 0 }; settle(.12); return }
+  if (d.i != null) { root.Rules.unplace(B, d.i); play('back'); sync(); settle(); calc(); hints(); return }
+  if (phase === 'place' && sel != null && d.lane >= 0) { const i = sel, c = JSON.parse(JSON.stringify(B)); swapOut(c, i, d.lane); const why = root.Rules.canPlace(c, i, d.lane); sel = null; if (why) { no(why, d.lane); settle() } else put(i, d.lane); return }
+  if (phase === 'keep' && B.lane[d.lane].us.length) { chosen = chosen === d.lane ? -1 : d.lane; root.Rules.retreat(B, chosen); play(chosen >= 0 ? 'back' : 'sel'); if (talk && talk.key === 'keep') talk = null; return }
+  if (d.lane >= 0) { const q = B.lane[d.lane]; if (q.foe) info = { f: q.foe, t: 0 }; else if (q.us.length) info = { c: B.c[q.us[0]], t: 0 } }
+}
+function no(why, l) { play('no'); const q = V.lane[l]; F.text(why === 'full' ? '最多四张' : '点数一样才能站一路', L.lx[l], L.ourY - 40, C.red, { d: 1.1 }); q.us.forEach(i => { const a = A[i]; a.ox = 3; F.to(a, { ox: 0 }, .3, 'bounce') }) }
+function put(i, l) {
+  swapOut(B, i, l); root.Rules.place(B, i, l); sync(); sel = null; const a = A[i], q = V.lane[l], n = q.us.length; a.card = 0; a.vis = true; settle(.14); const p = laneSpot(l, q.us.indexOf(i), n); F.kill(a); const big1 = isK(i) || B.c[i].r > 10; a.x = p[0]; a.y = p[1]; a.up = 15; a.sx = 1; a.sy = 1; a.flat = 1; F.to(a, { up: 0 }, .09, 'in');
+  setTimeoutF(.09, () => { play('drop', { v: isK(i) ? 1.2 : .8 }); F.dust(a.x, a.y, isK(i) ? 14 : 6); if (isK(i)) F.shake(3) });
+  setTimeoutF(.19, () => { a.flat = 0; a.sy = .1; a.sx = 1.35; F.to(a, { sx: 1, sy: 1 }, big1 ? .34 : .28, 'back'); play(n > 1 ? 'stack' : 'stand', { i: n - 1 }); if (isK(i)) F.star(a.x, a.y - 26, 8) });
+  const was = pv; calc(); const nr = pv.runs.filter(r => r[3] === 'us').length, or = was ? was.runs.filter(r => r[3] === 'us').length : 0; mood.run = nr > (mood.nr || 0); mood.nr = nr; if (mood.run) { play('run', { v: .7 }); const r = pv.runs.filter(r => r[3] === 'us').pop(); F.text('顺子！', L.lx[r[1]], L.ourY - 44, C.yel, { z: 1, d: 1.1 }); for (let k = 0; k < 3; k++) { const q = V.lane[r[k]].us; q.forEach(x => { A[x].up = 7; F.to(A[x], { up: 0 }, .3, 'bounce', k * .06) }); F.star(L.lx[r[k]], L.ourY - 20, 4) } }
+  const nf = pv.flush.length; if (nf > (mood.nf || 0)) { const r = pv.flush[pv.flush.length - 1]; play('flush', { i: r[3], v: .8 }); F.text(['多砍 3', '打完回 3', '少挨 2', '多摸 1'][r[3]], L.lx[r[1]], L.ourY - 44, C[S.TINT[r[3]]], { d: 1.1 }) } mood.nf = nf;
+  if (talk && (['drag', 'stack', 'run'].includes(talk.key) || talk.key === 'run0' && mood.nr)) talk = null; if (!talk || talk.t > 2.5) { talk = null; hints() }
+}
+let sure = 0; const LATER = []; const setTimeoutF = (d, f) => LATER.push({ d, f });
+function button(id) {
+  if (id === 'go') go(); else if (id === 'dead') root.Main.wall(); else if (id === 'help') root.Main.help(); else if (id === 'mute') root.Main.mute(); else if (id === 'sort') { order = 1 - order; root.Store.set('order', order); play('draw'); V.hand = sorted(V.hand); settle(.18) }
+}
+function go() {
+  if (phase === 'keep') { phase = 'play'; talk = null; fast = 0; play('ok'); seq.go(nextRound()); return }
+  if (phase !== 'place') return; const empty = B.hand.length && !B.lane.some(q => q.us.length) && pv && pv.bites; if ((empty || pv && pv.lose > .3) && sure <= 0) { sure = 2.6; play('no'); return } sure = 0; phase = 'play'; talk = null; sel = null; ghost = null; fast = 0; play('go'); mood.nr = mood.nf = 0; seq.go(clash());
+}
+
+// ==================== 新回合：撤、翻怪、摸牌 ====================
+function* nextRound() {
+  const ev = root.Rules.advance(B); chosen = -1; const foes = [], cards = [];
+  for (const e of ev) {
+    if (e.t === 'back') { play('back'); for (const i of e.cards) { const a = A[i]; V.lane[e.lane].us = V.lane[e.lane].us.filter(x => x !== i); if (isK(i)) V.kst[i] = 'rest'; a.walk = 12; a.face = 'happy'; F.to(a, { x: a.x < L.W / 2 ? a.x - 6 : a.x + 6, y: L.handY + 10 }, .5, 'in'); setTimeoutF(.5, () => { a.vis = false; a.walk = 0; a.face = '' }) } yield .25 }
+    else if (e.t === 'foe') foes.push({ lane: e.lane, id: e.foe.id }); else if (e.t === 'draw') cards.push(e.i); else if (e.t === 'full') F.text('手里满了', L.W / 2, L.handY - 46, C.org);
+  }
+  yield* foesIn(foes); yield* dealIn(cards); sync(); settle(.1); phase = 'place'; calc(); mood.nr = pv.runs.filter(r => r[3] === 'us').length; mood.nf = pv.flush.length; hints();
+}
+
+// ==================== 开打 ====================
+function* clash() {
+  const ev = root.Rules.clash(B); if (root.Snd && !mood.boss) Snd().music('fight'); let k = 0, kills = 0; yield .1;
+  for (let n = 0; n < ev.length; n++) {
+    const e = ev[n];
+    if (e.t === 'run') yield* showRun(e); else if (e.t === 'flush') yield* showFlush(e);
+    else if (e.t === 'duel') { const list = [e]; while (ev[n + 1] && ev[n + 1].t === 'duel') list.push(ev[++n]); for (const d of list) { if (d.foeDie) d.ki = kills++; d.k = k++; par(duel(d)); yield .34 } yield* all(); yield .08 }
+    else if (e.t === 'splash') yield* splash(e); else if (e.t === 'heal') { const q = V.lane[e.lane]; q.pool = e.to; play('heal'); F.heart(L.lx[e.lane], L.ourY - 18); F.text('+' + (e.to - e.from), L.lx[e.lane] + 16, L.ourY - 18, C.hl, { num: 1, up: 9 }); yield .22 }
+    else if (e.t === 'tough') { const a = A[e.i]; F.text('命硬！', a.x, a.y - 34, C.yel); play('phew'); yield* toRest(e.i, e.lane) }
+    else if (e.t === 'subst') yield* subst(e); else if (e.t === 'die') { yield* tear(e.i, e.lane) } else if (e.t === 'down') yield* kingDown(e);
+    else if (e.t === 'bite') yield* bite(e); else if (e.t === 'save') yield* save(e); else if (e.t === 'gone') yield* gone(e);
+    else if (e.t === 'carry') { const a = A[e.i]; play('save', { v: .7 }); F.text('抬回来了', a.x, a.y - 30, C.yel); yield* toRest(e.i, e.lane, 1) }
+    else if (e.t === 'more') { F.text('下回合多摸 1 张', L.W / 2, L.handY - 48, C.dl, { d: 1.2 }); play('draw'); yield .25 }
+    else if (e.t === 'won') { yield* won(); return } else if (e.t === 'lost') { yield* lost(); return }
+  }
+  yield .2; sync(); settle(.15); for (const i in A) { A[i].face = ''; A[i].arm = 0 } if (root.Snd && !mood.boss) Snd().music('think');
+  phase = 'keep'; chosen = -1; calc(); fast = 0; talk = null;
+  if (!V.lane.some(q => q.us.length)) { phase = 'play'; yield .15; yield* nextRound(); return } hints();
+}
+function* showRun(e) { const us = e.side === 'us', y = us ? L.ourY : L.foeY; play('run', { v: us ? 1 : .8, p: us ? 1 : .75 }); big = { s: us ? '顺子！先出手' : '对面顺子！', c: us ? C.yel : C.red, t: 0, x: L.lx[e.lanes[1]], y: y - 44 }; mood.chain = { lanes: e.lanes, side: e.side, t: 0, c: us ? C.yel : C.red }; for (let k = 0; k < 3; k++) { const q = V.lane[e.lanes[k]]; if (us) q.us.forEach(i => { A[i].up = 9; A[i].face = 'fierce'; F.to(A[i], { up: 0 }, .3, 'bounce') }); else if (q.foe != null) { Q[q.foe].up = 7; Q[q.foe].face = 'fierce'; F.to(Q[q.foe], { up: 0 }, .3, 'bounce') } F.star(L.lx[e.lanes[k]], y - 22, 6, us ? [C.g2, C.g1, C.wht] : [C.red, C.org]); yield .09 } yield .3; big = null }
+function* showFlush(e) { play('flush', { i: e.s }); big = { s: T.SU[e.s] + '同花！' + ['多砍 3', '打完回 3', '少挨 2', '多摸一张'][e.s], c: C[S.TINT[e.s]], t: 0, x: L.lx[e.lanes[1]], y: L.ourY - 44 }; for (const l of e.lanes) { V.lane[l].us.forEach(i => { A[i].up = 6; F.to(A[i], { up: 0 }, .3, 'bounce') }); for (let k = 0; k < 4; k++) F.add({ x: L.lx[l] + F.rnd(-10, 10), y: L.ourY - F.rnd(2, 20), vy: F.rnd(-40, -18), dr: 1, d: F.rnd(.4, .8), spr: 'sip' + e.s }) } yield .5; big = null }
+
+// 一路对砍
+function* duel(e) {
+  const q = V.lane[e.lane], us = q.us.map(i => A[i]), f = Q[q.foe], x = L.lx[e.lane], my = (L.foeY + L.ourY) / 2 - 8, boss = f && f.f.boss; if (!f) return;
+  const hitF = function* () { us.forEach((a, k) => { a.face = 'fierce'; a.arm = .9; F.to(a, { oy: -20, arm: -.5 }, .1, 'in', k * .02) }); yield .1; q.hp = Math.max(0, e.foe.to); const v = Math.min(1, e.dealt / 14); play(e.dealt >= 10 ? 'big' : 'hit', { i: e.k, v: .7 + v * .5 }); F.spark(x, my, 6 + v * 14 | 0); F.slash(x, my + 4, 15, 2.6, 5.6, C.wht); F.text('-' + e.dealt, x + (boss ? 26 : 16), L.foeY - 16, C.wht, { num: 1, up: 9 }); f.flash = .09; f.face = 'hurt'; f.oy = 0; F.to(f, { oy: -5 }, .06); F.stop(.03 + v * .05); F.shake(1.5 + v * 4); us.forEach(a => F.to(a, { oy: 0, arm: 0 }, .2, 'out', .05)); if (boss) { f.pose = 'hurt'; f.u = 0; F.to(f, { u: 1 }, .3) } };
+  const hitU = function* () { if (boss) { f.pose = 'slam'; f.u = 0; F.to(f, { u: 1 }, .34, 'lin'); yield .16 } else { f.face = 'fierce'; f.arm = -.9; F.to(f, { oy: 20, arm: .6 }, .1, 'in'); yield .1 } q.pool = Math.max(0, e.us.to); const v = Math.min(1, e.taken / 14); play(e.cut ? 'block' : e.taken >= 10 ? 'big' : 'hit', { i: e.k, v: .7 + v * .5, p: .8 }); F.spark(x, my + 6, 5 + v * 12 | 0, [C.hl, C.red, C.wht]); F.slash(x, my - 2, 15, -.6, 2.4, C.hl); F.text('-' + e.taken, x + 16, L.ourY - 14, C.red, { num: 1, up: 9 }); us.forEach(a => { a.flash = .09; a.face = 'hurt'; a.oy = 0; F.to(a, { oy: 5 }, .06) }); F.stop(.03 + v * .05); F.shake(1.5 + v * 5); if (!boss) F.to(f, { oy: 0, arm: 0 }, .2, 'out', .05); us.forEach(a => F.to(a, { oy: 0 }, .16, 'out', .06)); if (boss) setTimeoutF(.3, () => { if (f.pose === 'slam') f.pose = 'idle' }) };
+  if (e.first === 'us') { yield* hitF(); yield .12; if (e.foe.to > 0 || !e.foeDie) { if (e.taken > 0) { yield .06; yield* hitU() } } } else if (e.first === 'foe') { yield* hitU(); yield .16; if (e.dealt > 0) yield* hitF() } else { par2(hitU); yield* hitF() }
+  yield .14; if (e.boom) { play('boom'); F.burst(x, my, 30, C.l2, .4, 12); F.smoke(x, my, 8); F.shake(6); F.text('-' + e.boom, x + 16, L.foeY - 26, C.org, { num: 1, up: 9 }); q.hp = Math.max(0, e.foe.to); yield .15 }
+  if (e.usDie) us.forEach(a => { a.face = 'dead'; a.wob = 1 }); else { us.forEach(a => a.face = ''); if (q.pool === 1 && e.taken > 0) { F.text('险！剩 1', x, L.ourY - 36, C.org, { d: 1.2 }); play('one') } }
+  if (e.foeDie) { const small = us.length && us.every(a => a.c.r <= 5) && f.f.max >= 9 && !e.usDie; if (small) { F.text('顶住了！', x, L.foeY - 40, C.yel, { d: 1.2 }); F.star(x, L.foeY - 16, 12) } yield* foeDie(q, f, e.ki || 0) } else f.face = '';
+}
+const par2 = g => par(g());
+function* foeDie(q, f, k) {
+  play('kill', { i: k }); const x = f.x, y = f.y; q.foe = null;
+  if (f.f.boss) { F.slow(.35, 1.6); play('roar'); F.shake(10); F.flash(120); f.pose = 'die'; f.u = 0; f.dying = 1; F.to(f, { u: 1 }, 1.5, 'lin'); for (let i = 0; i < 5; i++) { F.shred(x + F.rnd(-20, 20), y - F.rnd(10, 50), 16, [C.r1, C.r2, C.r3, C.p1]); F.burst(x + F.rnd(-16, 16), y - F.rnd(10, 46), 26, C.l3); yield .16 } yield .5; f.vis = false; return }
+  F.burst(x, y - 14, 20, C.wht, .22, 8); F.shred(x, y - 12, 14 + f.f.r, [C.r1, C.r2, C.r3, C.r0, C.c1]); f.dying = 1; F.to(f, { up: 22, rot: F.rnd(-1.6, 1.6), melt: 1, ox: F.rnd(-10, 10) }, .32, 'out'); yield .1; setTimeoutF(.25, () => f.vis = false);
+}
+// 我们的人没了：变回一张牌，撕成两半
+function* tear(i, l) {
+  const a = A[i]; V.lane[l].us = V.lane[l].us.filter(x => x !== i); a.vis = false; play('rip'); F.shake(3); F.stop(.05); F.shred(a.x, a.y - 14, 18); rips.push({ c: a.c, x: a.x, y: a.y, t: 0, k: S.hash(i + t * 60 | 0) }); V.dead++; mood.deadPop = 1; yield .24;
+}
+let rips = [];
+function* toRest(i, l, joy) { const a = A[i]; V.lane[l].us = V.lane[l].us.filter(x => x !== i); V.lane[l].lie = V.lane[l].lie.filter(x => x !== i); if (isK(i)) V.kst[i] = 'rest'; a.lie = 0; a.rot = 0; a.face = joy ? 'happy' : 'hurt'; a.walk = 12; F.to(a, { y: L.handY + 12 }, .5, 'in'); yield .3; setTimeoutF(.25, () => { a.vis = false; a.walk = 0 }) }
+function* subst(e) { const b = A[e.by], a = A[e.i]; F.text('替老K 挡了！', L.lx[e.lane], L.ourY - 44, C.yel, { d: 1.3 }); V.hand = V.hand.filter(x => x !== e.by); play('stand'); b.card = 0; F.to(b, { x: L.lx[e.lane], y: L.ourY + 6 }, .22, 'in'); yield .24; b.vis = false; play('rip'); F.shred(b.x, b.y - 12, 18); rips.push({ c: b.c, x: b.x, y: b.y, t: 0, k: .5 }); V.dead++; settle(); yield .2; yield* toRest(e.i, e.lane) }
+// 老K 倒下：全场慢下来
+function* kingDown(e) {
+  const a = A[e.i], l = e.lane; V.lane[l].us = V.lane[l].us.filter(x => x !== e.i); V.lane[l].lie.push(e.i); V.kst[e.i] = 'lie'; play('down'); F.slow(.4, .8); F.shake(8); F.flash(60); a.wob = 0; a.face = 'dead'; a.crown = { x: a.x, y: a.y - 40, vy: -60, t: 0 }; mood.dark = 1; mood.hole = [L.lx[l], L.ourY - 14, 42]; F.to(mood, { dark: 0 }, 1.6, 'in'); F.to(a, { lie: 1, x: L.lx[l], y: L.ourY + 9 }, .45, 'bounce'); big = { s: '老K' + T.SU[a.c.s] + ' 倒下了', c: C.red, t: 0, x: L.lx[l], y: L.ourY - 44 }; yield .34; F.dust(a.x, a.y, 16); play('beat'); yield .55; big = null;
+}
+function* gone(e) { const a = A[e.i]; play('gone'); F.slow(.45, 1); mood.dark = 1; mood.hole = [L.lx[e.lane], L.ourY - 10, 38]; F.to(mood, { dark: 0 }, 2.2, 'in'); V.lane[e.lane].lie = V.lane[e.lane].lie.filter(x => x !== e.i); V.kst[e.i] = 'dead'; a.map = UI.GRAY; big = { s: '老K' + T.SU[a.c.s] + ' 没了', c: C.wht, t: 0, x: L.W / 2, y: L.ourY - 60, z: 2 }; yield .7; a.vis = false; play('rip'); F.shred(a.x, a.y - 8, 34, [C.p1, C.p0, C.g1, C.c1]); rips.push({ c: a.c, x: a.x, y: a.y, t: 0, k: .3 }); V.dead++; yield .7; big = null }
+// 拖回来：全场暗下去只剩这一路，兄弟弯腰扶他起来，皇冠弹回头上，一块儿松口气
+function* save(e) {
+  const a = A[e.i], b = A[e.by], x = L.lx[e.lane], y = L.ourY; mood.dark = 1; mood.hole = [x, y - 16, 40]; F.to(mood, { dark: 0 }, 1.9, 'in'); play('beat'); b.face = 'fierce'; F.to(b, { x: x + 12, oy: 5 }, .2); yield .34;
+  play('save'); F.stop(.05); F.flash(70); F.shake(4); F.burst(x, y - 16, 36, C.g2, .4, 13); F.star(x - 6, y - 16, 26); if (a.crown) { Object.assign(a.crown, { fly: 1, dx: -17, vy: 0 }); F.to(a.crown, { dx: 0, y: y - 40 }, .26, 'out') }
+  F.to(a, { lie: 0, x: x - 12, y: y + 2 }, .28, 'back'); F.to(b, { oy: 0 }, .2, 'out'); a.face = b.face = 'happy'; big = { s: '拖回来了！', c: C.yel, t: 0, x, y: y - 74, z: L.W > 220 ? 2 : 1 }; yield .28;
+  a.crown = null; F.heart(x - 6, y - 26, 10); a.cheer = b.cheer = 1; yield .7; a.cheer = b.cheer = 0; big = null; yield* toRest(e.i, e.lane, 1); b.face = ''; F.to(b, { x: laneSpot(e.lane, Math.max(0, V.lane[e.lane].us.indexOf(e.by)), V.lane[e.lane].us.length)[0] }, .2);
+}
+function* splash(e) {
+  const f = Q[V.lane[e.lane].foe], x = L.lx[e.to], y = L.ourY - 14, q = V.lane[e.to];
+  if (f && f.f.boss) { if (!mood.swept) { f.pose = 'sweep'; f.dir = e.to < e.lane ? -1 : 1; f.u = 0; F.to(f, { u: 1 }, .42, 'lin'); play('splash'); yield .22 } } else if (f) { const s = { x: f.x, y: f.y - 20 }; F.add({ x: s.x, y: s.y, vx: (x - s.x) / .3, vy: -60, g: 420, dr: 0, d: .3, c: C.red, w: 3, h: 3 }); yield .28; play('boom', { v: .7 }) }
+  F.burst(x, y, 20, C.org, .3, 9); F.smoke(x, y, 4); F.shake(4); F.text('-' + e.dmg, x - 15, L.ourY - 14, C.org, { num: 1, up: 9 }); q.pool = Math.max(0, e.left); q.us.forEach(i => { const a = A[i]; a.flash = .1; a.face = e.die ? 'dead' : 'hurt'; a.wob = e.die ? 1 : 0; a.ox = e.to < e.lane ? -5 : 5; F.to(a, { ox: 0 }, .25) }); yield .24; if (f && f.f.boss) setTimeoutF(.2, () => { if (f.pose === 'sweep') f.pose = 'idle' });
+}
+// 没人挡的冲进牌堆，一张张咬，翻开看是谁
+let reveal = null;
+function* bite(e) {
+  const q = V.lane[e.lane], f = Q[q.foe]; q.foe = null; if (f) { f.walk = 16; f.face = 'fierce'; F.to(f, { x: L.deckX, y: L.deckY - 2 }, .42, 'in'); play('march', { v: .8 }); yield .42; f.walk = 0; f.dying = 1 }
+  F.shake(5); play('bite'); F.burst(L.deckX, L.deckY - 20, 22, C.red, .3); F.shred(L.deckX, L.deckY - 18, 10); let k = 0;
+  if (f) { F.to(f, { up: 14, melt: 1 }, .3); setTimeoutF(.3, () => f.vis = false) }
+  for (const x of e.cards) {
+    const c = B.c[x.i], king = c.r === 13, sx = cl(L.deckX + 34, 40, L.W - 40), sy = L.deckY - 34; if (x.from === 'hand') V.hand = V.hand.filter(i => i !== x.i), settle(.1); else if (x.from === 'deck') V.deck--; A[x.i].vis = false;
+    reveal = { c, x: L.deckX, y: L.deckY - 4, sx: 1, back: 1, u: 0, z: 1, n: e.cards.length, k }; F.to(reveal, { x: sx, y: sy }, .16); play('turn', { i: k }); yield king ? .3 : .16; F.to(reveal, { sx: 0 }, .07, 'in'); yield .08; reveal.back = 0; F.to(reveal, { sx: 1 }, .1, 'back');
+    if (king) { play('doom'); F.slow(.35, 1); F.shake(10); F.flash(90); mood.dark = 1; mood.hole = [Math.round(sx), Math.round(sy) - 18, 34]; F.to(mood, { dark: 0 }, 2, 'in'); big = { s: '咬到老K' + T.SU[c.s] + ' 了！', c: C.red, t: 0, x: L.W / 2, y: L.ourY - 60, z: L.W > 220 ? 2 : 1 }; V.kst[x.i] = 'dead'; yield .8; big = null } else { play('phew', { v: .6 }); yield k < 2 ? .24 : .12 }
+    play('rip', { v: .8 }); F.shred(sx, sy - 18, king ? 30 : 14); rips.push({ c, x: sx, y: sy, t: 0, k: S.hash(x.i), flat: 1 }); reveal = null; V.dead++; mood.deadPop = 1; yield .1; k++;
+  }
+  yield .1;
+}
+function* won() { yield .15; sync(); if (st.blown) { F.to(st, { blown: 0 }, .8, 'io'); play('fire'); yield .5 } play('win'); big = { s: '打赢了！', c: C.yel, t: 0, x: L.W / 2, y: L.ourY - 70, z: 2 }; V.lane.forEach((q, l) => q.us.forEach((i, k) => { A[i].face = 'happy'; A[i].cheer = 1; F.star(L.lx[l], L.ourY - 26, 8) })); yield 1.5; big = null; phase = 'over'; done('won', B) }
+function* lost() { yield .3; if (root.Snd) Snd().music('lose'); mood.dark = 0; mood.hole = null; F.to(mood, { dark: 1 }, 1, 'io'); yield 1.2; phase = 'over'; done('lost', B) }
+
+// ==================== 每帧 ====================
+function tick(dt) {
+  const k = fast && (phase === 'play' || phase === 'intro') ? 3 : 1; dt = F.tick(dt * k); t += dt; seq.tick(dt); for (const p of pars) p.tick(dt); pars = pars.filter(p => p.busy);
+  for (const q of LATER) { q.d -= dt; if (q.d <= 0) { q.f(); q.done = 1 } } for (let i = LATER.length - 1; i >= 0; i--) if (LATER[i].done) LATER.splice(i, 1);
+  for (const a of A) { if (a.flash > 0) a.flash -= dt; if (a.crown && !a.crown.fly) { a.crown.t += dt; a.crown.vy += 300 * dt; a.crown.y += a.crown.vy * dt; const g = a.y - 1; if (a.crown.y > g) { a.crown.y = g; a.crown.vy *= -.35; if (Math.abs(a.crown.vy) < 12) a.crown.vy = 0 } } } for (const id in Q) if (Q[id].flash > 0) Q[id].flash -= dt;
+  if (sure > 0) sure -= dt; for (const r of rips) r.t += dt; rips = rips.filter(r => r.t < .8); if (talk) talk.t += dt; if (info) { info.t += dt; if (info.t > 4) info = null } if (big) big.t += dt; if (banner) banner.t += dt; if (mood.deadPop) mood.deadPop = Math.max(0, mood.deadPop - dt * 3);
+  if ((phase === 'place' || phase === 'keep') && talk && talk.t > 14) { talk = null; hints() } if (phase === 'place' && !talk && !drag) hints();
+}
+
+// ---- 画 ----
+const fires = [];
+function drawFoe(a, far) {
+  if (!a.vis) return; const x = Math.round(a.x + a.ox), y = Math.round(a.y + a.oy);
+  if (a.f.boss) { if (root.Giants) root.Giants.club(x, y, { t, pose: a.walk ? 'walk' : a.pose, u: a.u, dir: a.dir || 1, hp: a.f.hp ? cl((V.lane[a.l].foe === a.f.id ? V.lane[a.l].hp : a.f.hp) / a.f.max, 0, 1) : 1, far: far ? 1 : 0, mono: a.flash > 0 ? C.wht : 0, look: [0, a.back ? .3 : 1] }); return }
+  const c = a.back ? { r: 6, s: 0, foe: 1, id: a.f.id } : { r: a.f.r, s: 0, foe: 1, k: a.f.k, id: a.f.id }; // 没翻开的一律一样高，不能漏底
+  const q = S.draw(c, x, y, { t, back: a.back, walk: a.walk, face: a.face || (phase === 'place' && ghostKills(a) ? 'hurt' : ''), arm: a.arm, rot: a.rot, sx: a.sx, sy: a.sy, up: a.up, melt: a.melt, map: a.flash > 0 ? S.FLASH : null }); if (q.fire && a.sx > .5 && !a.melt) { S.flame(q.fire[0], q.fire[1], t + a.f.id, q.fire[2] === 2 ? .6 : 1); fires.push([q.fire[0], q.fire[1]]) }
+}
+const ghostKills = a => pv && V.lane[a.l].foe === a.f.id && pv.lane[a.l].foe && pv.lane[a.l].foe.die;
+function drawUs(i, l, o = {}) {
+  const a = A[i]; if (!a.vis || a.card) return; if (a.flat) { flat(a.c, Math.round(a.x), Math.round(a.y - a.up), a.up); return } let face = a.face; const p = l >= 0 && pv && phase === 'place' ? pv.lane[l] : null;
+  if (!face && p && p.us) face = p.us.die ? 'scared' : p.foe && p.foe.die ? 'fierce' : ''; if (!face && phase === 'keep' && l >= 0 && l !== chosen && odds[l] && odds[l].n && odds[l].bad / odds[l].n > .6) face = 'scared';
+  const hop = a.cheer ? Math.abs(Math.sin(t * 7 + i)) * 7 : 0, wob = a.wob ? Math.sin(t * 22 + i) * .12 : 0, back = phase === 'keep' && l === chosen;
+  S.draw(a.c, Math.round(a.x + a.ox), Math.round(a.y + a.oy), { t, face, arm: a.arm, rot: a.rot + wob, sx: a.sx, sy: a.sy, up: a.up + hop, walk: a.walk || (back ? 9 : 0), map: a.flash > 0 ? S.FLASH : a.map, dangle: o.dangle, noshadow: o.noshadow, top: o.top, hurt: l >= 0 && V.lane[l] && V.lane[l].max ? 1 - V.lane[l].pool / V.lane[l].max : 0, lie: a.lie, nocrown: a.lie || a.crown ? 1 : 0 });
+}
+// 平拍在桌上的一张牌
+function flat(c, x, y, up) {
+  if (up > 1) D.rect(x - 9, y + Math.round(up) - 1, 19, 2, C.ink); const k = c.r === 13 ? 3 : 0;
+  for (let j = 0; j < 11 + k; j++) { const w = 17 + k * 2 + (j >> 1); D.rect(x - (w >> 1) - 1, y - 9 - k + j, w + 2, 1, C.ink); if (j > 0 && j < 10 + k) D.rect(x - (w >> 1), y - 9 - k + j, w, 1, j > 8 + k ? C.p0 : c.r === 13 && (j < 2 || j > 7 + k) ? C.g1 : C.p2) }
+  D.spr('sip' + c.s, x - 5, y - 1, { ay: 5 }); D.spr('sip' + c.s, x + 5, y - 1, { ay: 5 });
+}
+function drawLying(i) { const a = A[i]; if (!a.vis) return; const x = Math.round(a.x), y = Math.round(a.y); S.draw(a.c, x + (a.lie > .5 ? 14 : 0), y - Math.round(a.lie * 5), { t: 0, still: 1, face: a.face === 'happy' ? 'happy' : a.lie > .5 ? (Math.sin(t * 3) > .9 ? 'blink' : 'hurt') : 'dead', rot: -1.5 * a.lie, up: a.cheer ? Math.abs(Math.sin(t * 7 + i)) * 7 : 0, nohand: a.lie > .4, nocrown: a.crown || a.lie > .1 ? 1 : 0, noshadow: a.lie > .1 ? 1 : 0, map: a.map }); if (a.crown) D.spr('crown', Math.round(a.x) + (a.crown.fly ? Math.round(a.crown.dx) : -17), Math.round(a.crown.y) + 3, { rot: a.crown.vy ? a.crown.t * 6 : -.3, map: a.map || S.SUIT[a.c.s] });
+  if (a.lie > .8 && !a.map) { const l = V.lane.findIndex(q => q.lie.includes(i)), ok = phase === 'place' && pv && pv.lane[l] && pv.lane[l].save === i, k = Math.sin(t * 5) > 0 ? 1 : 0, bx = x + 13, by = y - 22 - k; D.rect(bx - 9, by - 6, 19, 13, C.ink, 1); D.rect(bx - 8, by - 5, 17, 11, ok ? C.grn : k ? C.p2 : C.yel, 1); if (ok) D.text('救', bx + 1, by - 6, C.ink, 0, 1, .5); else { D.spr('sip' + a.c.s, bx - 3, by, { top: 1, ay: 3 }); D.text('!', bx + 3, by - 6, C.red, 0) } } }
+// 路上的力气牌
+function plate(x, y, n, o = {}) {
+  n = String(n); const to = o.to == null ? null : String(o.to), w0 = S.numW(n), w = w0 + 6 + (o.die ? 14 : to ? S.numW(to) + 7 : 0), X = Math.round(x - w / 2), Y = Math.round(y - 6);
+  D.rect(X + 1, Y, w - 2, 13, C.blk, 1); D.rect(X, Y + 1, w, 11, C.blk, 1); D.rect(X + 1, Y + 1, w - 2, 11, o.ln || C.ln, 1); D.rect(X + 2, Y + 2, w - 4, 9, C.dk, 1); D.rect(X + 1, Y + 1, w0 + 4, 11, o.bg || C.dk2, 1);
+  S.digits(n, X + 3, Y + 2, o.c || C.wht); if (o.die || to) { const ax = X + w0 + 6; D.rect(ax, Y + 5, 1, 3, C.gry, 1); D.px(ax + 1, Y + 6, C.gry, 1); if (o.die) D.spr('skull', X + w - 6, Y + 2, { ay: 0, ax: 4, top: 1, map: o.die === 1 ? SK1 : SK2 }); else S.digits(to, X + w - S.numW(to) - 2, Y + 2, o.tc || C.wht) }
+  return [X, X + w];
+}
+const SK1 = D.swap({ wht: 'red', ink: 'blk' }), SK2 = D.swap({ wht: 'grn', ink: 'blk' });
+function plates() {
+  const show = phase === 'place' || phase === 'play' || phase === 'keep', ed = {}, fd = {}; if (!show) return;
+  V.lane.forEach((q, l) => {
+    const x = L.lx[l], p = phase === 'place' && pv ? pv.lane[l] : phase === 'keep' && kp && q.foe != null && l !== chosen ? kp.lane[l] : null, bq = ghost && ghost.b ? ghost.b.lane[l] : B.lane[l], pool = phase === 'place' ? bq.pool : q.pool, max = phase === 'place' ? bq.max : q.max, has = phase === 'place' ? bq.us.length : q.us.length;
+    if (q.foe != null) { const a = Q[q.foe]; if (!a.back && !a.walk && a.sx > .9) { const hurt = q.hp < q.fmax; if (p && p.foe && has) fd[l] = plate(x, L.foeY + 6, q.hp, { c: hurt ? C.org : C.wht, bg: C.r1, ln: p.foe.die ? C.dgrn : C.r3, die: p.foe.die ? 2 : 0, to: p.foe.die ? null : p.foe.hp, tc: C.wht }); else if (hurt || a.f.boss) plate(x, L.foeY + 6, q.hp, { c: hurt ? C.org : C.wht, bg: C.r1, ln: C.r3 }) } }
+    if (has) { const hurt = pool < max; ed[l] = plate(x, L.plateY, pool, { c: hurt ? C.org : C.wht, ln: p && p.us && p.us.die ? C.dred : C.ln, die: p && p.us && p.us.die ? 1 : 0, to: p && p.us && !p.us.die && q.foe != null ? p.us.hp : null, tc: p && p.us && p.us.hp >= pool ? C.grn : C.org }) }
+    else if (p && p.bite && phase === 'place') { const k = (t * 14 | 0) % 12; for (let j = 0; j < 3; j++) { const y = L.ourY - 26 + j * 12 + k; if (y < L.ourY + 2) { D.line(x - 4, y - 4, x, y, 2, C.red, 1); D.line(x + 4, y - 4, x, y, 2, C.red, 1) } } D.text('咬' + p.bite, x, L.plateY - 7, C.hl, C.blk, 1, .5) }
+  });
+  // 凑成阵：把三块牌子串起来
+  if (pv && phase === 'place') { for (const r of pv.flush) for (let k = 0; k < 2; k++) if (ed[r[k]] && ed[r[k + 1]]) { D.rect(ed[r[k]][1], L.plateY + 2, ed[r[k + 1]][0] - ed[r[k]][1], 3, C.blk, 1); D.rect(ed[r[k]][1], L.plateY + 2, ed[r[k + 1]][0] - ed[r[k]][1], 2, C[S.TINT[r[3]]], 1) } for (const r of pv.runs) { const m = r[3] === 'us' ? ed : fd, y = r[3] === 'us' ? L.plateY - 3 : L.foeY + 5; for (let k = 0; k < 2; k++) if (m[r[k]] && m[r[k + 1]]) { const a = m[r[k]][1], b = m[r[k + 1]][0]; D.rect(a, y, b - a, 3, C.blk, 1); D.rect(a, y, b - a, 2, r[3] === 'us' ? C.yel : C.red, 1); const s = (t * 30 | 0) % Math.max(1, b - a); D.rect(a + s, y, 2, 2, C.wht, 1) } else if (r[3] === 'foe') { D.rect(L.lx[r[k]] + 12, L.foeY - 1, L.lw - 24, 2, C.red, 1) } } }
+}
+// 全场暗下去，只给一个人留一圈亮
+function dim(k) {
+  const h = mood.hole; if (!h) { D.dith(0, 0, L.W, L.H, C.blk, k, 1); return } const [x, y, r] = h, y0 = Math.max(0, y - r), y1 = Math.min(L.H, y + r + 1);
+  D.dith(0, 0, L.W, y0, C.blk, k, 1); D.dith(0, y1, L.W, L.H - y1, C.blk, k, 1);
+  for (let j = y0; j < y1; j++) { const w = Math.round(Math.sqrt(Math.max(0, r * r - (j - y) ** 2))), a = Math.max(0, x - w), b = Math.min(L.W, x + w); if (a > 0) D.dith(0, j, a, 1, C.blk, k, 1); if (b < L.W) D.dith(b, j, L.W - b, 1, C.blk, k, 1) }
+}
+function laneMarks() { // 手指底下那一路亮一点；选中牌时能放的路都亮
+  const g = ghost ? ghost.l : -1; if (g >= 0) { const x = L.lx[g] - (L.lw >> 1) + 1, c = ghost.why ? C.red : C.yel; for (const y of [L.foeY + 14, L.ourY + 6]) { D.rect(x, y - 1, 6, 1, c, 1); D.rect(x + L.lw - 8, y - 1, 6, 1, c, 1) } D.dith(x, L.foeY + 14, L.lw - 2, L.ourY - L.foeY - 8, ghost.why ? C.dred : C.f4, .18, 1) }
+  else if (sel != null && phase === 'place') for (let l = 0; l < 5; l++) { const k = Math.sin(t * 6) > 0; D.rect(L.lx[l] - 9, L.ourY + 3, 5, 1, k ? C.yel : C.g1, 1); D.rect(L.lx[l] + 5, L.ourY + 3, 5, 1, k ? C.yel : C.g1, 1) }
+}
+function draw() {
+  if (root.Main.si === 3 && Math.abs(st.blown - st.pal) > .04 || st.blown !== st.pal && (st.blown === 0 || st.blown === 1)) { st.pal = st.blown; root.Scene.palette(root.Main.si, st) } // 蜡烛灭、蜡烛亮，颜色跟着走
+  fires.length = 0; UI.begin(0); D.begin(root.Main.bg); root.Scene.back(root.Main.si, t, L, st);
+  V.lane.forEach((q, l) => { for (let k = Math.min(2, q.q.length - 1); k >= 0; k--) { const a = Q[q.q[k]]; if (!a.walk) { a.x = L.lx[l] + (k % 2 ? 7 : 0); a.y = L.backY - k * 6 } drawFoe(a, a.f.boss && k > 0 || a.f.boss) } });
+  for (const id in Q) { const a = Q[id]; if (a.dying && a.vis) drawFoe(a) } for (let l = 0; l < 5; l++) { const q = V.lane[l]; if (q.foe != null) drawFoe(Q[q.foe]) }
+  V.lane.forEach((q, l) => q.us.slice().sort((a, b) => A[a].y - A[b].y).forEach(i => { if (!(drag && drag.on && drag.i === i)) drawUs(i, l) })); V.lane.forEach(q => q.lie.forEach(drawLying)); A.forEach((a, i) => { if (a.vis && !a.card && a.walk && !V.lane.some(q => q.us.includes(i) || q.lie.includes(i))) drawUs(i, -1) });
+  for (const r of rips) drawRip(r); root.Scene.front(root.Main.si, t, L, st); F.draw(); root.Scene.light(root.Main.si, t, L, st); for (const f of fires) D.glow(f[0], f[1], 30 + Math.sin(t * 13 + f[0]) * 2, 190); if (mood.dark > .05) dim(mood.dark * .55);
+  laneMarks(); plates(); if (phase === 'keep') keepMarks(); hud(); hand(); if (reveal) UI.card(reveal.c, reveal.x, reveal.y, { sx: reveal.sx, back: reveal.back });
+  if (drag && drag.on) { const a = A[drag.i], y = drag.y + (drag.touch ? -18 : 8); a.x += (drag.x - a.x) * .5; a.y += (y - a.y) * .5; if (ghost && !ghost.why && ghost.l >= 0) { const n = ghost.b.lane[ghost.l].us.length, p = laneSpot(ghost.l, n - 1, n); S.draw(a.c, p[0], p[1], { t, mono: C.f3, still: 1 }) } drawUs(drag.i, -1, { dangle: 1, noshadow: 1, top: 1 }) }
+  F.drawText(); if (big) { const z = big.z || 1, k = big.t < .08 ? 1 : 0; D.text(big.s, cl(big.x, D.tw(big.s, z) / 2 + 4, L.W - D.tw(big.s, z) / 2 - 4), big.y - k * 3, big.c, C.blk, z, .5, 0) } if (banner) drawBanner();
+}
+function drawRip(r) { const u = r.t / .8, m = r.t * r.t * 70, x = r.x, y = r.y; for (const k of [-1, 1]) UI.half(r.c, x + k * (3 + u * 16), y + m - (1 - u) * 24 * u, k, k * u * 1.5, u) }
+function drawBanner() { const u = Math.min(1, banner.t * 5), o = banner.t > 1.4 ? (banner.t - 1.4) / .3 : 0, h = Math.round(46 * u * (1 - Math.min(1, o))), y = Math.round(L.foeY + 8); D.rect(0, y - h / 2, L.W, h, C.blk, 1); D.rect(0, y - h / 2 - 2, L.W, 1, C.g0, 1); D.rect(0, y + h / 2 + 1, L.W, 1, C.g0, 1); if (u >= 1 && !o) { D.text(banner.a, L.W / 2 - 34, y - 17, C.g2, 0, 3, .5); D.text(banner.b, L.W / 2 + 40, y - 10, C.wht, 0, 2, .5) } }
+const tallOf = r => S.LEG[S.size(r)] + S.BH[S.size(r)] + (r === 13 ? 22 : r > 10 ? 18 : 16);
+function keepMarks() { // 谁留下：每个人头上写着，没露面的怪里几张能砍死他
+  V.lane.forEach((q, l) => { if (!q.us.length) return; const x = L.lx[l], od = odds[l] || { n: 0 }, y = L.ourY - Math.max(...q.us.map(i => tallOf(B.c[i].r))) - 16;
+    if (l === chosen) { const h = Math.sin(t * 8) > 0 ? 1 : 0; D.rect(x - 10, y - h, 21, 15, C.blk, 1); D.rect(x - 9, y + 1 - h, 19, 13, C.wht, 1); D.text('撤', x, y + 1 - h, C.ink, 0, 1, .5); return }
+    if (!od.n) { D.text('没怪了', x, y + 2, C.gry, C.blk, 1, .5); return } if (od.now) return; // 眼前就有怪：结果写在脚下的牌子上
+    const u = od.bad / od.n, c = u > .6 ? C.red : u > .3 ? C.org : C.grn, s = od.bad + '/' + od.n, w = D.tw(s) + 13; D.spr('skull', Math.round(x - w / 2) + 4, y + 4, { ay: 0, ax: 4, top: 1, map: u > .6 ? SK1 : u > .3 ? SK3 : SK2 }); D.text(s, x + 6, y + 2, c, C.blk, 1, .5);
+    if (talk && talk.key === 'keep' && talk.lane === l && chosen < 0) { const j = y - 7 + (Math.sin(t * 8) > 0 ? 1 : 0); for (let k = 0; k < 5; k++) D.rect(x - 5 + k, j + k, 11 - k * 2, 1, C.blk, 1); for (let k = 0; k < 4; k++) D.rect(x - 4 + k, j + k, 9 - k * 2, 1, C.yel, 1) } }); // 老K 说的就是他
+}
+const SK3 = D.swap({ wht: 'org', ink: 'blk' });
+function hand() {
+  V.hand.forEach(i => { const a = A[i]; if (!a.vis || (drag && drag.on && drag.i === i)) return; const can = phase === 'place'; const hop = talk && talk.key === 'run0' && a.c.r > 3 && a.c.r < 7 && (a.c.r !== 5 || a.c.s === 3) ? Math.round(Math.max(0, Math.sin(t * 5 - a.c.r * .9)) * 5) : 0; UI.card(a.c, Math.round(a.x), Math.round(a.y) - hop, { sx: a.sx, sel: sel === i, map: 0 }); if (!can && phase !== 'intro') D.dith(Math.round(a.x) - 13, Math.round(a.y) - 37, 27, 37, C.blk, .35, 1) });
+}
+// 常驻的信息：老K 在哪、没露面的怪、牌堆、死了几张、说话的框、大按钮
+function hud() {
+  const ks = Object.keys(V.kst).map(Number), n = ks.length, un = V.lane.flatMap(q => q.q).map(id => Q[id].f).sort((a, b) => a.hp - b.hp || a.k - b.k);
+  if (L.tall) {
+    D.rect(0, 0, L.W, L.top, C.blk, 1); D.rect(0, L.top, L.W, 1, C.ln, 1); const w = Math.min(40, Math.floor((L.W - 40) / Math.max(4, n))); ks.forEach((i, k) => kingBox(i, 4 + k * w, 0, w)); UI.icons(L.W - 36, 3);
+    const y = L.rosterY + 1; let x = 4; D.text(un.length ? '没露面' : '后面没怪了', x, y + 1, C.p1, C.blk); x += D.tw(un.length ? '没露面' : '后面没怪了') + 3; for (const f of un) { if (x > L.W - 14) break; x += UI.chip(f, x, y) + 1 }
+  } else {
+    const w = L.side - 10, h = 24 * Math.ceil(n / 2) + 20; UI.panel(5, 4, w, h); D.text(T.FIGHT[run.f].h + '·' + T.FIGHT[run.f].n, 5 + w / 2, 7, C.g2, 0, 1, .5); ks.forEach((i, k) => kingBox(i, 8 + (k % 2) * ((w - 4) >> 1), 20 + (k >> 1) * 24, (w - 6) >> 1));
+    const rx = L.W - L.side + 5, rows = Math.max(1, Math.ceil(un.length * 11 / (w - 10))); UI.panel(rx, 4, w, 22 + rows * 15); D.text(un.length ? '还没露面' : '后面没怪了', rx + 6, 7, C.gry, 0); let x = rx + 6, y = 22; for (const f of un) { const cw = f.boss || f.r !== 10 ? 9 : 13; if (x + cw > rx + w - 4) { x = rx + 6; y += 15 } x += UI.chip(f, x, y) + 1 } UI.icons(L.W - 38, 7);
+  }
+  // 牌堆
+  const dy = L.deckY, k = Math.min(6, Math.ceil(V.deck / 3)); for (let j = 0; j < k; j++) UI.back(L.deckX - (j % 2), dy - j * 2, { sc: .62 }); if (!V.deck) D.text('空', L.deckX, dy - 20, C.red, C.blk, 1, .5); S.digits(V.deck, L.deckX - S.numW(V.deck) / 2 | 0, dy - 17 - k, C.wht, C.blk); UI.area('dead', L.deckX - 14, dy - 34, 28, 36);
+  run.rules.forEach((id, j) => { const x = L.tall ? L.deckX + 24 + j * 16 : L.deckX + 28 + j * 16, y = L.tall ? dy : dy - 2; D.spr('rule' + id, x, y, { top: 1 }); UI.area('help', x - 8, y - 16, 16, 18) });
+  // 死人堆
+  const q = mood.deadPop ? Math.round(mood.deadPop * 4) : 0; for (let j = 0; j < Math.min(5, V.dead); j++) D.rect(L.deadX - 9 + (j % 2), L.deadY - 4 - j * 2, 18, 3, j % 2 ? C.dgry : C.gry, 1); D.spr('skull', L.deadX - 7, L.deadY - 18 - q, { ay: 0, ax: 4, top: 1, map: SKG }); S.digits(V.dead, L.deadX + 3, L.deadY - 18 - q, C.gry, C.blk); UI.area('dead', L.deadX - 16, L.deadY - 26, 32, 28);
+  // 大按钮
+  const can = phase === 'place' || phase === 'keep', win = phase === 'place' && pv && pv.win; UI.button('go', L.goX, L.goY, L.goW, L.goH, phase === 'keep' ? (chosen >= 0 ? '撤，翻牌' : '翻牌') : sure > 0 ? '真打？' : win ? '打赢！' : '开打', { off: !can, kind: win && sure <= 0 ? 'gold' : undefined, glow: can && (phase === 'keep' || V.hand.length < 3 || B.lane.every(q => !q.foe || q.us.length)), pad: 4 });
+  if (V.hand.length > 1) UI.button('sort', L.sortX, L.sortY, 20, 15, order ? '花' : '点', { kind: 'dark', pad: 3 }); speech();
+}
+const SKG = D.swap({ wht: 'gry', ink: 'blk' });
+function kingBox(i, x, y, w) { const s = V.kst[i], c = B.c[i], dead = s === 'dead', lie = s === 'lie', b = lie && Math.sin(t * 8) > 0; UI.kface(c.s, x + 8, y + 21, { map: dead ? UI.GRAY : 0, face: dead ? 'dead' : lie ? 'hurt' : s === 'lane' && phase === 'place' && pv && pv.dies.includes(i) ? 'scared' : 'idle' }); const col = dead ? C.dgry : lie ? (b ? C.red : C.wht) : s === 'lane' ? C.yel : s === 'hand' ? C.grn : s === 'rest' ? C.ice : C.gry; D.text(T.STATE[s], x + 18, y + 8, col, C.blk) }
+function speech() {
+  if (phase === 'intro' || phase === 'over' || phase === 'play') return; const held = drag && drag.on;
+  if (info) infoBox(L.talkX, L.talkY, L.talkW); else if (talk && !held) UI.say(talk.who, talk.text, L.talkX, L.talkY, L.talkW, { talk: talk.t < 1.2 });
+  if (L.tall && L.sumY < L.talkY + 34 && (info || talk) && !held) return; // 屏幕太矮，两样只放得下一样
+  const x = L.sumX, y = L.sumY, w = L.sumW; if (phase === 'keep') { lines(L.tall ? ['谁留下？点一个兵，撤他回来歇着', [['骷髅：没露面的里头，几张能砍死他', C.gry]]] : ['谁留下？', '点一个兵', '撤他回来', [['骷髅：没露面', C.gry]], [['的里头，几张', C.gry]], [['能砍死他', C.gry]]], x, y, w); return }
+  if (!pv) return; const q = ghost ? ghost.b : B, N = L.tall ? 6 : 3, p = Math.round(pv.kingOdds * 100), pc = p > 30 ? C.red : p > 0 ? C.org : C.grn, nm = is => is.slice(0, N).map(i => T.name(q.c[i])).join(' ') + (is.length > N ? '…' : '');
+  const bite = L.tall ? [[['咬 ' + pv.bites + ' 张牌，', C.hl], [p + '%', pc], [' 咬到老K', C.gry]]] : [[['咬 ' + pv.bites + ' 张牌', C.hl]], [[p + '%', pc], [' 咬到老K', C.gry]]];
+  if (!q.lane.some(x => x.us.length) && pv.bites) { lines([[['还没放牌。这么开打：', C.wht]], ...bite], x, y, w); return }
+  const dn = pv.downs || [], die = pv.dies.filter(i => q.c[i].w !== 'deck'), a = dn.length ? [[nm(dn) + ' 会倒下', C.red], [die.length ? '，还死 ' + die.length + ' 张' : '', C.hl]] : die.length ? [['会死 ', C.gry], [nm(die), C.hl]] : [[pv.bites ? '场上一个不死' : '一个不死', C.grn]], sv = pv.lane.find(x => x.save != null);
+  if (pv.lose > .995) lines([a, [['老K 全没了，要输！', C.red]]], x, y, w); else if (pv.bites) lines([a, ...bite], x, y, w); else if (pv.win) lines([a, [['打完这回合就赢了！', C.yel]]], x, y, w); else if (sv) lines([a, [['能把' + T.name(q.c[sv.save]) + ' 拖回来！', C.yel]]], x, y, w); else lines([a, [['没有怪能冲进牌堆', C.gry]]], x, y, w);
+}
+function lines(ls, x, y, w) { UI.panel(x, y - 1, w, ls.length * 13 + 6, { flat: 1 }); ls.forEach((l, k) => { if (typeof l === 'string') l = [[l, C.wht]]; let W = 0; l.forEach(s => W += D.tw(s[0])); let X = Math.round(x + (w - W) / 2); for (const s of l) { D.text(s[0], X, y + 2 + k * 13, s[1], 0); X += D.tw(s[0]) } }) }
+function infoBox(x, y, w) {
+  if (info.f) { const f = info.f; lines([f.boss ? '梅花A：砍不死他，两边各挨 2' : [['叛军 ' + T.r(f.r), C.rn], [f.hp < f.max ? '，剩 ' + f.hp : '', C.org]], f.boss ? '还剩 ' + f.hp + ' 点' : f.k === 1 ? '先出手' : f.k === 2 ? '这回合砍不死，旁边两路各挨 2' : '放过去会咬死 ' + Math.ceil(f.hp / 5) + ' 张'], x, y, w); return }
+  const c = info.c, R = root.Rules; lines([[[T.full(c), C.wht], [c.t ? '·' + R.TRAIT[c.t].name : '', C.yel], [c.kc ? '  这场砍倒 ' + c.kc + ' 个' : '', C.grn]], c.t ? R.TRAIT[c.t].text : c.kc === 1 && c.r < 12 ? '再砍一个、活到打完，就升一点' : c.up ? '老兵，升过 ' + c.up + ' 点' : '拖到路上，或者再点一条路'], x, y, w);
+}
+function fit() { L = root.Main.L; if (A && V) { F.clear(); mood.dark = 0; sync(); place0(); settle(.01); calc() } }
+root.Battle = { start, tick, draw, down, move, up, fit, go, get phase() { return phase }, get B() { return B }, get busy() { return phase === 'play' || phase === 'intro' }, key(k) { if (k === ' ' || k === 'Enter') { if (phase === 'play' || phase === 'intro') fast = 1; else go() } else if (phase === 'place') { const h = V.hand, n = h.length, k2 = h.indexOf(sel); if (n && (k === 'ArrowRight' || k === 'ArrowLeft')) { sel = h[(k2 < 0 ? (k === 'ArrowRight' ? 0 : n - 1) : k2 + (k === 'ArrowRight' ? 1 : n - 1)) % n]; info = { c: B.c[sel], t: 0 }; play('sel'); settle(.12) } else if (sel != null && k >= '1' && k <= '5') { drag = { lane: k - 1 }; info = null; up(-99, -99) } } else if (phase === 'keep' && k >= '1' && k <= '5') { drag = { lane: k - 1 }; up(-99, -99) } }, 
+  // 测试用：某张牌现在画在哪、手上那份预览、正在说的话
+  where(i) { const a = A[i]; return a ? [Math.round(a.x), Math.round(a.y) - (a.card ? 19 : 14)] : null }, get pv() { return pv }, get talk() { return talk }, get view() { return V } };
+})(window);
