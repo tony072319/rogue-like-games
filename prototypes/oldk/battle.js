@@ -376,7 +376,7 @@ function summary() {
   const bite = wide ? [[['咬 ' + pv.bites + ' 张牌，', C.hl], [p + '%', pc], [' 咬到老K', C.gry]]] : [[['咬 ' + pv.bites + ' 张牌', C.hl]], [[p + '%', pc], [' 咬到老K', C.gry]]], end = [['老K 全没了，要输！', C.red]], bad = pv.lose > .3 || !!pv.downs.length;
   if (!q.lane.some(x => x.us.length) && pv.bites) return { ls: pv.lose > .995 ? [[['还没放牌。这么开打：', C.wht]], end] : [[['还没放牌。这么开打：', C.wht]], ...bite], bad };
   const dn = pv.downs, lost = pv.dies.filter(i => q.c[i].w === 'lie'), die = pv.dies.filter(i => q.c[i].w !== 'deck' && q.c[i].w !== 'lie'), more = die.length ? '，还死 ' + die.length + ' 张' : '', sv = pv.lane.find(x => x.save != null), can = sv ? [[wide ? '能把' + T.name(q.c[sv.save]) + ' 拖回来！' : '能拖回' + T.name(q.c[sv.save]) + '！', C.yel]] : null;
-  const a = lost.length ? [[nm(lost) + ' 没人拖，就没了', C.red], [more, C.hl]] : dn.length ? [[nm(dn) + ' 会倒下', C.red], [more, C.hl]] : die.length ? [['会死 ', C.gry], [nm(die), C.hl]] : can || [[pv.bites ? '场上的都不会死' : '一个都不会死', C.grn]];
+  const a = lost.length ? [[nm(lost) + ' 没人拖，就没了', C.red], [more, C.hl]] : dn.length ? [[nm(dn) + ' 会倒下', C.red], [more, C.hl]] : die.length ? [['会死 ', C.gry], [nm(die), C.hl]] : can || [[!pv.bites ? '一个都不会死' : wide && pv.win ? '打完就赢，场上的都不会死' : '场上的都不会死', C.grn]];
   return { ls: pv.lose > .995 ? [a, end] : pv.bites ? [a, ...bite] : pv.win ? [a, [[wide ? '打完这回合就赢了！' : '打完就赢了！', C.yel]]] : can && a !== can ? [a, can] : [a, [[wide ? '没有怪能冲进牌堆' : '牌堆没事', C.gry]]], bad: bad || lost.length > 0 };
 }
 function speech() {

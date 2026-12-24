@@ -42,7 +42,8 @@ function bigImg(s, st) {
   const G = root.ART.G, gs = [...s].map(c => G[c] || G[' ']), W = gs.reduce((a, g) => a + g[0] * 2, 0) + 7, H = 30, m = new Uint8Array(W * H), c = BIG[st].map(k => k ? C[k] : 0); let X = 2;
   for (const g of gs) { smooth((x, y) => x < 0 || y < 0 || x > 15 || y > 13 ? 0 : g[y + 1] >> x & 1, 16, 14, (x, y, v) => { const o = (y + 1) * W + X + x; if (v && X + x + 1 < W && y < H - 1) m[o] = m[o + 1] = 1 }); X += g[0] * 2 }
   const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x], ed = (x, y) => on(x, y) || c[4] && (on(x, y - 1) || on(x, y - 2));
-  return D.make(n, W, H, p => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (on(x, y)) p(x, y, !on(x, y - 1) ? c[1] : !on(x, y + 1) ? c[3] : y > 16 || y > 12 && (x + y) % 2 ? c[2] : c[0]); else if (ed(x, y)) p(x, y, c[4]); else if (c[5]) { let q = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (ed(x + i, y + j)) q = 1; if (q) p(x, y, c[5]) } });
+  let l = W, r = 0; for (let i = 0; i < m.length; i++) if (m[i]) { l = Math.min(l, i % W); r = Math.max(r, i % W) } // 只留有笔画的那一段，好对正中（感叹号右边是空的）
+  return D.make(n, r - l + 5, H, p => { for (let y = 0; y < H; y++) for (let x = l - 2; x < r + 3; x++) { let c1 = 0; if (on(x, y)) c1 = !on(x, y - 1) ? c[1] : !on(x, y + 1) ? c[3] : y > 16 || y > 12 && (x + y) % 2 ? c[2] : c[0]; else if (ed(x, y)) c1 = c[4]; else if (c[5]) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (ed(x + i, y + j)) c1 = c[5]; if (c1) p(x - l + 2, y, c1) } });
 }
 const big = (s, x, y, st) => { const n = bigImg(s, st), w = D.mas(n).w; pin(n, rd(x - w / 2), rd(y)); return w }; // 正中对准 x，上边对准 y，高 27 格
 
@@ -189,11 +190,11 @@ Scr.after = screen({
     this.ups.forEach((u, k) => { const row = Math.floor(k / 5), m = Math.min(5, n - row * 5); u.x = L.lx[STAND[m][k % 5]]; u.y = L.ourY - row * (L.ourY - L.foeY); if (u.a) S.draw(u.c, u.x, u.y, { t, up: u.up, face: u.new ? 'happy' : '' }) });
     this.crew.forEach((u, k) => { u.x = L.lx[STAND[m][k]]; u.y = L.ourY; if (u.a) S.draw(u.c, u.x, u.y, { t, up: u.new ? Math.abs(Math.sin(t * 4.6 + k * 1.3)) * 6 : u.up, arm: u.new ? Math.sin(t * 4.6 + k * 1.3) * .22 : 0, face: 'happy' }) });
     lamp(); this.ups.forEach(u => { if (!u.a) return; const s = S.str(u.from) + '→' + S.str(u.to); D.text(s, u.x, u.y + 4, u.new ? C.yel : C.gry, C.blk, 1, .5) });
-    const one = r.rules.includes(7), k = one ? '砍倒一个' : '砍倒两个'; head(r.won ? '梅花A 砍倒了！' : '这一场打赢了', r.won ? 0 : n ? '升点的：' + k + '还活着，多砍多升' : '没人升点：' + k + '还活着，才升', n ? [k + '还活着，', '就升点，多砍多升'] : ['没人升点：' + k.slice(0, 2), k.slice(2) + '还活着，才升']);
+    const one = r.rules.includes(7), k = one ? '砍倒一个' : '砍倒两个'; head(r.won ? '梅花A 砍倒了！' : '这一场打赢了', r.won ? 0 : n ? k + '、自己还活着，就升点' : k + '、自己还活着，才升点', n ? [k + '还活着，', '就升点，多砍多升'] : ['没人升点：' + k.slice(0, 2), k.slice(2) + '还活着，才升']);
     const d = this.dead, by = L.H - 34, s = [['撕掉 ', C.gry], [String(d.length), C.hl], [' 张，永远没了', C.gry]], h = tall ? 67 : 61, y = rd((L.plateY + 3 + by - h) / 2);
     if (d.length) { const w = tall ? W - 8 : Math.min(W - 16, Math.max(segW(s) + 60, d.length * 30 + 26)), gp = d.length > 1 ? Math.min(30, (w - 46) / (d.length - 1)) : 0, x = rd((W - w) / 2), q = segW(s) / 2 + 12; plate(x, y, w, h, { e: 'ln', hi: 'n4' }); seg(s, W / 2, y + 5); for (const k of [-1, 1]) D.spr('skull', W / 2 + k * q, y + 15, { top: 1, map: DIM }); d.forEach((c, k) => torn(c, rd(W / 2 + (k - (d.length - 1) / 2) * gp), y + h - 4)) }
     else { const w = tall ? W - 8 : 208; plate(rd((W - w) / 2), y, w, h); big('一张都没死！', W / 2, y + rd(h / 2) - 24, 'grn'); D.text('一个不少，全都回来了。', W / 2, y + rd(h / 2) + 9, C.p0, C.blk, 1, .5) }
-    F.drawText(); UI.button('go', W / 2 - 56, by, 112, 26, R.picks(r) ? '看看俘虏' : '接着走', { glow: this.ok });
+    F.drawText(); UI.button('go', W / 2 - 56, by, 112, 26, !this.ok ? '点一下快进' : R.picks(r) ? '看看俘虏' : '接着走', { glow: this.ok });
   },
 });
 
@@ -203,6 +204,8 @@ Scr.loot = screen({
   start(r) { enter(); music('camp'); this.r = r; this.n = 0; this.deal() },
   deal() { const r = this.r; this.o = R.offer(r).map(c => ({ c, clean: 0, up: 0, dx: 0, sx: 1, walk: 0 })); this.sel = -1; this.ok = 0; this.got = 0; this.bk = null; const mine = r.cards.filter(c => r.loot.some(q => q.id === c.id)).length; this.left = R.picks(r) - mine; this.no = mine; seq.go(this.wash()) },
   pos(k) { const L = M().L; return [L.lx[[0, 2, 4][k]], L.ourY] }, // 站在圈里：一、三、五路
+  down(x, y) { if (this.ok || t < .5) { const h = UI.at(x, y); if (h) UI.press(h.id); return } seq.stop(); this.bk = null; for (const q of this.o) { F.kill(q); q.clean = q.sx = 1; q.up = 0 } play('wash'); this.ok = 1 }, // 洗到一半点一下，就全洗完
+  plain(c) { const top = Math.max(0, ...this.r.cards.filter(q => q.r < 13).map(q => q.r)); return c.r > top && this.o.every(q => q.c.r <= c.r) ? '没本事，兵里数他大' : c.r > 8 ? '没本事，力气不小' : '没本事，就是个兵' },
   * wash() { yield .4; for (let k = 0; k < this.o.length; k++) { const q = this.o[k], [x, y] = this.pos(k), b = this.bk = { x: x - 4, y: y - 58, rot: 0 }; F.to(b, { rot: 2.1 }, .2, 'in'); yield .14; play('wash', { i: k }); for (let j = 0; j < 5; j++) { for (let i = 0; i < 9; i++) F.add({ x: x + F.rnd(-9, 9), y: y - 48 + F.rnd(-3, 3), vx: F.rnd(-12, 12), vy: F.rnd(40, 90), g: 420, dr: .4, d: F.rnd(.2, .34), c: F.pick([C.ice, C.b2, C.ice, C.b1]), w: 1, h: 3 }); yield .035 } for (let i = 0; i < 26; i++) F.add({ x: x + F.rnd(-10, 10), y: y - F.rnd(0, 26), vx: F.rnd(-80, 80), vy: F.rnd(-60, 10), g: 300, dr: 1.4, d: F.rnd(.25, .5), c: F.pick([C.ice, C.b1, C.r2, C.r1]), w: 2, h: 1 }); q.clean = 1; q.sx = 1.4; F.to(q, { sx: 1 }, .3, 'back'); q.up = 8; F.to(q, { up: 0 }, .3, 'bounce'); this.bk = null; if (q.c.t) { yield .1; F.star(x, y - 20, 14); F.text(R.TRAIT[q.c.t].name + '！', x, y - 40, C.yel, { d: 1 }); play('up', { i: 1, v: .7 }) } yield .22 } this.ok = 1 },
   main() { return this.sel >= 0 ? 'take' : null },
   act(id, d) { if (!this.ok || this.got) return; if (id === 'take' && this.sel >= 0) return this.pick(); if (id[0] === 'p') { const k = +id[1]; if (this.sel !== k) { this.sel = k; play('sel'); this.o[k].up = 5; F.to(this.o[k], { up: 0 }, .25, 'bounce') } } else if (id === 'all') M().wall() },
@@ -211,11 +214,11 @@ Scr.loot = screen({
     const r = this.r, L = field(), W = L.W, tall = L.tall;
     this.o.forEach((q, k) => { const [x0, y] = this.pos(k), x = rd(x0 + q.dx), c = q.c; if (this.sel === k && !this.got) S.shadow(x, y, 20, 1); if (q.clean) S.draw(c, x, y, { t, up: q.up, sx: q.sx, walk: q.walk, face: this.sel === k ? 'happy' : q.walk ? 'scared' : '' }); else { S.draw({ r: c.r, foe: 1, id: c.id, k: 0 }, x, y, { t, face: 'hurt', nohand: 1 }); const h = S.BH[S.size(c.r)]; for (const j of [.35, .6]) D.line(x - 11, y - 4 - h * j + 1, x + 10, y - 4 - h * j - 1, 2, C.w4) } });
     lamp(); if (this.bk) D.spr('bucket', this.bk.x, this.bk.y, { rot: this.bk.rot, ay: 5, top: 1 });
-    const z = R.picks(r) > 1 ? '再挑' + ['一', '两', '三', '四'][this.left - 1] + '个' : ''; head('抓俘虏：' + (z || '三个里挑一个'), '洗掉黑漆，才看得见花色和本事', ['洗掉黑漆才看得见', '花色和本事'], { a2: '抓俘虏：' + (z || '三挑一') });
+    const z = R.picks(r) > 1 ? '还能挑' + ['一', '两', '三', '四'][this.left - 1] + '个' : ''; head('抓俘虏：' + (z || '三个里挑一个'), '洗掉黑漆，才看得见花色和本事', ['洗掉黑漆才看得见', '花色和本事'], { a2: '抓俘虏：' + (z || '三挑一') });
     // 每人脚底下一张纸：抬头是花色点数和本事，尖角指着他自己
     const pw = tall ? Math.min(90, Math.floor((W - 10) / 3), L.lw * 2 - 6) : Math.min(94, L.lw * 2 - 6), by = L.H - (tall ? L.H < 320 ? 36 : 44 : 33);
     this.o.forEach((q, k) => {
-      if (!q.clean || q.walk) return; const [x, y] = this.pos(k), c = q.c, on = this.sel === k, X = cl(x - (pw >> 1), 2, W - 2 - pw), Y = y + (tall ? 20 : 16), ls = lines(c.t ? R.TRAIT[c.t].text : '没本事，就是个兵', pw - 4, 1), h = 23 + Math.max(2, ls.length) * 12, px = cl(x, X + 9, X + pw - 10), e = on ? C.yel : C.ink;
+      if (!q.clean || q.walk) return; const [x, y] = this.pos(k), c = q.c, on = this.sel === k, X = cl(x - (pw >> 1), 2, W - 2 - pw), Y = y + (tall ? 20 : 16), ls = lines(c.t ? R.TRAIT[c.t].text : this.plain(c), pw - 4, 1), h = 23 + Math.max(2, ls.length) * 12, px = cl(x, X + 9, X + pw - 10), e = on ? C.yel : C.ink;
       if (on) { D.rect(X - 2, Y - 1, pw + 4, h + 2, C.yel, 1); D.rect(X - 1, Y - 2, pw + 2, h + 4, C.yel, 1); arrow(x, y - tallOf(c.r) - 8) }
       UI.paper(X, Y, pw, h); D.rect(X + 1, Y + 1, pw - 2, 16, C[S.DARK[c.s]], 1); D.rect(X + 2, Y + 1, pw - 4, 1, C[S.LITE[c.s]], 1); D.rect(X, Y + 17, pw, 1, C.ink, 1);
       for (let j = 0; j < 6; j++) { D.rect(px - j - 1, Y - 6 + j, j * 2 + 3, 1, e, 1); if (j > 1) D.rect(px - j + 1, Y - 6 + j, j * 2 - 1, 1, C[S.LITE[c.s]], 1) }
@@ -227,7 +230,7 @@ Scr.loot = screen({
       const A = [[S.str(c.r) + ' 有 ', C.gry], [same + '', same ? C.yel : C.wht], [' 张', C.gry]], B = [[T.SU[c.s] + ' 有 ', C.gry], [suit + '', suit > 4 ? C.yel : C.wht], [' 张', C.gry]], N = [['能连号的 ', C.gry], [near + '', near > 3 ? C.yel : C.wht], [' 张', C.gry]], G = ['家里：', C.gry], q = ['，', C.gry];
       if (tall) chalk(fitting([[G, ...A, q, ...B, q, ...N], [G, ...A, q, ...B]]), W / 2, by - 22); else { const ls = [[['家里已经有', C.p0]], A, B, N], w = Math.max(...ls.map(segW)) + 15; plate(4, L.ourY - 58, w, 64); ls.forEach((l, i) => seg(l, 12, L.ourY - 53 + i * 14, 0)) }
     }
-    F.drawText(); UI.button('take', W / 2 - 56, by, 112, tall ? 28 : 26, this.sel >= 0 ? '带走 ' + T.SU[this.o[this.sel].c.s] + S.str(this.o[this.sel].c.r) : '点一个', { off: this.sel < 0 || this.got || !this.ok, glow: 1 }); UI.button('all', W - 48, by + (tall ? 4 : 2), 42, 22, '名册', { kind: 'dark' });
+    const mw = Math.min(112, W - 108); F.drawText(); UI.button('take', W / 2 - mw / 2, by, mw, tall ? 28 : 26, this.sel >= 0 ? '带走 ' + T.SU[this.o[this.sel].c.s] + S.str(this.o[this.sel].c.r) : '点一个', { off: this.sel < 0 || this.got || !this.ok, glow: 1 }); UI.button('all', W - 48, by + (tall ? 4 : 2), 42, 22, '名册', { kind: 'dark' });
   },
 });
 
@@ -344,7 +347,7 @@ Scr.crown = screen({
     if (king) D.glow(me.x, y - 20, 60, 220); lamp(); if (me && !this.got) arrow(me.x, y - tallOf(me.c.r) - 8); if (this.cr) D.spr('crown', this.cr.x, rd(this.cr.y), { top: 1, map: S.SUIT[me.c.s] });
     // 竖屏的横幅只留一行，小字放到底下，别切掉大蜡烛的火苗
     const how = '挑一个兵，戴上他的皇冠，当新老K', s = king ? T.name(me.c) + ' 登基了！' : me ? '就他：' + T.name(me.c) : '点一个', by = L.H - 40; head('梅花A 倒了！', 0, ['挑一个兵戴皇冠，', '他就是新老K']);
-    if (king) { const w = D.tw(s) * 2 + 34, Y = rd((L.plateY + 6 + by) / 2) - 19; plate((W - w) / 2, Y, w, 39); big(s, W / 2, Y + 6, 'gold') } else { const ls = tall ? [...lines(how, W - 28, 1), s] : [s], w = Math.max(...ls.map(l => D.tw(l))) + 22, h = ls.length * 15 + 9, Y = rd((L.plateY + 6 + by - h) / 2); plate((W - w) / 2, Y, w, h, { e: 'ln', hi: 'n4' }); ls.forEach((l, i) => D.text(l, W / 2, Y + 6 + i * 15, l === s ? C.yel : C.p0, C.blk, 1, .5)) }
+    if (king) { const w = D.mas(bigImg(s, 'gold')).w + 28, Y = rd((L.plateY + 6 + by) / 2) - 19; plate((W - w) / 2, Y, w, 39); big(s, W / 2, Y + 6, 'gold') } else { const ls = tall ? [...lines(how, W - 28, 1), s] : [s], w = Math.max(...ls.map(l => D.tw(l))) + 22, h = ls.length * 15 + 9, Y = rd((L.plateY + 6 + by - h) / 2); plate((W - w) / 2, Y, w, h, { e: 'ln', hi: 'n4' }); ls.forEach((l, i) => D.text(l, W / 2, Y + 6 + i * 15, l === s ? C.yel : C.p0, C.blk, 1, .5)) }
     F.drawText(); if (this.got === 2) UI.button('next', W / 2 - 56, by, 112, 28, '接着走', { glow: 1 }); else UI.button('crown', W / 2 - 56, by, 112, 28, '加冕', { kind: 'gold', off: this.sel < 0 || this.got, glow: 1 });
   },
 });
@@ -362,7 +365,7 @@ Scr.end = screen({
     F.draw(); G.throneLight(t, L); D.glow(W / 2, my - 10, W * .7, 130, .5); head('第一章，打过了！', '最大的五张死牌，坐到黑桃A 身边', ['最大的五张死牌，', '坐到黑桃A 身边']);
     const ks = r.cards.filter(c => c.r === 13).length, s = r.stat, a = [['活着 ', C.gry], [n + '', C.grn], ['，死了 ', C.gry], [r.dead.length + '', C.hl], ['，老K 剩 ', C.gry], [ks + '', C.yel], [' 个', C.gry]], b = fitting([['救回老K ', ' 次'], ['救老K ', ' 次'], ['救回', '']].map(q => [['砍倒' + (s.kill || 0) + ' 顺子' + (s.run || 0) + ' 同花' + (s.flush || 0) + ' ' + q[0] + (s.save || 0) + q[1], C.wht]]), tall ? W - 22 : W - 252), z = [[W < 218 ? '第二章还没做。打到这儿算你狠。' : '第二章还没做。能打到这儿，算你狠。', C.org]], by = L.H - 36;
     if (tall) { const y = rd((my + 6 + by - 58) / 2); plate(3, y, W - 6, 58); seg(a, W / 2, y + 6); seg(b, W / 2, y + 22); seg(z, W / 2, y + 39) } else { const w = Math.min(W - 232, Math.max(segW(a), segW(b)) + 20); plate(4, L.H - 41, w, 37); seg(a, 14, L.H - 36, 0); seg(b, 14, L.H - 21, 0); sign('第二章还没做', ['能打到这儿，', '算你狠'], { right: 1 }) }
-    UI.button('again', tall ? W / 2 - 56 : W - 122, by, 112, 28, '再打一局', { glow: 1 }); UI.button('wall', tall ? W - 50 : W - 174, by + 3, 44, 22, '名册', { kind: 'dark' }); UI.button('home', tall ? 6 : W - 224, by + 3, 44, 22, '开头', { kind: 'dark' });
+    const mw = tall ? Math.min(112, W - 112) : 112; UI.button('again', tall ? W / 2 - mw / 2 : W - 122, by, mw, 28, '再来一局', { glow: 1 }); UI.button('wall', tall ? W - 50 : W - 174, by + 3, 44, 22, '名册', { kind: 'dark' }); UI.button('home', tall ? 6 : W - 224, by + 3, 44, 22, '开头', { kind: 'dark' });
   },
 });
 
@@ -383,7 +386,7 @@ Scr.lose = screen({
     const A = this.fell ? lines(this.fell, bw - 22, 1) : [], B = lines(this.tip, bw - 22, 1), rows = tall ? [[['倒在 ', C.gry], ...info], fitting([num(LONG), num(SHORT)], bw - 14)] : [fitting([LONG, SHORT].map(g => [...info, ['   ', C.gry], ...num(g)]), bw - 16)];
     const o = tall ? 0 : 33, h = o + 16 + (A.length + B.length) * 13 + 5 + rows.length * 14, x = (W - bw) / 2; let y = rd(Math.max(g + 21, (g + 8 + by - h) / 2)) - (tall ? 0 : drop * 3); plate(x, y, bw, h, tall ? { e: 'ln', hi: 'n4' } : { e: 'c1', hi: 'c2' }); if (o) big(s, W / 2, y + 7, 'red');
     y += o + 6; for (const l of A) { D.text(l, W / 2, y, C.hl, C.blk, 1, .5); y += 13 } y += 2; for (const l of B) { D.text(l, W / 2, y, C.p1, C.blk, 1, .5); y += 13 } D.rect(x + 12, y + 3, bw - 24, 1, C.ln, 1); y += 7; for (const l of rows) { seg(l, W / 2, y); y += 14 }
-    UI.button('again', W / 2 - 56, by, 112, 30, '再来一局', { glow: 1 }); UI.button('home', 6, by + 4, 44, 22, '开头', { kind: 'dark' }); UI.button('wall', W - 50, by + 4, 44, 22, '名册', { kind: 'dark' });
+    const mw = Math.min(112, W - 112); UI.button('again', W / 2 - mw / 2, by, mw, 30, '再来一局', { glow: 1 }); UI.button('home', 6, by + 4, 44, 22, '开头', { kind: 'dark' }); UI.button('wall', W - 50, by + 4, 44, 22, '名册', { kind: 'dark' });
   },
 });
 
