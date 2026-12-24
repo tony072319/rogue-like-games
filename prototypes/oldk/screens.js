@@ -177,7 +177,7 @@ Scr.end = screen({
   main() { return 'again' }, act(id) { if (id === 'again') { play('go'); Flow.fresh() } else if (id === 'home') { play('ok'); M().go(Scr.title) } else if (id === 'wall') M().wall() },
   draw() {
     const r = this.r, L = M().L, W = L.W, G = root.Giants, p = G.thronePos(L); UI.begin(0); D.begin(M().bg); G.throneDraw(t, L); G.spade(p.boss[0], p.boss[1], { t, u: this.eye ? 1 : 0 });
-    this.top.forEach((c, k) => { const s = this.sit[k], q = p.chairs[[2, 1, 3, 0, 4][k]]; if (s.a) S.draw(c, Math.round(q[0]), Math.round(q[1]), { t, up: s.up, map: DEADMAP, face: 'dead', nohand: 1 }) });
+    this.top.forEach((c, k) => { const s = this.sit[k], q = p.chairs[[2, 1, 3, 0, 4][k]]; if (s.a) S.draw(c, Math.round(q[0]), Math.round(q[1]), { t, up: s.up, map: DEADMAP, face: 'dead', nohand: 1, noshadow: 1 }) });
     const tall = L.tall, my = tall ? Math.round(L.H * .66) : L.H - 48, n = this.team.length, gp = tall ? 34 : 46, tot = n * gp + W * .3; this.team.forEach((c, k) => { const x = ((t * 26 - k * gp) % tot + tot) % tot - 30; if (x < W + 30) S.draw(c, Math.round(x), my, { t, walk: 9, face: c.r === 13 ? 'fierce' : 'happy' }) });
     F.draw(); G.throneLight(t, L); D.glow(W / 2, my - 10, W * .7, 130, .5);
     head('第一章，打过了！', tall ? '死得最大的五张，坐到黑桃A 身边去了' : '死得最大的五张，坐到黑桃A 身边去了。第二章还没做，能打到这儿算你狠', C.yel);

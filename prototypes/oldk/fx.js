@@ -16,7 +16,7 @@ const Fx = {
   stop(s) { stop = Math.max(stop, s) }, slow(k, s) { slow = k; slowT = s }, shake(v) { if (!calm) shake = Math.max(shake, v) }, flash(v) { if (!calm) flash = Math.max(flash, v) }, get flashV() { return flash },
   clear() { P = []; TW = []; TX = []; shake = stop = flash = 0; slow = 1; slowT = 0 },
   // ---- 飘字 ----
-  text(s, x, y, c = C.wht, o = {}) { TX.push({ s: String(s), x, y, c, z: o.z || 1, d: o.d || .9, t: -(o.delay || 0), up: o.up == null ? 16 : o.up, ol: o.ol || C.ink, big: o.big, num: o.num, pop: o.pop }) },
+  text(s, x, y, c = C.wht, o = {}) { TX.push({ s: String(s), x, y, c, z: o.z || 1, d: o.d || .9, t: -(o.delay || 0), up: o.up == null ? 16 : o.up, ol: o.ol || C.ink, big: o.big, num: o.num, pop: o.pop, bg: o.bg }) },
   // ---- 碎屑 ----
   add(p) { if (P.length < 700) P.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, dr: 1, t: 0, d: .6, c: C.wht, w: 1, h: 1, top: 1 }, p)) },
   dust(x, y, n = 6, c = C.f4) { for (let i = 0; i < n; i++) Fx.add({ x: x + rnd(-6, 6), y: y + rnd(-1, 1), vx: rnd(-30, 30), vy: rnd(-14, -2), dr: 3, d: rnd(.25, .5), c, w: pick([1, 2, 2]), h: 1, top: 0, dith: 1 }) },
@@ -53,7 +53,7 @@ const Fx = {
       else if (p.dith) D.dith(p.x, p.y, p.w + 1, p.h + 1, p.c, .8 * (1 - u), p.top);
       else D.rect(p.x, p.y, p.sway && (p.t * 9 + p.ph | 0) % 3 === 0 ? 1 : p.w, p.h, p.c, p.top); }
   },
-  drawText() { for (const p of TX) { if (p.t < 0) continue; const u = p.t / p.d, y = p.y - p.up * EASE.out(Math.min(1, u * 1.6)); if (u > .8 && (p.t * 24 | 0) % 2) continue; if (p.num) root.Soldier.digits(p.s, Math.round(p.x - root.Soldier.numW(p.s) / 2), Math.round(y - 9), p.c, p.ol); else D.text(p.s, p.x, y - 12 * p.z, p.c, p.ol, p.pop && u < .1 ? p.z + 1 : p.z, .5, p.z > 1 ? 0 : 0) } },
+  drawText() { for (const p of TX) { if (p.t < 0) continue; const u = p.t / p.d, y = p.y - p.up * EASE.out(Math.min(1, u * 1.6)); if (u > .8 && (p.t * 24 | 0) % 2) continue; if (p.num) root.Soldier.digits(p.s, Math.round(p.x - root.Soldier.numW(p.s) / 2), Math.round(y - 9), p.c, p.ol); else { if (p.bg) { const w = D.tw(p.s) + 8; D.rect(Math.round(p.x - w / 2), Math.round(y) - 14, w, 17, C.blk, 1); D.rect(Math.round(p.x - w / 2) + 1, Math.round(y) - 13, w - 2, 15, p.c, 1); D.rect(Math.round(p.x - w / 2) + 2, Math.round(y) - 12, w - 4, 13, C.blk, 1) } D.text(p.s, p.x, y - 12 * p.z, p.c, p.ol, p.pop && u < .1 ? p.z + 1 : p.z, .5, 0) } } },
   get n() { return P.length },
 };
 

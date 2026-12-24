@@ -101,7 +101,7 @@ D.wrap = (s, w) => {
 };
 
 // ---- 光：取最亮的那处，不叠加。v 到 150 以上就是贴着蜡烛 ----
-D.glow = (x, y, r, v, sq = 1) => { const W = D.W, H = D.H; x = Math.round(x); y = Math.round(y); const r2 = r * r, ry = r * sq, y0 = Math.max(0, Math.ceil(y - ry)), y1 = Math.min(H - 1, Math.floor(y + ry)); for (let j = y0; j <= y1; j++) { const dy = ((j - y) / sq) ** 2, w = Math.floor(Math.sqrt(Math.max(0, r2 - dy))), a = Math.max(0, x - w), b = Math.min(W - 1, x + w); let o = j * W + a; for (let i = a; i <= b; i++, o++) { const q = 1 - Math.sqrt(((i - x) * (i - x) + dy) / r2), k = v * q; if (k > L[o]) L[o] = k } } };
+D.glow = (x, y, r, v, sq = 1) => { v = Math.min(255, v); const W = D.W, H = D.H; x = Math.round(x); y = Math.round(y); const r2 = r * r, ry = r * sq, y0 = Math.max(0, Math.ceil(y - ry)), y1 = Math.min(H - 1, Math.floor(y + ry)); for (let j = y0; j <= y1; j++) { const dy = ((j - y) / sq) ** 2, w = Math.floor(Math.sqrt(Math.max(0, r2 - dy))), a = Math.max(0, x - w), b = Math.min(W - 1, x + w); let o = j * W + a; for (let i = a; i <= b; i++, o++) { const q = 1 - Math.sqrt(((i - x) * (i - x) + dy) / r2), k = v * q; if (k > L[o]) L[o] = k } } };
 D.lit = v => L.fill(v);
 D.cover = c => T.fill(c);
 
