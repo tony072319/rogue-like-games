@@ -80,7 +80,7 @@ function hints() {
   if (phase === 'keep') {
     const hurt = B.lane.find(q => q.us.length && q.pool < q.max), alive = B.lane.some((q, l) => q.us.length && root.Rules.stayOdds(B, l).bad > 0);
     if (alive) { let w = null; B.lane.forEach((q, l) => { const o = q.us.length ? root.Rules.stayOdds(B, l) : null; if (o && o.n > 1 && (!w || o.bad / o.n > w.bad / w.n)) w = { ...o, lane: l } }); if (w && say('keep', w)) return } if (hurt && seen.keep && say('wound')) return;
-    const g = B.lane.find(q => q.us.some(i => B.c[i].kc === 1 && B.c[i].r < 12)); if (g && say('grow', { c: T.name(B.c[g.us.find(i => B.c[i].kc === 1)]) })) return;
+    const g = B.lane.find(q => q.us.some(i => B.c[i].kc === 1 && B.c[i].r < 12)); if (g && !run.rules.includes(7) && say('grow', { c: T.name(B.c[g.us.find(i => B.c[i].kc === 1)]) })) return;
   }
   if (phase !== 'place') return;
   const foes = B.lane.map(q => q.foe), put = B.lane.reduce((n, q) => n + q.fresh.length, 0), ranks = B.hand.map(i => B.c[i].r), low = B.c.find((c, i) => c.w === 'lie');
@@ -344,7 +344,7 @@ function speech() {
   if (phase === 'intro' || phase === 'over' || phase === 'play') return; const held = drag && drag.on;
   if (info) infoBox(L.talkX, L.talkY, L.talkW); else if (talk && !held) UI.say(talk.who, talk.text, L.talkX, L.talkY, L.talkW, { talk: talk.t < 1.2 });
   if (L.tall && L.sumY < L.talkY + 34 && (info || talk) && !held) return; // 屏幕太矮，两样只放得下一样
-  const x = L.sumX, y = L.sumY, w = L.sumW; if (phase === 'keep') { lines(L.tall ? ['谁留下？点一个兵，撤他回来歇着', [['骷髅：没露面的里头，几张能砍死他', C.gry]]] : ['谁留下？', '点一个兵', '撤他回来', [['骷髅：没露面', C.gry]], [['的里头，几张', C.gry]], [['能砍死他', C.gry]]], x, y, w); return }
+  const x = L.sumX, y = L.sumY, w = L.sumW; if (phase === 'keep') { const no = !V.lane.some(q => q.q.length); lines(L.tall ? ['谁留下？点一个兵，撤他回来歇着', [[no ? '后面没怪了，带伤的可以下来' : '骷髅：没露面的里头，几张能砍死他', C.gry]]] : ['谁留下？', '点一个兵', '撤他回来', ...(no ? ['后面没怪了'] : ['骷髅：没露面', '的里头，几张', '能砍死他']).map(s => [[s, C.gry]])], x, y, w); return }
   if (!pv) return; const q = ghost ? ghost.b : B, N = L.tall ? 6 : 3, p = Math.round(pv.kingOdds * 100), pc = p > 30 ? C.red : p > 0 ? C.org : C.grn, nm = is => is.slice(0, N).map(i => T.name(q.c[i])).join(' ') + (is.length > N ? '…' : '');
   const bite = L.tall ? [[['咬 ' + pv.bites + ' 张牌，', C.hl], [p + '%', pc], [' 咬到老K', C.gry]]] : [[['咬 ' + pv.bites + ' 张牌', C.hl]], [[p + '%', pc], [' 咬到老K', C.gry]]];
   if (!q.lane.some(x => x.us.length) && pv.bites) { lines([[['还没放牌。这么开打：', C.wht]], ...bite], x, y, w); return }
@@ -360,8 +360,8 @@ function flow(l, w) {
 function lines(ls, x, y, w) {
   ls = ls.flatMap(l => flow(typeof l === 'string' ? [[l, C.wht]] : l, w - 6)); UI.panel(x, y - 1, w, ls.length * 13 + 6, { flat: 1 }); ls.forEach((l, k) => { let W = 0; l.forEach(s => W += D.tw(s[0])); let X = Math.round(x + (w - W) / 2); for (const s of l) { D.text(s[0], X, y + 2 + k * 13, s[1], 0); X += D.tw(s[0]) } }) }
 function infoBox(x, y, w) {
-  if (info.f) { const f = info.f; lines([f.boss ? '梅花A：砍不死他，两边各挨 2' : [['叛军 ' + T.r(f.r), C.rn], [f.hp < f.max ? '，剩 ' + f.hp : '', C.org]], f.boss ? '还剩 ' + f.hp + ' 点' : f.k === 1 ? '先出手' : f.k === 2 ? '这回合砍不死，旁边两路各挨 2' : '放过去会咬死 ' + Math.ceil(f.hp / 5) + ' 张'], x, y, w); return }
-  const c = info.c, R = root.Rules; lines([[[T.full(c), C.wht], [c.t ? '·' + R.TRAIT[c.t].name : '', C.yel], [c.kc ? '  这场砍倒 ' + c.kc + ' 个' : '', C.grn]], c.t ? R.TRAIT[c.t].text : c.kc === 1 && c.r < 12 ? '再砍一个、活到打完，就升一点' : c.up ? '老兵，升过 ' + c.up + ' 点' : '拖到路上，或者再点一条路'], x, y, w);
+  if (info.f) { const f = info.f; lines([f.boss ? '梅花A：砍不死他，两边各挨 2' : [['叛军 ' + T.r(f.r), C.rn], [f.hp < f.max ? '，剩 ' + f.hp : '', C.org]], f.boss ? '还剩 ' + f.hp + ' 点' : f.k === 1 ? '拿针的，先出手' : f.k === 2 ? '拿炮仗的，这回合砍不死，旁边两路各挨 2' : '放过去会咬死 ' + Math.ceil(f.hp / (run.rules.includes(12) ? 8 : 5)) + ' 张'], x, y, w); return }
+  const c = info.c, R = root.Rules, gr = c.r < 12 ? R.grown(B, B.c.indexOf(c)) : 0; lines([[[T.full(c), C.wht], [c.t ? '·' + R.TRAIT[c.t].name : '', C.yel], [c.kc ? '  这场砍倒 ' + c.kc + ' 个' : '', C.grn]], c.t ? R.TRAIT[c.t].text : gr > c.r ? '活到打完，就升到 ' + T.r(gr) : c.kc === 1 && c.r < 12 ? '再砍一个、活到打完，就升一点' : c.up ? '老兵，升过 ' + c.up + ' 点' : '拖到路上，或者再点一条路'], x, y, w);
 }
 function fit() { L = root.Main.L; if (A && V) { F.clear(); mood.dark = 0; sync(); place0(); settle(.01); calc() } }
 root.Battle = { start, tick, draw, down, move, up, fit, go, get phase() { return phase }, get B() { return B }, get busy() { return phase === 'play' || phase === 'intro' }, key(k) { if (k === ' ' || k === 'Enter') { if (phase === 'play' || phase === 'intro') fast = 1; else go() } else if (phase === 'place') { const h = V.hand, n = h.length, k2 = h.indexOf(sel); if (n && (k === 'ArrowRight' || k === 'ArrowLeft')) { sel = h[(k2 < 0 ? (k === 'ArrowRight' ? 0 : n - 1) : k2 + (k === 'ArrowRight' ? 1 : n - 1)) % n]; info = { c: B.c[sel], t: 0 }; play('sel'); settle(.12) } else if (sel != null && k >= '1' && k <= '5') { drag = { lane: k - 1 }; info = null; up(-99, -99) } } else if (phase === 'keep' && k >= '1' && k <= '5') { drag = { lane: k - 1 }; up(-99, -99) } }, 

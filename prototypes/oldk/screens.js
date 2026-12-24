@@ -65,7 +65,7 @@ Scr.title = screen({
     for (let s = 0; s < 4; s++) { const x = Math.round(W / 2 + (s - 1.5) * gap), u = cl((t - .15 - s * .1) * 3, 0, 1), up = this.k[s].up + (1 - F.EASE.bounce(u)) * 60; if (u > 0) S.draw({ r: 13, s, id: s }, x, y0, { t, up, face: this.say && this.say.s === s ? 'fierce' : '' }); UI.area('k' + s, x - 20, y0 - 50, 40, 54) }
     lamp(); for (const f of fires) D.glow(f[0], f[1], 26, 180); fires.length = 0;
     const lz = tall && H < 370 ? 3 : 4, ly = y0 + (tall ? 20 : 15), u = cl(t * 3, 0, 1); if (u >= 1 || t > .1) logo(W / 2, ly + Math.round((1 - F.EASE.bounce(u)) * -90), lz);
-    const sy = ly + lz * 13 + (tall ? 8 : 3); if (t > .5) { if (tall) { D.text('打出去的牌站起来当兵', W / 2, sy, C.wht, C.blk, 1, .5); D.text('死了，就永远少一张', W / 2, sy + 14, C.hl, C.blk, 1, .5) } else D.text('打出去的牌站起来当兵，死了就永远少一张', W / 2, sy, C.wht, C.blk, 1, .5) }
+    const sy = ly + lz * 13 + (tall ? 8 : 3); if (t > .5) { if (tall && (H >= 340 || W < 250)) { D.text('打出去的牌站起来当兵', W / 2, sy, C.wht, C.blk, 1, .5); D.text('死了，就永远少一张', W / 2, sy + 14, C.hl, C.blk, 1, .5) } else D.text('打出去的牌站起来当兵，死了就永远少一张', W / 2, sy, C.wht, C.blk, 1, .5) }
     if (this.say) { const w = Math.min(W - 16, D.tw(BOAST[this.say.s]) + 14), kx = W / 2 + (this.say.s - 1.5) * gap; UI.bubble(BOAST[this.say.s], cl(Math.round(kx - w / 2), 4, W - w - 4), y0 - 80, w, Math.round(kx)) }
     const b = this.best, sv = this.sv, by = tall ? Math.min(H - 58, sy + 44) : H - 38, tip = b && (b.f || b.wins) ? (b.wins ? '打过第一章 ' + b.wins + ' 次，最少死 ' + b.dead + ' 张' : '最远打到' + T.FIGHT[Math.min(3, b.f)].h) : '';
     if (sv) { UI.button('cont', tall ? W / 2 - 104 + (W < 214 ? 14 : 0) : W / 2 - 130, by, tall && W < 214 ? 112 : 124, 28, '接着打·' + T.FIGHT[sv.f].h, { glow: 1 }); UI.button('new', tall ? W / 2 + (W < 214 ? 26 : 28) : W / 2 + 10, by + 3, tall ? 66 : 92, 22, '重新来', { kind: 'dark' }) } else UI.button('new', W / 2 - 60, by, 120, 30, '开打', { glow: 1 });
@@ -87,7 +87,7 @@ Scr.after = screen({
     const r = this.r, L = field(), W = L.W, n = this.ups.length;
     this.ups.forEach((u, k) => { const row = Math.floor(k / 5), m = Math.min(5, n - row * 5); u.x = L.lx[STAND[m][k % 5]]; u.y = L.ourY - row * (L.ourY - L.foeY); if (u.a) S.draw(u.c, u.x, u.y, { t, up: u.up, face: u.new ? 'happy' : '' }) });
     lamp(); this.ups.forEach(u => { if (!u.a) return; const s = S.str(u.from) + '→' + S.str(u.to); D.text(s, u.x, u.y + 4, u.new ? C.yel : C.gry, C.blk, 1, .5) });
-    head('这一场打赢了', n ? '升点的：砍倒两个还活着，多砍多升' : '没人升点：砍倒两个还活着，才升', C.yel);
+    head('这一场打赢了', (q => (n ? '升点的：' : '没人升点：') + (q ? '砍倒一个还活着' : '砍倒两个还活着') + (n ? '，多砍多升' : '，才升'))(r.rules.includes(7)), C.yel);
     const d = this.dead, y = L.tall ? Math.round(L.H * .66) : Math.max(L.H - 82, L.ourY + 35), gp = d.length > 1 ? Math.min(30, (W - 50) / (d.length - 1)) : 0; strip(y - 18, 62, .55);
     if (d.length) { seg([['撕掉 ', C.gry], [String(d.length), C.hl], [' 张，永远没了', C.gry]], W / 2, y - 16); d.forEach((c, k) => UI.card(c, Math.round(W / 2 + (k - (d.length - 1) / 2) * gp), y + 40, { dead: 1 })) } else { D.text('一张都没死！', W / 2, y, C.grn, C.blk, 2, .5) }
     F.drawText(); UI.button('go', W / 2 - 56, L.H - 34, 112, 26, '看看俘虏', { glow: this.ok });

@@ -31,10 +31,12 @@ cv.addEventListener('pointerdown', e => { e.preventDefault(); root.Snd && root.S
 cv.addEventListener('pointermove', e => { const p = xy(e); if (ptr != null && e.pointerId !== ptr) return; if (scr().move) scr().move(p[0], p[1], ptr != null) });
 const end = e => { if (e.pointerId !== ptr) return; ptr = null; root.Snd && root.Snd.init(); // 苹果手机要等手指抬起来才肯出声
   if (fadeTo) return; const p = xy(e); scr().up(p[0], p[1]) };
-cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('contextmenu', e => e.preventDefault());
+// 手指被系统打断（来电话、切后台）：手里拎着的放回去，别掉在路上
+const drop = () => { if (ptr == null) return; ptr = null; const s = scr(); if (!s || fadeTo) return; if (s.move) s.move(-99, -99, true); UI.press(null); if (s.up) s.up(-99, -99) };
+cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', e => { if (e.pointerId === ptr) drop() }); cv.addEventListener('contextmenu', e => e.preventDefault());
 root.addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'm' || e.key === 'M') return Main.mute(); if (over && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) return Main.close(); const s = scr(); if (s && s.key && !fadeTo) { root.Snd && root.Snd.init(); if (e.key === ' ') e.preventDefault(); s.key(e.key) } });
 root.addEventListener('resize', fit); root.addEventListener('orientationchange', () => setTimeout(fit, 150));
-document.addEventListener('visibilitychange', () => { hidden = document.hidden; root.Snd && root.Snd.pause(hidden); last = 0; if (hidden && ptr != null) { ptr = null; const s = scr(); s && s.up && s.up(-99, -99) } });
+document.addEventListener('visibilitychange', () => { hidden = document.hidden; root.Snd && root.Snd.pause(hidden); last = 0; if (hidden) drop() });
 function frame(dt) {
   if (fadeTo) { fade += dt * 5; if (fade >= 1) { const f = fadeTo; fadeTo = null; fade = 1; UI.press(null); f() } } else if (fade > 0) fade = Math.max(0, fade - dt * 4);
   UI.begin(dt); if (cur && !over) cur.tick(dt); if (over && over.tick) over.tick(dt); if (cur) cur.draw(); if (over) { UI.wipe(); over.draw() } if (fade > 0) D.dith(0, 0, D.W, D.H, C.blk, Math.min(1, fade * 1.05), 1); D.end(F.flashV);

@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
 const OUT = process.env.OUT || path.join(require('os').tmpdir(), 'oldk-play'), PAGE = process.env.PAGE || 'file://' + path.join(__dirname, '..', 'index.html'), BOT = path.join(__dirname, '..', 'bot.js');
 const SIZES = [
   { n: '320x568', w: 320, h: 568, q: 2, touch: 1, seed: 11, level: 4 }, { n: '360x640', w: 360, h: 640, q: 3, touch: 1, seed: 12, level: 4 }, { n: '390x700', w: 390, h: 700, q: 3, touch: 1, seed: 13, level: 4, first: 1 },
-  { n: '844x390', w: 844, h: 390, q: 3, touch: 1, seed: 14, level: 4 }, { n: '1280x720', w: 1280, h: 720, q: 1, touch: 0, seed: 15, level: 4 }, { n: '390x844-瞎摆', w: 390, h: 844, q: 2, touch: 1, seed: 16, level: 1 },
+  { n: '844x390', w: 844, h: 390, q: 3, touch: 1, seed: 14, level: 4 }, { n: '1280x720', w: 1280, h: 720, q: 1, touch: 0, seed: 15, level: 4 }, { n: '390x844-瞎摆', w: 390, h: 844, q: 2, touch: 1, seed: 16, level: 1 }, { n: '700x600', w: 700, h: 600, q: 1, touch: 0, seed: 17, level: 3 },
 ].filter(s => process.argv.length < 3 || process.argv.slice(2).some(a => s.n.includes(a)));
 fs.mkdirSync(OUT, { recursive: true });
 

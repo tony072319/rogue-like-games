@@ -70,7 +70,7 @@ node test/play.js
 - `bot.test.js`：替身脑子里那份规则和真规则一样。
 - `parity.js`：和当初空跑用的 C++ 程序逐回合对照（要有 `g++`）。
 - `ladder.js`：四种水平的替身各能打过几成，每条规矩值多少。
-- `play.js`：真浏览器里从头打到尾，六种屏幕，真拖真点（要有 Playwright）。`node test/play.js 390x700` 只跑一种。
+- `play.js`：真浏览器里从头打到尾，七种屏幕，真拖真点（要有 Playwright）。`node test/play.js 390x700` 只跑一种。
 
 程序替身不是真人，它说明不了好不好玩，只能说明有没有得选、难不难。
 
