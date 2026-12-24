@@ -124,6 +124,7 @@ const seedPic = (len, wid, a16) => pic('seed' + [len, wid, a16], len + 5, len + 
 const SHADY = D.swap({ sd3: 'sd2', sd2: 'sd1' }), DEEP = D.swap({ sd3: 'sd1', sd2: 'sd0' }), TILT = [1, 2, 3, 15, 14, 13, 4, 12, 2, 14, 3, 13, 5, 11, 15, 1];
 // 一堆瓜子：先垫黑，再从后往前一颗颗摆，朝着灯的那面亮
 function heap(cx, cy, rx, ry, hgt, s, l, o = {}) {
+  if (rx < 6 || ry < 2) return; // 窗口小得没地方堆了
   const a = [], gx = o.gx || 12, gy = o.gy || 6, len = o.len || 15, wid = o.wid || 8;
   for (let j = 0, v = -1; v <= 1; v += gy / ry / 1.6, j++) for (let k = 0, u = -1 + (j & 1) * gx / rx / 2; u <= 1; u += gx / rx, k++) {
     const r1 = hash(s + j * 131 + k * 17), r2 = hash(s + j * 37 + k * 291 + 5), r3 = hash(s + j * 71 + k * 53 + 9), U = u + (r1 - .5) * gx / rx * .7, V = v + (r2 - .5) * .1, q = U * U + V * V; if (q > 1) continue;

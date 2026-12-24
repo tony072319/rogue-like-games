@@ -24,14 +24,14 @@ const EF = 326, EH = 331, EP = 336, EC = 356; // 每一路：眼前的怪（没�
 const MORE = 363, DEAD = 364, RND = 365, LOST = 366; // 下回合多摸几张、死了几张、第几回合、输了没有
 const DECK = 0, HAND = 1, LANE = 2, REST = 3, GONE = 4, LIE = 5, WHERE = ['deck', 'hand', 'lane', 'rest', 'dead', 'lie'];
 // 打仗时不变的放在外面。牌：点数、花色、本事、能当哪几种花色（按位）；怪：点数、力气、种类、是不是人人都知道他在哪（梅花A）
-const RK = new Int32Array(MX), SU = new Int32Array(MX), TR = new Int32Array(MX), SM = new Int32Array(MX);
+const RK = new Int32Array(MX), SU = new Int32Array(MX), TR = new Int32Array(MX), SM = new Int32Array(MX), RM = new Int32Array(MX);
 const FR = new Int32Array(64), FH = new Int32Array(64), FK = new Int32Array(64), FB = new Int32Array(64);
 let N = 0, FG = 0, ids = []; // 几张牌；有哪些规矩（按位）；怪的 id
 const on = k => FG >> k & 1; // 编号和 Rules.RULE 一样：0 断桥 1 拜把 2 红黑 3 哀兵 4 敢死 5 独苗 6 亲征 7 伯乐 8 替身 9 人海 10 铁桶 11 军粮 12 绊马
 function setCards(cards, rules) {
   N = cards.length; FG = 0;
   for (const k of rules) FG |= 1 << k;
-  cards.forEach((c, i) => { RK[i] = c.r; SU[i] = c.s; TR[i] = c.t; SM[i] = c.t === 4 ? 15 : on(2) ? 5 << c.s % 2 : 1 << c.s });
+  cards.forEach((c, i) => { RK[i] = c.r; SU[i] = c.s; TR[i] = c.t; RM[i] = c.t === 4 ? 15 : 1 << c.s; SM[i] = c.t === 4 ? 15 : on(2) ? 5 << c.s % 2 : 1 << c.s });
 }
 function setFoes(list) {
   ids = list.map(e => e.id);
@@ -85,7 +85,7 @@ function clash(S) {
   for (let l = 0; l < L; l++) {
     const n = S[LC + l], o = LN + l * 4, bit = 1 << l;
     mask[l] = suit[l] = 0;
-    for (let i = 0; i < n; i++) { const c = S[o + i]; mask[l] |= SM[c]; if (TR[c] === 1) fs |= bit }
+    for (let i = 0; i < n; i++) { const c = S[o + i]; mask[l] |= T.BOTH ? SM[c] : RM[c]; if (TR[c] === 1) fs |= bit }
     if (n > 1) form |= bit;
     if (n === 1 && on(6) && RK[S[o]] === KING) { fs |= bit; lone |= bit }
     if (n && on(5) && !(l && S[LC + l - 1]) && !(l < L - 1 && S[LC + l + 1])) solo |= bit;
@@ -94,7 +94,8 @@ function clash(S) {
     for (let i = 0; i < PN[l]; i++) PD[l * 4 + i] = S[LY + l * 4 + i];
   }
   for (let i = 0; i < 3; i++) {
-    const a = S[EF + i], b = S[EF + i + 1], c = S[EF + i + 2], o = LN + i * 4, m = mask[i] & mask[i + 1] & mask[i + 2];
+    const a = S[EF + i], b = S[EF + i + 1], c = S[EF + i + 2], o = LN + i * 4; let m = mask[i] & mask[i + 1] & mask[i + 2];
+    if (on(2) && !T.BOTH) for (let s = 0; s < 2; s++) if (!(m & 5 << s) && mask[i] & 5 << s && mask[i + 1] & 5 << s && mask[i + 2] & 5 << s) m |= 1 << s; // 红黑：混着颜色凑的，黑的当黑桃、红的当红桃
     if (S[LC + i] && S[LC + i + 1] && S[LC + i + 2] && runUp(RK[S[o]], RK[S[o + 4]], RK[S[o + 8]], 1 + on(0))) { fs |= 7 << i; form |= 7 << i }
     if (a >= 0 && b >= 0 && c >= 0 && FR[a] && FR[b] && FR[c] && runUp(FR[a], FR[b], FR[c], 1)) es |= 7 << i;
     if (m) { suit[i] |= m; suit[i + 1] |= m; suit[i + 2] |= m; form |= 7 << i }
@@ -123,15 +124,15 @@ function clash(S) {
     for (let j = l - 1; j <= l + 1; j += 2) if (j >= 0 && j < L && S[LC + j]) { S[PL + j] -= 2; if (S[PL + j] <= 0) fall(S, j) }
   }
   for (let l = 0; l < L; l++) if (suit[l] & 2 && S[LC + l]) S[PL + l] = Math.min(S[MP + l], S[PL + l] + T.HEART);
-  // 倒下的：命硬的歇着，有替身的老K 回手里，别的老K 躺下，剩下的死
-  for (let i = 0; i < nd; i++) { const c = DC[i]; if (TR[c] === 6 && !S[USED + c]) { S[USED + c] = 1; S[W + c] = REST; DC[i] = -1 } }
+  // 倒下的：有替身的老K 回手里，命硬的头一回也回手里，别的老K 躺下，剩下的死
+  const spare = i => { const c = DC[i]; DC[i] = -1; if (T.SPARED === 'hand') { S[W + c] = HAND; S[H + S[HN]++] = c } else S[W + c] = REST }, tough = c => TR[c] === 6 && !S[USED + c];
   if (on(8)) for (let i = 0; i < nd; i++) {
-    if (DC[i] < 0 || RK[DC[i]] !== KING || !S[HN]) continue;
+    if (RK[DC[i]] !== KING || tough(DC[i]) || !S[HN]) continue;
     let b = 0; for (let k = 1; k < S[HN]; k++) if (RK[S[H + k]] < RK[S[H + b]]) b = k;
     if (RK[S[H + b]] === KING) continue;
-    die(S, drop(S, b)); if (T.SPARED === 'hand') { S[W + DC[i]] = HAND; S[H + S[HN]++] = DC[i] } else S[W + DC[i]] = REST;
-    DC[i] = -1;
+    die(S, drop(S, b)); spare(i);
   }
+  for (let i = 0; i < nd; i++) if (DC[i] >= 0 && tough(DC[i])) { S[USED + DC[i]] = 1; spare(i) }
   for (let i = 0; i < nd; i++) {
     const c = DC[i], l = DL[i]; if (c < 0) continue;
     if (RK[c] === KING) { S[W + c] = LIE; S[LY + l * 4 + S[LYC + l]++] = c } else die(S, c);

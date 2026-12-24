@@ -94,7 +94,7 @@ part('留不留：没露面的怪里，能砍死这一路的有几张', () => {
 
   // 随手造的：一张一张真翻出来，再照预览说的数
   const r = R.rng(13); let n = 0, some = 0;
-  const dies = (B, l, e) => { const X = copy(B); X.lane.forEach((a, k) => { a.q = a.q.filter((x, i) => k !== l && !i && x.boss); if (k === l && !a.foe) a.q = [copy(e)] }); R.advance(X); return R.preview(X).lane[l].us.die };
+  const dies = (B, l, e) => { const X = copy(B); X.lane.forEach((a, k) => { a.q = a.q.filter((x, i) => k !== l && !i && x.boss); if (k === l && !a.foe) a.q = [copy(e)] }); X.deck.sort((a, b) => X.c[b].r - X.c[a].r); R.advance(X); const pv = R.preview(X); return B.lane[l].us.some(i => pv.dies.includes(i) || pv.downs.includes(i)) }; // 真有人死、真有老K 倒下才算
   for (let q = 0; q < 4000 && bad() < 30; q++) {
     const B = rndB(r, 'keep'); rndKeep(B, r); const un = R.unseen(B), was = JSON.stringify(B), odds = B.lane.map((_, l) => R.stayOdds(B, l)); ok(JSON.stringify(B) === was, '算的时候不能动 B');
     B.lane.forEach((a, l) => {
@@ -102,14 +102,14 @@ part('留不留：没露面的怪里，能砍死这一路的有几张', () => {
       const may = a.foe ? [a.foe] : !a.q.length ? [] : a.q[0].boss ? [a.q[0]] : un.filter(e => !e.boss), kill = may.filter(e => dies(B, l, e)).length;
       same([o.n, o.bad, o.now], [may.length, kill, !!a.foe], '能砍死这一路的张数'); n++; some += kill > 0 && kill < may.length;
     });
-    const X = copy(B), hidden = mix(r, X.lane.flatMap(a => a.q.filter(e => !e.boss))); for (const a of X.lane) a.q = a.q.map(e => e.boss ? e : hidden.pop());
+    const X = copy(B), hidden = mix(r, X.lane.flatMap(a => a.q.filter(e => !e.boss))); for (const a of X.lane) a.q = a.q.map(e => e.boss ? e : hidden.pop()); X.deck = mix(r, X.deck.slice());
     same(R.unseen(X), un, '名单不能泄露顺序'); same(X.lane.map((_, l) => R.stayOdds(X, l)), odds, '留不留的数不能泄露顺序');
   }
   return `${n} 路，其中拿不准的 ${some} 路`;
 });
 
 // 只看事件，把每一路、每张牌推一遍，要和 B 一样，连谁死在谁手里、怎么死的都要对。顺便查：先后对不对、每一步说的数和推出来的一不一样
-const RANK = { run: 0, flush: 0, duel: 1, splash: 2, heal: 3, tough: 4, subst: 5, die: 6, down: 6, bite: 7, save: 8, gone: 8, carry: 8, more: 9, won: 10, lost: 10 };
+const RANK = { run: 0, flush: 0, duel: 1, splash: 2, heal: 3, subst: 4, tough: 5, die: 6, down: 6, bite: 7, save: 8, gone: 8, carry: 8, more: 9, won: 10, lost: 10 };
 function replay(B, ev, A) {
   const c = copy(B.c), lane = copy(B.lane), fallen = new Set(); let hand = B.hand.slice(), deck = B.deck.slice(), last = 0, cut = -1, phase = 'keep', more = 0;
   for (const a of lane) { a.fell = []; a.killer = null }
@@ -130,7 +130,7 @@ function replay(B, ev, A) {
       same([e.from, e.left, e.die], [b.pool, Math.max(0, b.pool - e.dmg), b.pool <= e.dmg], '扫了几点'); b.pool = e.left; if (e.die) leave(b, a.foe.r);
     },
     heal(e, a) { same(e.from, a.pool, '回血之前'); ok(e.to > e.from && e.to <= a.max, '回血'); a.pool = e.to },
-    tough(e) { c[e.i].used = true; end(e.i, 'rest') },
+    tough(e) { ok(c[e.i].t === 6 && !c[e.i].used, '命硬只算头一回'); c[e.i].used = true; end(e.i, 'hand'); hand.push(e.i) },
     subst(e, a) { end(e.i, 'hand'); lose(e.by, a.killer, 'subst'); hand.push(e.i); ok(hand.length <= 10, '他回到手里，手也不会满过头') },
     die(e, a) { same(e.by, a.killer, '死在谁手里'); end(e.i, 'dead'); Object.assign(c[e.i], { by: a.killer, how: 'cut' }) },
     down(e, a) { end(e.i, 'lie'); c[e.i].by = a.killer; a.fell.push(e.i) },
@@ -183,9 +183,8 @@ part('边角：随手打一万场都能打完；不出牌、只剩一张老K、�
   const go = (run, place, keep) => {
     const B = R.openBattle(run);
     while (!over(B)) {
-      if (B.phase === 'keep') { if (keep) rndKeep(B, r); full += R.advance(B).some(e => e.t === 'full'); dry += !B.deck.length }
-      if (place) rndPlace(B, r);
-      ok(B.hand.length <= 10, '手牌最多十张', B.hand.length); R.clash(B);
+      const had = B.hand.length; if (B.phase === 'keep') { if (keep) rndKeep(B, r); full += R.advance(B).some(e => e.t === 'full'); dry += !B.deck.length }
+      ok(B.hand.length <= Math.max(10, had) && had <= 14, '摸牌最多摸到十张，回手里的可以多出来几张', [had, B.hand.length]); if (place) rndPlace(B, r); R.clash(B);
     }
     ok(B.phase in end, '打完要有胜负', B.phase); end[B.phase]++; most = Math.max(most, B.rnd); sum += B.rnd; return B;
   };
@@ -246,7 +245,7 @@ part('怎么摆：叠、收回、撤', () => {
   R.unplace(Q, i); same([Q.lane[0].pool, Q.lane[0].max], [0, 0], '收回也一样减');
 });
 
-part('亲征、独苗、替身：几条规矩一条一条算', () => {
+part('亲征、独苗、替身、红黑、命硬：几条规矩一条一条算', () => {
   const fight = (rules, us, foes, hand = []) => { // 第一路起挨着站；每一路给 [点数…]，怪给 0 就是没有
     const B = blank(rules); us.forEach((v, l) => { if (v) Object.assign(B.lane[l], { us: [].concat(v).map(r => card(B, 'lane', r, l % 4)), pool: [].concat(v).reduce((a, b) => a + b), max: 26 }) });
     foes.forEach((v, l) => { if (v) B.lane[l].foe = foe(l, v) }); B.hand = hand.map(r => card(B, 'hand', r, 0)); B.lane[4].q = [foe(9, 2)]; card(B, 'rest', K, 3); R.clash(B); return B;
@@ -261,6 +260,16 @@ part('亲征、独苗、替身：几条规矩一条一条算', () => {
   B = fight([8], [K], [K], [4, 2, 6]); same([B.c[0].w, B.hand.map(i => B.c[i].r).sort((a, b) => a - b), B.phase], ['hand', [4, 6, K], 'keep'], '替身：手里最小的死，老K 回到手里');
   B = fight([8], [K], [K], [K]); same([B.c[0].w, B.hand.length], ['lie', 1], '手里只剩老K，没人能替');
   B = fight([8], [[K, K]], [15, 0], [3]); same([B.c[0].w, B.c[1].w], ['lane', 'lane'], '没倒就用不着');
+  // 红黑：混着颜色凑的只拿一样，真同花拿自己那一样，不会一次拿两样
+  const flush = (rules, suits, traits = []) => { const B = blank(rules); suits.forEach((s, l) => { const i = card(B, 'lane', 6, s, traits[l] || 0); Object.assign(B.lane[l], { us: [i], pool: 6, max: 6 }) }); card(B, 'rest', K, 3); B.lane[4].q = [foe(9, 2)]; return R.clash(B).filter(e => e.t === 'flush').map(e => e.s) };
+  same([flush([], [0, 2, 0]), flush([2], [0, 2, 0]), flush([2], [1, 3, 3]), flush([2], [2, 2, 2]), flush([2], [3, 3, 3]), flush([2], [0, 0, 0]), flush([2], [0, 1, 2])], [[], [0], [1], [2], [3], [0], []], '红黑：黑的当黑桃，红的当红桃，真同花照旧');
+  same([flush([], [0, 1, 0], [0, 4, 0]), flush([2], [0, 1, 2], [0, 4, 0]), flush([], [0, 1, 2], [4, 4, 4])], [[0], [0], [0, 1, 2, 3]], '花脸四种都算；有红黑时也能混着凑');
+  // 命硬：头一回回手里，再倒就真死；叠在一起的别人照死；有替身的时候，他不替别人死（他还没回来）
+  B = blank([]); const h = card(B, 'lane', 5, 1, 6), m = card(B, 'lane', 5, 0); card(B, 'rest', K, 3); Object.assign(B.lane[0], { us: [h, m], pool: 10, max: 10, foe: foe(1, 12) }); B.lane[4].q = [foe(2, 2)]; R.clash(B);
+  same([B.c[h].w, B.c[h].used, B.hand, B.c[m].w, B.phase], ['hand', true, [h], 'dead', 'keep'], '命硬的回手里，叠着的那个死了'); R.advance(B); R.place(B, h, 1); B.lane[1].foe = foe(3, 9); B.lane[4].q.push(foe(4, 2)); R.clash(B); same(B.c[h].w, 'dead', '第二回就真死了');
+  // 死的先后、炸死的
+  B = blank([]); const a = card(B, 'lane', 9, 2), b = card(B, 'lane', 2, 0); card(B, 'rest', K, 3); Object.assign(B.lane[0], { us: [a], pool: 9, max: 9, foe: foe(1, 12) }); Object.assign(B.lane[2], { us: [b], pool: 2, max: 2 }); B.lane[1].foe = foe(3, 4, 2); B.lane[4].q = [foe(2, 2)]; R.clash(B);
+  same([B.c[a].at, B.c[a].from, B.c[b].at, B.c[b].from, B.c[b].by], [0, '', 1, 'boom', 4], '谁先死记谁；炸死的另记');
 });
 
 part('升点', () => {
@@ -359,6 +368,16 @@ part('输了怎么收场', () => {
   ok(run.dead.length === end.dead.length && run.dead.every(d => d.f === 0 && d.r >= 2 && d.how === 'bite' && d.by >= 2), '死的都记下来：第几场、怎么死的、被几点的弄死的', run.dead[0]);
   R.finish(run, B); ok(JSON.stringify(run) === was, '收场点两下也只算一次');
 });
+part('家里人少就多抓一个；死的先后记对；顺子同花一回合只算一次', () => {
+  for (const [size, more] of [[12, 0], [11, 1], [4, 1]]) for (let f = 0; f < 4; f++) {
+    const run = R.newRun(3); run.f = f; run.cards = run.cards.slice(0, size); run.stage = 'loot'; run.loot = Array.from({ length: 12 }, (_, k) => ({ id: 900 + k, r: 3, s: k % 4, t: k % 7, up: 0, kills: 0, caught: true })); const n = [1, 3, 3, 0][f];
+    same(R.picks(run), n && n + more, '打完剩 ' + size + ' 张'); if (!n) continue; for (let p = 0; p < n + more; p++) { same(R.picks(run), n + more, '抓着抓着不能变'); ok(run.stage === 'loot' && R.take(run, R.offer(run)[0]), '还能抓') } ok(run.stage !== 'loot', '抓够了就往下走');
+  }
+  const run = R.newRun(5), B = R.openBattle(run); B.phase = 'place'; const kings = B.c.map((c, i) => i).filter(i => B.c[i].r === K); // 四个老K 倒着的次序死
+  kings.slice().reverse().forEach((i, k) => { Object.assign(B.c[i], { w: 'dead', by: 5, how: 'cut', from: '', at: k }) }); B.phase = 'lost'; R.finish(run, B); same(run.dead.map(d => d.s), kings.slice().reverse().map(i => B.c[i].s), '按死的先后记，最后一个就是最后没的');
+  const W = blank([]); for (let l = 0; l < 5; l++) { const i = card(W, 'lane', l + 2, 3); Object.assign(W.lane[l], { us: [i], pool: l + 2, max: l + 2 }) } card(W, 'rest', K, 0); W.lane[0].q = [foe(9, 2)]; const ev = R.clash(W); same([ev.filter(e => e.t === 'flush').length, ev.filter(e => e.t === 'run').length, W.stat.flush, W.stat.run, W.more], [3, 3, 1, 1, 1], '五路连着，报三回，只记一次');
+});
+
 part('升点写回去、统计写回去', () => {
   const run = R.newRun(4), B = R.openBattle(run), at = r => B.c.findIndex(c => c.r === r), [five, king, two] = [5, K, 2].map(at), id = B.c[five].id;
   for (const a of B.lane) { a.foe = null; a.q = [] }

@@ -3,13 +3,13 @@
 // 用法：node parity.js [局面数=20000] [种子=1]。要有 g++；编译出来的东西放临时目录，跑完就删。
 const { execFileSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const R = require('../rules.js');
-Object.assign(R.T, { ALONE: 4, TIRE: 0, SPARED: 'rest', KINGS: 4 });
+Object.assign(R.T, { ALONE: 4, TIRE: 0, SPARED: 'rest', KINGS: 4, BOTH: true });
 const N = +process.argv[2] || 20000, SEED = +process.argv[3] || 1, CHUNK = 5000, W = ['deck', 'hand', 'lane', 'rest', 'dead', 'lie'];
 
 // 这一版故意改得和原版不一样的有四处，别的照旧逐项比：
 // 一、有伯乐时打完升几点（原版砍倒两个以上才多升一点，这里砍倒一个就算数）：按改过的说法另算一遍来比，并且查它从不比原版少。
 // 二、梅花A 咬完不走、不够咬就吞掉一路（原版咬完就走）：这里把他当成咬完就走的普通怪来比，留下不走的那一段在 rules.test.js 里查。
-// 三、独苗多砍几点、亲征打完累掉几点、救回来的老K（兄弟拖的、替身替的）回手里；四、一路只站一个老K：这里先把数拨回原版的再比，改过的在 rules.test.js 里查。
+// 三、独苗多砍几点、亲征打完累掉几点、救回来的（兄弟拖的老K、替身替的老K、命硬的）回手里、红黑混着凑只拿一样好处；四、一路只站一个老K：这里先把数拨回原版的再比，改过的在 rules.test.js 里查。
 // 梅花A 站哪儿、第四场几张怪、抓几个俘虏也改了，那些不是打仗的规矩，不在这里比
 const 伯乐 = 7, boleGrown = (r, kc) => r >= 12 ? r : Math.min(12, r + (kc ? kc + 1 : 0));
 
