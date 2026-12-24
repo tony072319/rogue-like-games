@@ -31,19 +31,22 @@ UI.button = (id, x, y, w, h, label, o = {}) => {
 UI.CW = 28; UI.CH = 38;
 const stamp = (p, n, x, y, map, cut) => { const m = D.mas(n); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (!e) continue; const X = x + i, Y = y + j; if (cut && (X < cut[0] || Y < cut[1] || X > cut[2] || Y > cut[3])) continue; p(X, Y, map ? map[e] || e : e) } };
 const BG = [['sl', 'sp'], ['hl', 'he'], ['cg', 'cb'], ['dl', 'di']];
+// 牌面就是要站起来的那个兵：小的看得见脚，大的把牌都撑满。左上角一小块纸写点数和花色
 function cardImg(c) {
-  const k = c.r === 13, tr = c.t ? 1 : 0, n = 'card' + c.r + '_' + c.s + '_' + tr; if (D.has(n)) return n;
-  return D.make(n, UI.CW, UI.CH, p => {
-    const w = UI.CW, h = UI.CH, col = C[S.DARK[c.s]], bot = tr ? 24 : 34, x0 = 10, x1 = w - 4, y0 = 3;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const cx = Math.min(x, w - 1 - x), cy = Math.min(y, h - 1 - y); if (cx + cy < 2 && !(cx === 1 && cy === 1) && cx + cy === 0) continue; p(x, y, cx === 0 || cy === 0 ? C.ink : x === 1 || y === 1 ? C.p2 : x === w - 2 || y === h - 2 ? C.p0 : C.p1) }
-    // 半身像的底：花色的浅色往深色过渡
-    const [a, b] = BG[c.s]; for (let y = y0; y <= bot; y++) for (let x = x0; x <= x1; x++) { const e = x === x0 || x === x1 || y === y0 || y === bot, u = (y - y0) / (bot - y0); p(x, y, e ? (k ? C.g1 : C.ink) : ((x + y) % 2 ? u > .35 : u > .8) ? C[b] : C[a]) }
-    const cut = [x0 + 1, y0 + 1, x1 - 1, bot - 1], cx = (x0 + x1) >> 1, by = bot - (tr ? 1 : 5);
-    for (let y = by - 3; y < bot; y++) for (let x = cx - 6; x <= cx + 6; x++) if (x > x0 && x < x1) p(x, y, x === cx - 6 || x === cx + 6 || y === by - 3 ? C.ink : y === by - 2 ? C.p2 : C.p1); // 肩膀
-    if (k) { stamp(p, 'king' + c.s, cx - 6, by - 14 + (c.s === 1 ? 3 : 1), null, cut); stamp(p, 'kf_idle', cx - 6, by - 14 + (c.s === 1 ? 3 : 1), null, cut); if (c.s === 3) stamp(p, 'patch', cx, by - 10, null, cut); stamp(p, 'crown', cx - 7, by - 18 + (c.s === 1 ? 2 : 0), S.SUIT[c.s], cut) }
-    else { const hy = by - 11; if (c.r === 12) stamp(p, 'hairQ', cx - 6, hy - 1, null, cut); stamp(p, 'head', cx - 5, hy, null, cut); stamp(p, 'f_idle', cx - 5, hy, null, cut); const hat = c.r === 12 ? 'hatQ' : c.r === 11 ? 'hatJ' : 'hat' + c.s; stamp(p, hat, cx - 6, hy + 9 - (c.r === 12 ? 7 : 6) - D.mas(hat).h, c.r > 10 ? S.SUIT[c.s] : null, cut) }
-    const s = S.str(c.r); if (s === '10') { stamp1(p, 'n1', 1, 4, col); stamp1(p, 'n0', 5, 4, col) } else stamp1(p, 'n' + s, 3, 4, col); stamp(p, 'sip' + c.s, 3, 15); if (k) { for (let x = 2; x < w - 2; x++) { p(x, 1, C.g1); p(x, h - 2, C.g1) } for (let y = 2; y < h - 2; y++) { p(1, y, C.g1); p(w - 2, y, C.g1) } }
-    if (!tr) { stamp(p, 'sip' + c.s, 3, 28) }
+  const k = c.r === 13, tr = c.t || 0, up = Math.min(3, c.up || 0), n = 'card' + c.r + '_' + c.s + '_' + tr + '_' + up; if (D.has(n)) return n;
+  const w = UI.CW, h = UI.CH, W = w - 4, H = (tr ? 24 : h - 3) - 2 + 1, [a, b] = BG[c.s], tall = S.LEG[S.size(c.r)] + S.BH[S.size(c.r)] + (k ? 21 : c.r > 10 ? 18 : 16);
+  const pic = D.snap('por' + n, W, H, () => {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = y / 33; D.px(x, y, ((x + y) % 2 ? u > .3 : u > .75) ? C[b] : C[a]) }
+    S.draw({ r: c.r, s: c.s, t: tr, up, id: 1 }, 13, tr ? tall : k ? tall - 4 : c.r > 10 ? tall - 4 : Math.max(32, tall + 1), { t: 0, still: 1, face: 'idle', tuck: k ? 9 : 8, plain: tr });
+  });
+  return D.make(n, w, h, p => {
+    const col = C[S.DARK[c.s]], m = D.mas(pic), ed = k ? C.g1 : C.ink;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const cx = Math.min(x, w - 1 - x), cy = Math.min(y, h - 1 - y); if (cx + cy === 0) continue; p(x, y, cx === 0 || cy === 0 ? C.ink : x === 1 || y === 1 ? (k ? C.g2 : C.p2) : x === w - 2 || y === h - 2 ? (k ? C.g0 : C.p0) : C.p1) }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p(x + 2, y + 2, m.d[y * W + x]);
+    if (tr) for (let x = 2; x < w - 2; x++) p(x, 2 + H, ed);
+    // 左上角的纸
+    for (let y = 2; y <= 21; y++) for (let x = 2; x <= 10; x++) p(x, y, x === 10 && y > 20 || y === 21 && x < 2 ? C.p1 : x === 10 || y === 21 ? ed : C.p1);
+    const s = S.str(c.r); if (s === '10') { stamp1(p, 'n1', 1, 4, col); stamp1(p, 'n0', 5, 4, col) } else stamp1(p, 'n' + s, 3, 4, col); stamp(p, 'sip' + c.s, 3, 15);
   });
 }
 function stamp1(p, n, x, y, c) { const m = D.mas(n); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) p(x + i, y + j, c) }
@@ -53,11 +56,14 @@ UI.card = (c, x, y, o = {}) => {
   const top = o.low ? 0 : 1, sx = o.sx == null ? 1 : o.sx, f = o.back ? backImg() : cardImg(c), map = o.dead ? GRAY : o.map || null, e = { top, ax: UI.CW / 2, ay: UI.CH, rot: o.rot || 0, sx, sc: o.sc || 1, map, mono: o.mono, melt: o.melt };
   if (o.shadow) D.dith(x - 13, y - 1, 27, 3, C.blk, .5, top);
   D.spr(f, x, y, e);
-  if (!o.back && c.t && sx > .6 && !o.rot && (o.sc || 1) === 1 && !o.melt) { const nm = root.Rules.TRAIT[c.t].name, cut = o.vis && o.vis < 27; D.text(cut ? nm[0] : nm, cut ? x - 14 + (o.vis >> 1) : x, y - 13, o.dead ? C.gry : C.c1, 0, 1, .5) } // 牌挤在一起，只露半张：本事只写头一个字
+  if (!o.back && c.t && sx > .6 && !o.rot && (o.sc || 1) % 1 === 0 && !o.melt) { const nm = root.Rules.TRAIT[c.t].name, cut = o.vis && o.vis < 27, z = o.sc || 1; D.text(cut ? nm[0] : nm, cut ? x - 14 + (o.vis >> 1) : x, y - 13 * z, o.dead ? C.gry : o.low ? C.c0 : C.c1, 0, z, .5) } // 牌挤在一起，只露半张：本事只写头一个字
   if (o.sel) { const w = UI.CW + 2, h = UI.CH + 2, X = Math.round(x - w / 2), Y = Math.round(y - h + 1); D.rect(X + 1, Y, w - 2, 1, C.yel, 1); D.rect(X + 1, Y + h - 1, w - 2, 1, C.yel, 1); D.rect(X, Y + 1, 1, h - 2, C.yel, 1); D.rect(X + w - 1, Y + 1, 1, h - 2, C.yel, 1) }
 };
 // 撕开的半张牌：k＝-1 左半、1 右半
-UI.half = (c, x, y, k, rot, u) => D.spr(cardImg(c), x, y, { top: 1, rot, sc: .7, ax: k < 0 ? UI.CW * .28 : UI.CW * .72, ay: UI.CH / 2, cut: k < 0 ? [0, 0, UI.CW / 2 + 1, UI.CH] : [UI.CW / 2, 0, UI.CW, UI.CH], melt: u > .6 ? (u - .6) * 2.5 : 0 });
+UI.half = (c, x, y, k, rot, u, z) => D.spr(cardImg(c), x, y, { top: 1, rot, sc: z || .7, ax: k < 0 ? UI.CW * .28 : UI.CW * .72, ay: UI.CH / 2, cut: k < 0 ? [0, 0, UI.CW / 2 + 1, UI.CH] : [UI.CW / 2, 0, UI.CW, UI.CH], melt: u > .6 ? (u - .6) * 2.5 : 0 });
+// 牌堆里的小牌背：17×24，原样大小画的
+const sback = () => D.make('smallback', 17, 24, p => { for (let y = 0; y < 24; y++) for (let x = 0; x < 17; x++) { const cx = Math.min(x, 16 - x), cy = Math.min(y, 23 - y), e = Math.min(cx, cy); if (cx + cy === 0) continue; p(x, y, e === 0 ? C.ink : e === 1 ? (x === 1 || y === 1 ? C.p2 : C.p0) : (x + y) % 4 === 0 || (x - y + 40) % 4 === 0 ? C.c2 : C.c0) } });
+UI.sback = (x, y) => D.spr(sback(), x, y, { top: 1, ax: 8, ay: 24 });
 UI.back = (x, y, o = {}) => UI.card({ r: 2, s: 0 }, x, y, { ...o, back: 1 });
 // 老K 的头像（带皇冠），底边正中
 UI.kface = (s, x, y, o = {}) => { const e = { top: 1, map: o.map, rot: o.rot || 0 }, d = s === 1 ? 2 : 0; D.spr('king' + s, x, y + d, { ...e, ay: 14, ax: 6 }); if (!o.rot) D.spr('kf_' + (o.face || 'idle'), x, y - 7 + d, { ...e, ay: 7, ax: 6 }); if (s === 3 && o.face !== 'dead' && !o.rot) D.spr('patch', x + 2, y - 8, { ...e, ay: 4, ax: 2 }); if (!o.nocrown) D.spr('crown', x, y - 11 + d, { ...e, ax: 7, map: o.map || S.SUIT[s] }) };

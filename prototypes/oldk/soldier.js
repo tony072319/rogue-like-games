@@ -22,7 +22,8 @@ function body(r, s, kind) {
   const z = size(r), w = BW[z], h = BH[z], n = 'b' + kind + r + '_' + s;
   return D.make(n, w, h, p => {
     const t = str(r), dw = digitsW(t);
-    if (kind === 'u') {
+    if (kind === 'p') frame(p, w, h, C.ink, C.p1, C.p2, C.p0); // 光板：牌面上用，字让给牌角
+    else if (kind === 'u') {
       frame(p, w, h, C.ink, C.p1, C.p2, C.p0); const c = C[DARK[s]];
       if (z === 4) { for (let x = 3; x < w - 3; x++) { p(x, 2, C.g1); p(x, h - 3, C.g1) } for (let y = 3; y < h - 3; y++) { p(2, y, C.g1); p(w - 3, y, C.g1) } digits(p, 0, t, 5, 4, c); stamp(p, 'pip' + s, 11, 11); stamp(p, 'sip' + s, 13, 4); }
       else if (z >= 2) { digits(p, 0, t, Math.round((w - dw) / 2), 2, c); stamp(p, h > 19 ? 'pip' + s : 'sip' + s, (w - (h > 19 ? 7 : 5)) >> 1, h > 19 ? 12 : 12) }
@@ -64,10 +65,10 @@ function draw(c, x, y, o = {}) {
   const boot = foe ? 'boot_foe' : king ? 'boot_king' : 'boot', kick = o.dangle ? Math.sin(t * 15 + ph) * 3 : 0;
   for (const k of [-1, 1]) { const lx = k * (w / 2 - 4), up = wk ? Math.max(0, step * k) * 3 : 0, a = o.dangle ? k * kick : 0; g.line(lx, -L, lx + a, -3 - up + (o.dangle ? 2 : 0), 2, o.mono || (foe ? C.r0 : king ? C.p1 : C.w1), o.top); g.spr(boot, lx + a + 1, -up + (o.dangle ? 2 : 0), { ...ex, ax: 3, flip: k < 0 && 0 }) }
   // 兵器那只手（在身子后面伸出来）
-  const side = foe ? -1 : 1, A = foe ? FARM[z >= 3 ? 2 : r <= 4 ? 0 : r <= 7 ? 1 : 2] : king ? KARM[c.s] : ARM[c.s], hx = side * (w / 2 + 3), hy = topY + (z === 0 ? 7 : 9), swing = o.arm || 0;
+  const side = foe ? -1 : 1, A = foe ? FARM[z >= 3 ? 2 : r <= 4 ? 0 : r <= 7 ? 1 : 2] : king ? KARM[c.s] : ARM[c.s], hx = side * (o.tuck || w / 2 + 3), hy = topY + (z === 0 ? 7 : 9), swing = o.arm || 0; // tuck＝兵器收在肩膀边上（画在牌面里用）
   const tip = o.nohand ? null : (() => { const kind = foe && c.k === 1 ? { w: 'needle', ax: 2, ay: 14 } : foe && c.k === 2 ? { w: 'cracker', ax: 5, ay: 9, fire: 2 } : A; g.line(side * (w / 2 - 1), topY + 4, hx, hy, 3, o.mono || C.ink, o.top); g.line(side * (w / 2 - 1), topY + 4, hx, hy, 1, o.mono || (foe ? C.z1 : king ? C.p2 : C.s1), o.top); g.spr(kind.w, hx, hy, { ...ex, ax: kind.ax, ay: kind.ay, rot: swing, map: map || (king || !foe ? null : null) }); g.spr(foe ? 'hand_foe' : 'hand', hx, hy + 2, { ...ex, ax: 2 }); return kind })();
   // 身子
-  g.spr(back ? body(r, 0, 'k') : foe ? body(r, 0, 'f') : body(r, c.s, 'u'), 0, -L + dy, ex);
+  g.spr(back ? body(r, 0, 'k') : foe ? body(r, 0, 'f') : o.plain ? body(r, 0, 'p') : body(r, c.s, 'u'), 0, -L + dy, ex);
   const bx0 = -w / 2, tr = foe || back || o.mono ? 0 : c.t;
   // 伤：牌角一个个撕掉，越重越多；点数和花色要留着，凑顺子还得看
   if (o.hurt > .15 && !map && !o.mono) { const n = o.hurt > .7 ? 3 : o.hurt > .4 ? 2 : 1, red = foe ? C.r3 : C.he, q = z === 0 ? 4 : 5; for (let k = 0; k < n; k++) { const e = k === 2 ? -1 : 1, ex1 = e > 0 ? w / 2 - 1 : -w / 2, v = k === 1 ? 1 : -1, y0 = k === 1 ? topY : topY + h - 1; for (let j = 0; j <= q; j++) { const d = q - j - (j === 2 ? 1 : 0); if (d < 0) continue; g.line(ex1, y0 + v * j, ex1 - e * d, y0 + v * j, 1, C.ink, o.top); if (j > 0 && j < q) g.line(ex1 - e * (d + 1), y0 + v * j, ex1 - e * (d + 1), y0 + v * j, 1, red, o.top) } } }

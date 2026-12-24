@@ -18,18 +18,18 @@ function fit(pw, ph, dpr = 1) {
     L.plateY = L.ourY + 15; L.talkY = L.plateY + 17 + Math.round(ex * .04); L.talkH = 34; L.talkX = 4; L.talkW = W - 8;
     L.barY = H - 30 - Math.round(ex * .06); L.barH = 26; L.handY = L.barY - 8 - Math.round(ex * .06); // handY＝手牌底边
     L.goW = 92; L.goX = Math.round((W - L.goW) / 2); L.goY = L.barY; L.goH = L.barH;
-    L.deckX = 22; L.deckY = L.barY + 25; L.deadX = W - (W < 230 ? 17 : 22); L.deadY = L.barY + 25;
+    L.deckX = 22; L.deckY = L.barY + 25; L.ruleX = L.deckX + 24; L.ruleY = L.deckY; L.deadX = W - (W < 230 ? 17 : 22); L.deadY = L.barY + 25;
     L.sortX = L.goX + L.goW + 6; L.sortY = L.barY + 7; L.handX = 6; L.handW = W - 12; L.sumX = 4; L.sumW = W - 8; L.sumY = L.handY - 38 - 32;
   } else {
     const lw = W < 464 ? 46 : cl(Math.round(H / 6), 50, 60), side = Math.floor((W - lw * 5) / 2), ex = cl(H - 236, 0, 130);
     L.lw = lw; L.x0 = side; L.side = side;
     L.top = 18; L.rosterY = 4;
-    L.horizon = 26 + Math.round(ex * .16); L.backY = L.horizon + 15; L.foeY = L.backY + 42 + Math.round(ex * .14); L.ourY = L.foeY + 46 + Math.round(ex * .16);
-    L.plateY = L.ourY + 14; L.talkY = L.plateY + 16 + Math.round(ex * .06); L.talkH = 34; L.talkX = L.x0 - 20; L.talkW = lw * 5 + 40;
+    L.horizon = 26 + Math.round(ex * .18); L.backY = L.horizon + 15; L.foeY = L.backY + 42 + Math.round(ex * .2); L.ourY = L.foeY + 46 + Math.round(ex * .22);
+    L.plateY = L.ourY + 14; L.talkY = L.plateY + 16 + Math.round(ex * .06); L.talkH = 34; L.talkX = L.x0 - 20; L.talkW = lw * 5 + 21;
     L.handY = H - 5; L.barY = H - 40; L.barH = 30;
     L.goW = Math.min(92, side - 14); L.goH = 32; L.goX = W - Math.round(side / 2) - Math.round(L.goW / 2); L.goY = H - 46;
-    L.deckX = Math.round(side / 2); L.deckY = H - 12; L.deadX = W - Math.round(side / 2); L.deadY = H - 62;
-    L.handX = L.x0 - 14; L.handW = lw * 5 + 28; L.sortX = L.x0 - 44; L.sortY = H - 26; L.sumW = side - 10; L.sumX = W - side + 5; L.sumY = Math.min(76, H - 170);
+    L.deckX = cl(Math.round(side * .22), 20, 34); L.deckY = H - 12; L.deadX = L.deckX + 28; L.deadY = H - 12; L.ruleX = L.deckX + 24; L.ruleY = H - 36; // 左下角：牌堆、死人堆、改过的规矩
+    L.handX = L.x0 - 14; L.handW = lw * 5 + 28; L.sortX = L.x0 - 36; L.sortY = H - 26; L.sumW = side - 10; L.sumX = W - side + 5; L.sumY = L.goY - 6; // sumY＝那块牌子的底边，贴在大按钮上头
   }
   L.lx = [0, 1, 2, 3, 4].map(i => Math.round(L.x0 + L.lw * (i + .5)));
   L.lane = x => { const i = Math.floor((x - L.x0) / L.lw); return i < 0 || i > 4 ? -1 : i };

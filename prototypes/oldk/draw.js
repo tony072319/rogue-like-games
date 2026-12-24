@@ -39,6 +39,9 @@ D.size = (cv, W, H) => {
 // 现画一张小图存起来：fn 里用 p(x,y,颜色) 点像素
 D.make = (n, w, h, fn) => { if (MAS[n]) return n; const d = new Uint8Array(w * h); fn((x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) d[y * w + x] = c }, (x, y) => d[y * w + x]); MAS[n] = { w, h, s: 1, d }; return n };
 
+// 照相：把 fn 里画的东西（用平常的笔画）拍成一张 w×h 的小图存起来
+D.snap = (n, w, h, fn) => { if (MAS[n]) return n; const o = [D.W, D.H, A, T]; D.W = w; D.H = h; A = new Uint8Array(w * h); T = new Uint8Array(w * h); try { fn(); for (let i = 0; i < A.length; i++) if (T[i]) A[i] = T[i]; MAS[n] = { w, h, s: 1, d: A } } finally { [D.W, D.H, A, T] = o } return n };
+
 // ---- 基本笔画。top＝画在自己发亮的那层 ----
 D.px = (x, y, c, top) => { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= D.W || y >= D.H) return; const o = y * D.W + x; if (top) T[o] = c; else { A[o] = c; T[o] = 0 } };
 D.rect = (x, y, w, h, c, top) => { x = Math.round(x); y = Math.round(y); const W = D.W, a = Math.max(0, x), b = Math.min(W, x + Math.round(w)), P = top ? T : A; if (b <= a) return; for (let j = Math.max(0, y); j < Math.min(D.H, y + Math.round(h)); j++) { P.fill(c, j * W + a, j * W + b); if (!top) T.fill(0, j * W + a, j * W + b) } };
