@@ -15,9 +15,9 @@ const dice = R.rng(1), any = () => dice.n(4294967296); // 拿主意用
 const Z = R.rng(1); // 往后打用：每遍重新给种子，几种摆法碰上同样的运气才好比
 
 // ── 压紧的一场仗 ── S 是一条整数数组，下面是各段从哪儿开始。带 [路*4] 的每路占 4 格
-const MX = 64, SZ = 368; // 最多几张牌；一共多长
+const MX = 64, SZ = 400; // 最多几张牌；一共多长
 const W = 0, KC = 64, USED = 128; // 每张牌：在哪、砍倒几个、命硬用过没有
-const DP = 192, DN = 361, H = 256, HN = 362; // 牌堆（最后一张是最上面的）和张数，手牌和张数
+const DP = 192, DN = 361, H = 368, HN = 362; // 牌堆（最后一张是最上面的）和张数，手牌（十张，再加救回来的老K，留 32 格）和张数
 const LN = 266, LC = 306, PL = 316, MP = 321; // 每一路：站着的牌[路*4]、几张、还剩几点、上限
 const LY = 286, LYC = 311; // 每一路：躺着的老K[路*4]、几个
 const EF = 326, EH = 331, EP = 336, EC = 356; // 每一路：眼前的怪（没有是 -1）、他剩几点、后面的怪[路*4]、几个
@@ -146,9 +146,9 @@ function clash(S) {
   // 躺了一回合的老K
   const won = !left(S);
   for (let l = 0; l < L; l++) for (let i = 0; i < PN[l]; i++) {
-    const x = PD[l * 4 + i]; let ok = won;
-    for (let q = 0; q < S[LC + l]; q++) if (kin(S[LN + l * 4 + q], x)) ok = true;
-    if (ok) S[W + x] = REST; else die(S, x);
+    const x = PD[l * 4 + i]; let by = false;
+    for (let q = 0; q < S[LC + l]; q++) if (kin(S[LN + l * 4 + q], x)) by = true;
+    if (by && T.SPARED === 'hand') { S[W + x] = HAND; S[H + S[HN]++] = x } else if (by || won) S[W + x] = REST; else die(S, x);
   }
   if (won) for (let l = 0; l < L; l++) { for (let i = 0; i < S[LYC + l]; i++) S[W + S[LY + l * 4 + i]] = REST; S[LYC + l] = 0 }
   if (!kings(S)) S[LOST] = 1;

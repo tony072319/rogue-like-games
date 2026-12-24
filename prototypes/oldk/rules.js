@@ -7,7 +7,7 @@ const T = { // 可以调的数，空跑时从外面改
   HAND: 8, DRAW: 2, HMAX: 10, STACK: 4, KINGS: 1, // 开局摸几张、每回合摸几张、手里最多几张、一路最多叠几张、一路最多站几个老K（原版不限，可四个老K 叠一路闭着眼睛也能赢五成）
   BITE: 5, NEED: 2, // 没挡的怪每几点咬一张；砍倒几个才升点
   SPADE: 3, HEART: 3, CLUB: 2, DIAMOND: 1, // 同花：多砍、回血、少挨、多摸
-  ALONE: 7, TIRE: 3, SPARED: 'hand', // 规矩里的：独苗多砍几点；亲征打完累掉几点；有替身的老K 回哪儿（原版是 4、0、rest）
+  ALONE: 7, TIRE: 3, SPARED: 'hand', // 独苗多砍几点；亲征打完累掉几点；倒下又救回来的老K（兄弟拖回来的、替身替下来的）去哪儿（原版是 4、0、rest）
   FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], SPECIAL: 8, // 每场几张怪（四更另有梅花A）、平均点数、百分之几带“先出手”或“打两边”
   BOSS: 26, PICKS: [1, 3, 3, 0], CAMP: 1, // 梅花A 几点；每场打完抓几个（第二章还没有，最后一场就不抓了）；第几场打完换规矩
 };
@@ -17,16 +17,16 @@ const RULE = [ // 名字、价钱（交几点牌，越强越贵；怎么定的�
   ['断桥', 14, '顺子中间能隔一个数，4、6、7 也算'],
   ['拜把', 6, '差一点的也能叠在一路，像 5 和 6'],
   ['红黑', 18, '同颜色就算同花，好处拿两样，也能救老K'],
-  ['哀兵', 10, '这场每死一张，后上场的多一点，最多四点'],
+  ['哀兵', 12, '这场每死一张，后上场的多一点，最多四点'],
   ['敢死', 10, '5 点和更小的，死时再砍自己那么多点'],
-  ['独苗', 8, '左右都没人的那一路，多砍 7 点'],
+  ['独苗', 6, '左右都没人的那一路，多砍 7 点'],
   ['亲征', 18, '老K 单独站一路就先出手，打完累掉 3 点'],
-  ['伯乐', 8, '砍倒一个就升两点，多砍一个多升一点'],
+  ['伯乐', 6, '砍倒一个就升两点，多砍一个多升一点'],
   ['替身', 8, '老K 倒下时，手里最小的替他死，他回到手里'],
   ['人海', 6, '牌堆里每有 10 张，上场的就多一点'],
   ['铁桶', 14, '叠着的，每次少挨 3 点'],
   ['军粮', 14, '每次多摸一张，开局也多一张'],
-  ['绊马', 8, '没挡住的怪，每 8 点才咬一张'],
+  ['绊马', 6, '没挡住的怪，每 8 点才咬一张'],
 ].map(([name, cost, text], id) => ({ id, name, cost, text }));
 const [, 快手, 硬皮, 双刀, 花脸, 爆竹, 命硬] = Array(7).keys();
 const TRAIT = [
@@ -194,7 +194,7 @@ function clash(B) {
   if (B.phase !== 'place') return [];
   const N = B.lane, c = B.c, ev = [];
   const rest = i => { c[i].w = 'rest' };
-  const dead = (i, by, how) => { Object.assign(c[i], { w: 'dead', by, how }); B.deadN++ }; // by 死在几点的怪手里，how 怎么死的
+  const dead = (i, by, how, from = '') => { Object.assign(c[i], { w: 'dead', by, how, from }); B.deadN++ }; // by 死在几点的怪手里（0 是梅花A），how 怎么死的，from 被咬的时候在哪儿
   const best = (list, better) => list.reduce((b, x, k) => better(c[x].r, c[list[b]].r) ? k : b, 0); // 一样大的取排在前面的
   const pull = k => { const i = B.hand[k]; B.hand[k] = B.hand[B.hand.length - 1]; B.hand.pop(); return i }; // 照原版：拿末尾那张补空位
   const old = N.map(a => a.lie); for (const a of N) { a.lie = []; a.fresh = [] } // 上回合就躺着的老K 先记下来，这一轮新倒下的另算
@@ -274,22 +274,22 @@ function clash(B) {
   N.forEach((a, lane) => {
     const e = a.foe, cards = []; if (!e || on[lane].fight) return;
     const n = Math.ceil(e.hp / (T.BITE + (has(B, 绊马) ? 3 : 0)));
-    for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, e.r, 'bite'); cards.push(x) }
+    for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, e.r, 'bite', x.from); cards.push(x) }
     if (!e.boss) a.foe = null;
     else if (cards.length < n && N.some(b => b.us.length)) {
       const l = N.reduce((m, b, j) => b.us.length && (m < 0 || b.pool > N[m].pool) ? j : m, -1), b = N[l];
-      for (const i of b.us) { dead(i, e.r, 'bite'); cards.push({ i, from: 'lane', lane: l }) }
+      for (const i of b.us) { dead(i, e.r, 'bite', 'lane'); cards.push({ i, from: 'lane', lane: l }) }
       b.us = []; b.pool = b.max = 0;
     }
     ev.push({ t: 'bite', lane, foe: { r: e.r, hp: e.hp, k: e.k, boss: e.boss }, n, cards });
   });
 
-  // 躺了一回合的老K：同花色的兄弟还站在那条路上就拖回来；这一仗赢了就抬回来；不然真没了
+  // 躺了一回合的老K：同花色的兄弟还站在那条路上就拖回来（回到手里）；这一仗赢了就抬回来；不然真没了
   const clear = !N.some(a => a.foe || a.q.length);
   N.forEach((a, lane) => {
     for (const i of old[lane]) {
       const by = a.us.find(k => kin(B, c[k], c[i]));
-      if (by !== undefined) { rest(i); ev.push({ t: 'save', i, by, lane }) }
+      if (by !== undefined) { c[i].w = T.SPARED; if (T.SPARED === 'hand') B.hand.push(i); ev.push({ t: 'save', i, by, lane }) }
       else if (clear) { rest(i); ev.push({ t: 'carry', i, lane }) }
       else { dead(i, c[i].by, 'gone'); ev.push({ t: 'gone', i, lane }) }
     }
@@ -348,7 +348,7 @@ function finish(run, B) {
   const at = new Map(B.c.map((c, i) => [c.id, i])), won = B.phase === 'won', ups = [], dead = [], alive = [];
   for (const o of run.cards) {
     const i = at.get(o.id), c = B.c[i], to = grown(B, i); o.kills += c.kc;
-    if (c.w === 'dead') { dead.push({ ...o, f: run.f, by: c.by, how: c.how }); continue }
+    if (c.w === 'dead') { dead.push({ ...o, f: run.f, by: c.by, how: c.how, from: c.from }); continue }
     if (to > o.r) { ups.push({ id: o.id, from: o.r, to }); o.up += to - o.r; o.r = to }
     alive.push(o);
   }

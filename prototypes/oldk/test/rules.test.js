@@ -30,7 +30,7 @@ part('真实局面的五种摆法（reports 里写的那个）', () => {
     same(R.preview(B).lane[2].save, saved ? id['♥K'] : null, what + ' 预览说救不救得回');
     R.clash(B);
     same(B.deadN, dead, what + ' 当场死几张'); same(Object.keys(plan).filter(n => B.c[id[n]].w === 'dead').length, ours, what + ' 上场的死几张');
-    same(B.c[id['♥K']].w, saved ? 'rest' : 'dead', what + ' 老K');
+    same(B.c[id['♥K']].w, saved ? 'hand' : 'dead', what + ' 老K');
   }
 });
 
@@ -144,7 +144,7 @@ function replay(B, ev, A) {
       for (const x of e.cards) { same(c[x.i].w, x.from, '从哪儿咬的'); lose(x.i, e.foe.r, 'bite') }
       if (!e.foe.boss) a.foe = null; // 梅花A 咬完不走
     },
-    save(e, a) { ok(a.lie.includes(e.i) && a.us.includes(e.by), '拖他回来的人站在那条路上'); c[e.i].w = 'rest' },
+    save(e, a) { ok(a.lie.includes(e.i) && a.us.includes(e.by), '拖他回来的人站在那条路上'); c[e.i].w = 'hand'; hand.push(e.i) },
     gone(e, a) { ok(a.lie.includes(e.i), '本来就躺着'); lose(e.i, c[e.i].by, 'gone') }, // 真没了，还算在砍倒他的那个头上
     carry(e, a) { c[e.i].w = 'rest'; a.fell = a.fell.filter(i => i !== e.i) },
     more(e) { more = e.n }, won() { phase = 'won' }, lost() { phase = 'lost' },
