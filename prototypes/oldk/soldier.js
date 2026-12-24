@@ -80,7 +80,8 @@ function draw(c, x, y, o = {}) {
   // 另一只手
   if (!o.nohand) { const bx = -side * (w / 2 + 2), by = topY + (z === 0 ? 7 : 9); g.line(-side * (w / 2 - 1), topY + 4, bx, by, 3, o.mono || C.ink, o.top); g.line(-side * (w / 2 - 1), topY + 4, bx, by, 1, o.mono || (foe ? C.z1 : king ? C.p2 : C.s1), o.top); if (tr === 3) g.spr('dagger', bx, by, { ...ex, ax: 3, ay: 10, rot: -swing }); else if (!foe && !king && A.b) g.spr(A.b, bx - (A.b === 'bag' ? 1 : 2), by + (A.b === 'bag' ? 9 : 5), ex); g.spr(foe ? 'hand_foe' : 'hand', bx, by + 2, { ...ex, ax: 2 }) }
   // 头
-  const hb = topY + 2 + (wk ? 0 : 0), f = o.face || (Math.sin(t * .9 + ph * 3) > .985 ? 'blink' : 'idle');
+  const hb = topY + (z < 2 || king ? 2 : 1), // 大个子的头抬高一格，下巴别贴着胸口的字
+     f = o.face || (Math.sin(t * .9 + ph * 3) > .985 ? 'blink' : 'idle');
   if (king) {
     const ky = hb + (c.s === 1 ? 5 : 3); g.spr('king' + c.s, 0, ky, { ...ex, ay: 14 }); g.spr('kf_' + f, 0, ky - 7, { ...ex, ay: 7 }); if (c.s === 3 && f !== 'dead') g.spr('patch', 2, ky - 8, { ...ex, ay: 4 });
     if (!o.nocrown) g.spr('crown', 0, ky - 11, { ...ex, map: map || SUIT[c.s] });

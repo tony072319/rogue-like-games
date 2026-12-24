@@ -120,25 +120,30 @@ function Lab(A) {
   // 取料。'card' 轮着来；'<gong' 是倒着放；'s-3' 是三弦第 -3 个音
   function get(k) {
     if (bank[k]) return bank[k]; let d; if (k[0] === '<') { d = Float32Array.from(get(k.slice(1)).getChannelData(0)).reverse() } else if (/^[sp]-?\d+$/.test(k)) d = trimUp(string(k[0], +k.slice(1)), true); else { const [name, v] = k.split(':'), [len, f] = MAKE[name]; d = new Float32Array(Math.ceil(len * sr)); f(d, dice(1009 + name.charCodeAt(0) * 7919 + name.charCodeAt(1) * 104729 + (+v || 0) * 7907)); trimUp(d) }
-    const b = A.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return bank[k] = b;
+    return keep(k, d);
   }
+  const keep = (k, d) => { const b = A.createBuffer(1, d.length, sr); b.getChannelData(0).set(d); return bank[k] = b };
   const pickOne = k => { const n = MAKE[k] && MAKE[k][2]; return n ? k + ':' + (turn[k] = ((turn[k] || 0) + 1) % n) : k };
-  return { get, one: k => get(pickOne(k)), names: Object.keys(MAKE).flatMap(k => MAKE[k][2] ? Array.from({ length: MAKE[k][2] }, (_, i) => k + ':' + i) : [k]) };
+  // names 是要预先算好的单子。弦的上下头照实际用到的定：少一根，用到它时就得现算，会顿一下（test/sound.js 会核对）
+  const row = (k, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => k + (lo + i));
+  return { get, keep, one: k => get(pickOne(k)), names: [...Object.keys(MAKE).flatMap(k => MAKE[k][2] ? row(k + ':', 0, MAKE[k][2] - 1) : [k]), ...row('s', -5, 14), ...row('p', 0, 24)] };
 }
 
 // ==================== 音效 ====================
 const up = i => i < 10 ? i : 8 + i % 3; // 连着响就一级级往上；到顶了在上头打转，不再往上钻耳朵
-const st = n => 2 ** (n / 12), GO = .2; // st：高 n 个半音是几倍。GO：“开打”那一锤在第几秒
+const st = n => 2 ** (n / 12), GO = .19; // st：高 n 个半音是几倍。GO：“开打”那一锤在第几秒，画面上第一刀也是这时候落
 // 弦上的音遇到 p（整体高低）时，找最近的那个音级，免得跑调
 const near = (n, q) => { if (q === 1) return n; const f = Math.log2(hz(n) * q); let b = n, e = 9; for (let k = n - 12; k <= n + 12; k++) { const x = Math.abs(Math.log2(hz(k)) - f); if (x < e) { e = x; b = k } } return b };
 // 每个名字：[多响, 混响多少, 把曲子压到几成, 压几秒]。写了后两样的是要紧的声音，再挤也不会被掐掉
 const MIX = {
-  pick: [.22, .08], drop: [.49, .1], stand: [.43, .12], back: [.15, .08], no: [.39, .06], sel: [.37, .06], ok: [.4, .12], go: [.34, .2], flip: [.24, .12], march: [.34, .1], draw: [.14, .1],
-  hit: [.9, .1], big: [.67, .16], block: [.74, .12], kill: [.29, .16], rip: [.57, .12], run: [.42, .22], flush: [.44, .24], stack: [.37, .14], heal: [.27, .3], boom: [.78, .22], splash: [.26, .14],
-  bite: [.66, .1, .3, .6], turn: [.37, .16, .3, 1.1], phew: [.25, .2], doom: [.44, .4, .02, 2.6], down: [.52, .35, .08, 2], beat: [.32, .1, .3, .7], save: [.37, .3, .3, 1], gone: [.49, .35, .06, 2.2],
-  up: [.34, .2], wash: [.21, .14], take: [.35, .16], fire: [.46, .16], rule: [.55, .35, .2, 1.4], crown: [.41, .3, .1, 2], watch: [1, .75, .2, 1.6], blow: [.29, .25, .02, 1.8], roar: [.5, .3, .15, 1.6],
-  win: [.39, .25, .08, 1.7], lose: [.65, .3, .02, 2.4], one: [.33, .25],
+  pick: [.22, .08], drop: [.49, .1], stand: [.44, .12], back: [.15, .08], no: [.38, .06], sel: [.38, .06], ok: [.4, .12], go: [.32, .2], flip: [.24, .12], march: [.37, .1], draw: [.14, .1],
+  hit: [.79, .1], big: [.72, .16], block: [.83, .12], kill: [.29, .16], rip: [.49, .12], run: [.39, .22], flush: [.44, .24], stack: [.37, .14], heal: [.27, .3], boom: [.84, .22], splash: [.25, .14],
+  bite: [.67, .1, .3, .6], turn: [.37, .16, .3, 1.1], phew: [.25, .2], doom: [.45, .4, .02, 2.6], down: [.48, .35, .08, 2], beat: [.32, .1, .3, .7], save: [.37, .3, .3, 1], gone: [.49, .35, .06, 2.2],
+  up: [.34, .2], wash: [.2, .14], take: [.34, .16], fire: [.46, .16], rule: [.53, .35, .2, 1.4], crown: [.39, .3, .1, 2], watch: [1, .75, .2, 1.6], blow: [.31, .25, .02, 1.8], roar: [.51, .3, .15, 1.6],
+  win: [.43, .25, .08, 1.7], lose: [.66, .3, .02, 2.4], one: [.34, .25],
 };
+// 谁一响，就把谁的余音收掉：悬着的那口气一揭晓就断；更夫一敲，“开打”那声锣让开
+const CUTS = { turn: 'turn', phew: 'turn', doom: 'turn', watch: 'go' };
 // a(料, 第几秒, 多响, 快慢, o) 摆一样料；p(第几个音, 第几秒, 多响, o) 拨一下琵琶；s(…) 拨一下三弦。o 里能写什么，看 put()
 const FX = ({ a, p, s }) => ({
   // —— 手上的 ——
@@ -149,7 +154,7 @@ const FX = ({ a, p, s }) => ({
   no() { a('knock', 0, .9, .8); a('knock', .1, .75, .71); s(-1, 0, .3, { cut: .14 }) },
   sel() { a('stick', 0, 1, 1.05); a('card', 0, .25, 1.5) },
   ok() { a('knock', 0, .7, 1.15); a('tile', .004, .4, .85); p(10, .01, .5, { cut: .32 }) },
-  go() { [0, .062, .112, .155].forEach((t, k) => { a('tom', t, .4 + k * .13, 1 + k * .03); a('stick', t, .2 + k * .06, .6) }); a('drum', GO, 1.1); a('gong', GO, .32, 1); a('card', GO, .8, .8); a('seed', GO, .5) }, // 一把撒开的鼓点，落在 GO 那一下，正好赶上第一刀
+  go() { [0, .06, .108, .148].forEach((t, k) => { a('tom', t, .4 + k * .13, 1 + k * .03); a('stick', t, .2 + k * .06, .6) }); a('drum', GO, 1.1); a('gong', GO, .32, 1); a('card', GO, .8, .8); a('seed', GO, .5) }, // 一把撒开的鼓点，落在 GO 那一下，正好赶上第一刀
   flip(i) { a('slide', 0, .5, .85); a('card', .085, .85, .9); s(up(i), .088, .7, { cut: .34 }) },
   march(i) { const r = i % 2 ? 1.08 : 1; for (const [t, v] of [[0, 1], [.17, .8]]) { a('felt', t, v, 1.35 * r + t * .5); a('card', t + .003, .25 * v, .72) } },
   draw(i) { a('slide', 0, .85, 1 + .02 * up(i)); p(8 + up(i), .07, .5, { cut: .3 }) },
@@ -222,8 +227,8 @@ const LINE = {
 };
 // 鼓点里一个字母是一样东西：[料, 多响, 快慢]。D 闷鼓 d 敲桌子 k 梆子 t 搪瓷缸当小锣 c 瓜子当钹 G 锣 L 低锣 x 麻将牌 f 火星子
 const BEAT = { D: ['drum', .9, 1], d: ['tom', .5, 1], k: ['bang', .5, 1], t: ['mug', .16, 1], c: ['seed', .3, 1], G: ['gong', .3, .9], L: ['low', .45, 1], x: ['tile', .35, .8], f: ['spark', .35, 1] };
-// 每段：一分钟几拍、多响、混响多少
-const TUNE = { title: [104, .35, .4], think: [96, .29, .5], fight: [132, .26, .22], boss: [112, .32, .25], camp: [80, .34, .6], win: [126, .27, .3], lose: [84, .41, .5] };
+// 每段：一分钟几拍、多响、混响多少。开打是 150 拍：画面上每路对砍隔 0.4 秒，刀正好落在拍子上
+const TUNE = { title: [104, .35, .4], think: [96, .29, .5], fight: [150, .25, .22], boss: [112, .32, .25], camp: [80, .34, .6], win: [126, .27, .3], lose: [84, .41, .5] };
 
 function kit(A) {
   const L = Lab(A), R = dice(20261224), amp = (v, to) => { const g = A.createGain(); g.gain.value = v; if (to) g.connect(to); return g };
@@ -231,23 +236,34 @@ function kit(A) {
   const master = amp(1, A.destination), clip = A.createWaveShaper(), fit = amp(1 / 2.5, clip), glue = A.createDynamicsCompressor(), cutLow = A.createBiquadFilter(), sfx = amp(1, cutLow), mus = amp(1, cutLow), rev = A.createConvolver(), room = amp(1, cutLow);
   { const C = new Float32Array(4097); for (let j = 0; j < 4097; j++) { const x = (j / 2048 - 1) * 2.5, y = Math.abs(x); C[j] = y < .78 ? x : Math.sign(x) * (.78 + .19 * Math.tanh((y - .78) / .19)) } clip.curve = C }
   cutLow.type = 'highpass'; cutLow.frequency.value = 38; glue.threshold.value = -14; glue.ratio.value = 4; glue.knee.value = 10; glue.attack.value = .003; glue.release.value = .16;
-  cutLow.connect(glue); const level = amp(.78, fit); glue.connect(level); clip.connect(master); rev.connect(room);
+  const level = amp(.78, fit); cutLow.connect(glue); glue.connect(level); clip.connect(master); rev.connect(room); // level：压缩器自己会把整体抬高，这里收回来
   // 屋子的回声：一秒多一点，越往后越闷。这一段得按设备的采样率算
-  { const hz = A.sampleRate, n = Math.floor(hz * 1.25), b = A.createBuffer(2, n, hz); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), r = dice(31 + c * 57); let lp = 0, k = 0, e = 0; for (let j = Math.floor(hz * .012); j < n; j++) { if (!(j & 15) || !e) { k = .55 - .42 * j / n; e = (1 - j / n) ** 2.6 } lp += (r() * 2 - 1 - lp) * k; d[j] = lp * e } for (const [t, v] of [[.011, .7], [.019, -.55], [.029, .45], [.041, -.35]]) d[Math.floor(hz * (t + c * .0023))] += v * 1.6 } rev.buffer = b }
+  {
+    const rate = A.sampleRate, n = Math.floor(rate * 1.25), b = A.createBuffer(2, n, rate);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c), r = dice(31 + c * 57); let lp = 0, k = 0, e = 0;
+      for (let j = Math.floor(rate * .012); j < n; j++) { if (!(j & 15) || !e) { k = .55 - .42 * j / n; e = (1 - j / n) ** 2.6 } lp += (r() * 2 - 1 - lp) * k; d[j] = lp * e }
+      for (const [t, v] of [[.011, .7], [.019, -.55], [.029, .45], [.041, -.35]]) d[Math.floor(rate * (t + c * .0023))] += v * 1.6; // 头几下是从墙上弹回来的
+    }
+    rev.buffer = b;
+  }
 
   // ---- 把料摆出去
   let cur = null, quiet = false; // cur：这会儿往哪一组里摆
-  // o 里能写：from、ft 从几倍音高滑进来、滑几秒；to、gd、gt 滑到几倍、几秒后开始、滑几秒；r 整个快慢；cut 几秒掐住；in 几秒才起来；skip 从料的第几秒放起；wob 揉弦 [一秒几下, 多大]
   function put(buf, dt, v, r, o = {}) {
-    if (quiet || !(v > 0)) return; const g = cur, t = g.t + dt, S = A.createBufferSource(), e = amp(v, g.out), q = S.playbackRate, skip = o.skip || 0, ft = o.from ? o.ft || .08 : 0; r *= o.r || 1; S.buffer = buf; S.connect(e);
-    q.setValueAtTime(r * (o.from || 1), t); if (ft) q.exponentialRampToValueAtTime(r, t + ft);
-    if (o.to) { const t1 = t + Math.max(o.gd || 0, ft); q.setValueAtTime(r, t1); q.exponentialRampToValueAtTime(r * o.to, t1 + o.gt) }
-    if (o.wob) for (let k = 0; k < 12; k++) q.linearRampToValueAtTime(r * (1 + (k % 2 ? -1 : 1) * o.wob[1] * Math.min(1, k / 3)), t + Math.max(.07, ft) + k * .5 / o.wob[0]);
-    if (o.in) { e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + o.in) }
-    let end = t + (buf.duration - skip) / (r * Math.min(1, o.to || 1)); if (o.cut) { e.gain.setTargetAtTime(0, t + o.cut * .6, o.cut * .12); end = Math.min(end, t + o.cut * 1.6) }
+    if (quiet || !(v > 0)) return;
+    const g = cur, t = g.t + dt, S = A.createBufferSource(), e = amp(v, g.out), q = S.playbackRate, skip = o.skip || 0, ft = o.from ? o.ft || .08 : 0; r *= o.r || 1; S.buffer = buf; S.connect(e); // r 整个快慢；skip 从料的第几秒放起
+    q.value = r * (o.from || 1); q.setValueAtTime(q.value, t); // 先直接写上 value：快慢是一小截一小截读的，不写的话开头两毫秒会按原速放，听着像咔一下
+    if (ft) q.exponentialRampToValueAtTime(r, t + ft); // from、ft：从几倍音高滑进来，滑几秒
+    if (o.to) { const t1 = t + Math.max(o.gd || 0, ft); q.setValueAtTime(r, t1); q.exponentialRampToValueAtTime(r * o.to, t1 + o.gt) } // to、gd、gt：滑到几倍，几秒后开始，滑几秒
+    if (o.wob) for (let k = 0; k < 12; k++) q.linearRampToValueAtTime(r * (1 + (k % 2 ? -1 : 1) * o.wob[1] * Math.min(1, k / 3)), t + Math.max(.07, ft) + k * .5 / o.wob[0]); // wob：揉弦 [一秒几下, 多大]
+    if (o.in) { e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(v, t + o.in) } // in：几秒才起来
+    let end = t + (buf.duration - skip) / (r * Math.min(1, o.to || 1));
+    if (o.cut) { e.gain.setTargetAtTime(0, t + o.cut * .6, o.cut * .12); end = Math.min(end, t + o.cut * 1.6) } // cut：几秒掐住
     S.start(t, skip); if (o.cut) S.stop(end); g.end = Math.max(g.end, end); g.src.push(S);
   }
-  const a = (k, dt, v, r = 1, o) => put(L.one(k), dt, v * (.94 + .12 * R()), r * cur.p * (.99 + .02 * R()), o), p = (n, dt, v, o) => put(L.get('p' + near(n, cur.p)), dt, v, 1, o), s = (n, dt, v, o) => put(L.get('s' + near(n, cur.p)), dt, v, 1, o);
+  const a = (k, dt, v, r = 1, o) => put(L.one(k), dt, v * (.94 + .12 * R()), r * cur.p * (.99 + .02 * R()), o); // 每次轻重快慢差一丝丝，才不像机器
+  const p = (n, dt, v, o) => put(L.get('p' + near(n, cur.p)), dt, v, 1, o), s = (n, dt, v, o) => put(L.get('s' + near(n, cur.p)), dt, v, 1, o);
   const fx = FX({ a, p, s });
 
   // ---- 音效
@@ -257,15 +273,14 @@ function kit(A) {
   function play(name, o = {}) {
     const M = MIX[name]; if (!M || quiet) return; const t = Math.max(A.currentTime + .004, .09), key = M[2] != null; // 浏览器的压缩器刚开机那一会儿是闷的，头一声让一让
     live = live.filter(g => g.end > t || (g.out.disconnect(), g.wet.disconnect(), false));
-    // 同一下喊了两遍，只响一次；挨得很近的，一个比一个轻；同名的最多留四个
-    const same = live.filter(g => g.name === name && !g.dead), close = same.filter(g => t - g.t < .06).length; if (close && t - same[same.length - 1].t < .02) return; if (same.length > 3) hush(same[0], t);
-    // 悬着的那口气，一揭晓就断
-    if (name === 'turn' || name === 'phew' || name === 'doom') for (const g of live) if (g.name === 'turn') hush(g, t);
+    // 一模一样的同时喊两遍，只响一次（两边互砍音高不同，都要响）；挨得很近的，一个比一个轻；同名的最多留五个
+    const id = name + ' ' + o.i + ' ' + o.p, same = live.filter(g => g.name === name && !g.dead), close = same.filter(g => t - g.t < .06); if (close.some(g => g.id === id && t - g.t < .02)) return; if (same.length > 4) hush(same[0], t);
+    if (CUTS[name]) for (const g of live) if (g.name === CUTS[name]) hush(g, t);
     // 太挤了：先收不要紧的，从最老的收起；还挤，要紧的也收
     let n = me.busy; const thin = (cap, all) => { for (const g of live) { if (n < cap) return; if (!g.dead && (all || !g.key)) { n -= g.src.length; hush(g, t) } } }; thin(MAX); thin(MAX + 12, true);
-    const out = amp(M[0] * (o.v == null ? 1 : o.v) * (1 - .15 * Math.min(4, close))), wet = amp(M[1], rev); out.connect(wet);
+    const out = amp(M[0] * (o.v == null ? 1 : o.v) * (1 - .15 * Math.min(4, close.length))), wet = amp(M[1], rev); out.connect(wet);
     if (o.x && A.createStereoPanner) { const w = A.createStereoPanner(); w.pan.value = Math.max(-1, Math.min(1, o.x)); out.connect(w); w.connect(sfx) } else out.connect(sfx);
-    cur = { name, t, p: o.p || 1, out, wet, end: t, src: [], key }; live.push(cur); if (key) duck(M[2], M[3], t); if (name === 'go') goAt = t;
+    cur = { name, id, t, p: o.p || 1, out, wet, end: t, src: [], key }; live.push(cur); if (key) duck(M[2], M[3], t); if (name === 'go') goAt = t;
     fx[name](o.i == null ? +(name === 'watch') : Math.max(0, Math.floor(o.i) || 0));
   }
 
@@ -273,19 +288,47 @@ function kit(A) {
   let mode = 'off', lay = null, old = [], page = [], pos = 0, next = 0, bpm = 100, goAt = -9; const last = {};
   const any = k => { const n = LINE[k].length; let i = Math.floor(R() * n); if (i === last[k]) i = (i + 1) % n; last[k] = i; return LINE[k][i] }; // 不连着抽到同一句
   const at = n => page[n] || (page[n] = []);
-  function sing(n0, line, who, v, o = {}, skip = 0) { // 把一句写进谱子。skip：中间的音有几成机会不弹，留白
+  const HOW = { '/': { from: st(-2), ft: .1 }, '\\': { from: st(1), ft: .16 }, '~': { wob: [5.2, .007] } };
+  // 把一句写进谱子。skip：中间的音有几成机会不弹，留白
+  function sing(n0, line, who, v, o = {}, skip = 0) {
     const W = line.split(' '), on = W.map((w, k) => w === '.' ? -1 : k).filter(k => k >= 0);
-    for (const k of on) { const m = W[k], deg = +m.replace(/[^\d-]/g, ''), h = m[0]; if (skip && k !== on[0] && k !== on[on.length - 1] && R() < skip) continue;
-      const orn = h === '/' ? { from: st(-2), ft: .1 } : h === '\\' ? { from: st(1), ft: .16 } : h === '~' ? { wob: [5.2, .007] } : {}, loud = v * (h === '!' ? 1.25 : 1) * (.9 + .2 * R()); at(n0 + k).push(h === '=' ? () => { for (let j = 0; j < 13; j++) who(deg, j * .07 + .008 * R(), loud * (.12 + .034 * j), { cut: .2 }) } : () => who(deg, .01 * R(), loud, Object.assign({}, o, orn))); if (h === '!' && who === s) at(n0 + k).push(() => p(deg + 5, .014, v * .4, o)); if (h === '~' && who === s && R() < .5) at(n0 + k + 3).push(() => p(deg + 10, 0, v * .2, { in: .01 })) } // 收尾的长音后头，隔一会儿飘一个高的
+    for (const k of on) {
+      if (skip && k !== on[0] && k !== on[on.length - 1] && R() < skip) continue;
+      const h = W[k][0], deg = +W[k].replace(/[^\d-]/g, ''), loud = v * (h === '!' ? 1.25 : 1) * (.9 + .2 * R()), how = Object.assign({}, o, HOW[h]), cell = at(n0 + k);
+      if (h === '=') cell.push(() => { for (let j = 0; j < 13; j++) who(deg, j * .07 + .008 * R(), loud * (.12 + .034 * j), { cut: .2 }) }); else cell.push(() => who(deg, .01 * R(), loud, how));
+      if (who === s && h === '!') cell.push(() => p(deg + 5, .014, v * .4, o));
+      if (who === s && h === '~' && R() < .5) at(n0 + k + 3).push(() => p(deg + 10, 0, v * .2, { in: .01 })); // 收尾的长音后头，隔一会儿飘一个高的
+    }
   }
   const beat = (n0, line, v = 1) => [...line.replace(/ /g, '')].forEach((c, k) => { if (c !== '.') { const [m, w, r] = BEAT[c]; at(n0 + k).push(() => a(m, 0, v * w, r)) } });
   const SCORE = { // 排出下一轮
-    title() { [['qi', 'k...kk..........'], ['cheng', '....d.......d...'], ['zhuan', 'D.......d...dd..'], ['he', '....t...D.......'], ['qi', 'D...kk......d...'], ['cheng', 'c.c.d...c.c.d.t.'], ['zhuan', 'D.c.d.c.D.c.dd..'], ['he', 'D...t...D...k.kk']].forEach(([k, d], j) => { sing(j * 16, any(k), s, 1, {}, .08); beat(j * 16, d, .55); if (j > 3) sing(j * 16 + 8, '. . . . ' + [10, 8, 9, 10][j - 4] + ' . . .', p, .3) }) },
+    title() {
+      const plan = ['qi', 'cheng', 'zhuan', 'he', 'qi', 'cheng', 'zhuan', 'he'], drum = ['k...kk..........', '....d.......d...', 'D.......d...dd..', '....t...D.......', 'D...kk......d...', 'c.c.d...c.c.d.t.', 'D.c.d.c.D.c.dd..', 'D...t...D...k.kk'];
+      plan.forEach((k, j) => { sing(j * 16, any(k), s, 1, {}, .08); beat(j * 16, drum[j], .55); if (j > 3) sing(j * 16 + 8, '. . . . ' + [10, 8, 9, 10][j - 4] + ' . . .', p, .3) });
+    },
+    // 最静的一段：弹两句，空一句
     think() { ['qi', 'cheng', 0, 'zhuan', 'he', 0].forEach((k, j) => { if (k) sing(j * 16, any(k), s, 1, {}, .22); else beat(j * 16, j > 3 ? '....k...kk......' : '........d.......', .4) }); beat(0, 'd...............', .35) },
-    fight() { const f = last.f = ((last.f || 0) + 1) % 4; for (let j = 0; j < 4; j++) { sing(j * 16, LINE.fight[(f + j) % 4], s, 1, { cut: .7 }); beat(j * 16, ['D...DD..D...D.d.', 'D...DD..D.D.D.d.', 'D...DD..D...D.dd', 'D...DD..DdDdDDDD'][j]); beat(j * 16, ['.cc.t.cc.c..t.c.', '.c..t.cc.c..t.c.', '.cc.t.cc.c..t.c.', '.cc.t.cc....t...'][j]) } }, // 仓才台才，锣鼓那一套，家伙换成桌上的
-    boss() { ['boss', 'boss', 'boss', 'rise', 'dark', 'dark', 'boss', 'rise'].forEach((k, j) => { sing(j * 16, any(k), s, 1.1, { cut: 1 }); beat(j * 16, { boss: j % 2 ? 'D..D..D.D..DD.D.' : 'D..D..D.D..D..D.', rise: 'D.D.D.D.DDD.DDDD', dark: j === 4 ? 'D.......D.D.....' : 'D.......D.D...DD' }[k]); beat(j * 16, [j ? '....x.......x..x' : 'L...x.......x..x', '..x...x...x...x.', '....x...G...x..x', '..x...x...x...x.', 'L.....x.......x.', '......x.......x.', 'G...x.......x..x', '..x...x...x...x.'][j]) }) },
-    camp() { [0, 1, 2, 3].forEach(j => { sing(j * 16, any('camp'), (n, dt, v, o) => { const r = ((n % 5) + 5) % 5 === 1 ? st(.45) : 1; p(n, dt, v, Object.assign({ r }, o)); p(n, dt + .02, v * .5, { r: r * st(-.18) }); s(n - 5, dt, v * .5, { r }) }, 1); beat(j * 16, j % 2 ? '......f......f..' : 'd...f......f....', .6); if (j === 3) at(j * 16 + 4).push(() => a('<gong', 0, .3, .5, { skip: .2, in: 1.4 })) }) },
-    win() { const soft = last.w = !last.w; LINE.win.forEach((w, j) => { sing(j * 16, w, p, 1); if (j % 2) sing(j * 16, w, s, .45); sing(j * 16, LINE.under[j], s, .8, { cut: .6 }); beat(j * 16, soft ? ['D.c.t.c.D.c.t.c.', 'D.c.t.c.D.c.t.c.', 'D.c.t.c.D.c.t.dd', 'D.c.t.c.D...t...'][j] : ['d...k...d...k.k.', 'd...k...d...k...', 'd...k...d...k.k.', 'd...k...D.......'][j], .6) }) }, // 一圈热闹一圈松
+    // 仓才台才，锣鼓那一套，家伙换成桌上的。一回合只响几秒，所以每次换一句起头
+    fight() {
+      const drum = ['D...DD..D...D.d.', 'D...DD..D.D.D.d.', 'D...DD..D...D.dd', 'D...DD..DdDdDDDD'], top = ['.cc.t.cc.c..t.c.', '.c..t.cc.c..t.c.', '.cc.t.cc.c..t.c.', '.cc.t.cc....t...'], f = last.f = ((last.f || 0) + 1) % 4;
+      for (let j = 0; j < 4; j++) { sing(j * 16, LINE.fight[(f + j) % 4], s, 1, { cut: .7 }); beat(j * 16, drum[j]); beat(j * 16, top[j]) }
+    },
+    boss() {
+      const plan = ['boss', 'boss', 'boss', 'rise', 'dark', 'dark', 'boss', 'rise'], drum = ['D..D..D.D..D..D.', 'D..D..D.D..DD.D.', 'D..D..D.D..D..D.', 'D.D.D.D.DDD.DDDD', 'D.......D.D.....', 'D.......D.D...DD', 'D..D..D.D..D..D.', 'D.D.D.D.DDD.DDDD'];
+      const top = ['L...x.......x..x', '..x...x...x...x.', '....x...G...x..x', '..x...x...x...x.', 'L.....x.......x.', '......x.......x.', 'G...x.......x..x', '..x...x...x...x.'];
+      plan.forEach((k, j) => { sing(j * 16, any(k), s, 1.1, { cut: 1 }); beat(j * 16, drum[j]); beat(j * 16, top[j]) });
+    },
+    // 诡异：两把琵琶差一丝丝，第二个音级故意不准，每圈末了锣倒着放
+    camp() {
+      const odd = (n, dt, v, o) => { const r = ((n % 5) + 5) % 5 === 1 ? st(.45) : 1; p(n, dt, v, Object.assign({ r }, o)); p(n, dt + .02, v * .5, { r: r * st(-.18) }); s(n - 5, dt, v * .5, { r }) };
+      for (let j = 0; j < 4; j++) { sing(j * 16, any('camp'), odd, 1); beat(j * 16, j % 2 ? '......f......f..' : 'd...f......f....', .6) }
+      at(52).push(() => a('<gong', 0, .3, .5, { skip: .2, in: 1.4 }));
+    },
+    // 一圈热闹一圈松
+    win() {
+      const busy = ['D.c.t.c.D.c.t.c.', 'D.c.t.c.D.c.t.c.', 'D.c.t.c.D.c.t.dd', 'D.c.t.c.D...t...'], easy = ['d...k...d...k.k.', 'd...k...d...k...', 'd...k...d...k.k.', 'd...k...D.......'], drum = (last.w = !last.w) ? busy : easy;
+      LINE.win.forEach((w, j) => { sing(j * 16, w, p, 1); if (j % 2) sing(j * 16, w, s, .45); sing(j * 16, LINE.under[j], s, .8, { cut: .6 }); beat(j * 16, drum[j], .6) });
+    },
     lose() { if (last.lost) { page = null; return } last.lost = 1; sing(0, LINE.lose[0], s, 1.1); at(16).push(() => { s(-5, 0, 1.1); a('low', 0, .6); a('drum', 0, .7, .9) }) },
   };
   function music(m) {
@@ -320,15 +363,20 @@ function wake() { // 只有手指碰屏幕时叫得醒：iPhone 第一次出声�
   if (!ctx || away() || ctx.state === 'running') return;
   try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); ctx.resume().then(() => { const q = late; late = null; if (q && Date.now() - q.t < 900) Snd.play(q.n, q.o) }, () => {}) } catch (e) {}
 }
-const sync = () => { if (!ctx) return; if (away()) ctx.suspend(); else wake() };
-// 料一点一点先算好，免得头一回用到时顿一下。短的排前头
+const sync = () => { if (!ctx) return; if (away()) try { ctx.suspend().catch(() => {}) } catch (e) {} else wake() }; // 来电话的时候 iPhone 会不让停，不理它
+// 料先算好，免得头一回用到时顿一下。放到后台线程里算，画面一点不卡；网页不让开后台线程，就在页面里算一会儿歇四倍
 let warmed = false;
 function warm() {
   const OC = root.OfflineAudioContext || root.webkitOfflineAudioContext; if (warmed || !OC) return; warmed = true;
-  try {
-    const L = Lab(new OC(1, 1, sr)), todo = L.names.slice(); for (let i = 22; i >= 5; i--) todo.push('p' + i); for (let i = 10; i >= -5; i--) todo.push('s' + i);
-    const step = () => { const t = Date.now(); while (todo.length && Date.now() - t < 6) L.get(todo.shift()); if (todo.length) setTimeout(step, 30) }; setTimeout(step, 150);
-  } catch (e) {}
+  const L = Lab(new OC(1, 1, sr)), todo = L.names.slice();
+  const here = () => { const t = Date.now(); do L.get(todo.shift()); while (todo.length && Date.now() - t < 6); if (todo.length) setTimeout(here, Math.max(30, 4 * (Date.now() - t))) };
+  try { // 后台线程里没有这个文件，把算料要用的几样原样抄过去
+    const job = () => { const L = Lab({ createBuffer: (c, n) => { const d = new Float32Array(n); return { getChannelData: () => d } } }); onmessage = e => { for (const k of e.data) postMessage([k, L.get(k).getChannelData(0)]); postMessage([]) } };
+    const code = `'use strict'; const sr = ${sr}, TAU = ${TAU}, bank = {}, SCALE = [${SCALE}], hz = ${hz}, dice = ${dice}, ramp = ${ramp}; ${Lab}; (${job})()`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), W = new root.Worker(url), end = () => { W.terminate(); URL.revokeObjectURL(url) };
+    W.onmessage = e => { const [k, d] = e.data; if (!k) end(); else if (!bank[k]) L.keep(k, d) };
+    W.onerror = e => { e.preventDefault(); end(); here() }; W.postMessage(todo);
+  } catch (e) { setTimeout(here, 150) }
 }
 const Snd = {
   muted: false, names: Object.keys(MIX), tunes: ['off', ...Object.keys(TUNE)], kit,
@@ -343,7 +391,7 @@ const Snd = {
     } catch (e) {}
   },
   play(n, o) { if (!K || Snd.muted || away()) return; if (ctx.state !== 'running') { late = { n, o, t: Date.now() }; return } try { K.play(n, o) } catch (e) {} }, // 手机上要等手指抬起才通：先记着，一通就补上
-  music(m) { want = m; if (K) try { K.music(m) } catch (e) {} else warm() },
+  music(m) { want = m; try { if (K) K.music(m); else warm() } catch (e) {} },
   mute(v) { Snd.muted = !!v; if (K) K.mute(Snd.muted) },
   pause(h) { held = !!h; sync() },
 };

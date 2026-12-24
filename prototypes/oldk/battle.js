@@ -227,7 +227,7 @@ function* splash(e) {
 // 没人挡的冲进牌堆，一张张咬，翻开看是谁
 let reveal = null;
 function* bite(e) {
-  const q = V.lane[e.lane], f = Q[q.foe]; q.foe = null; if (f) { f.walk = 16; f.face = 'fierce'; F.to(f, { x: L.deckX, y: L.deckY - 2 }, .42, 'in'); play('march', { v: .8 }); yield .42; f.walk = 0; f.dying = 1 }
+  const q = V.lane[e.lane], f = Q[q.foe]; q.foe = null; if (f) { f.dying = 1; f.walk = 16; f.face = 'fierce'; F.to(f, { x: L.deckX, y: L.deckY - 2 }, .42, 'in'); play('march', { v: .8 }); yield .42; f.walk = 0 }
   F.shake(5); play('bite'); F.burst(L.deckX, L.deckY - 20, 22, C.red, .3); F.shred(L.deckX, L.deckY - 18, 10); let k = 0;
   if (f) { F.to(f, { up: 14, melt: 1 }, .3); setTimeoutF(.3, () => f.vis = false) }
   for (const x of e.cards) {
@@ -330,7 +330,7 @@ function keepMarks() { // 谁留下：每个人头上写着，没露面的怪里
 const SK3 = D.swap({ wht: 'org', ink: 'blk' });
 function hand() {
   const lie = phase === 'place' && !ghost ? B.c.find(c => c.w === 'lie') : null, need = lie && pv && !pv.lane.some(x => x.save != null) ? lie.s : -1; // 躺着的老K 等谁来拖
-  V.hand.forEach(i => { const a = A[i]; if (!a.vis || (drag && drag.on && drag.i === i)) return; const can = phase === 'place'; const hop = talk && talk.key === 'run0' && a.c.r > 3 && a.c.r < 7 && (a.c.r !== 5 || a.c.s === 3) ? Math.round(Math.max(0, Math.sin(t * 5 - a.c.r * .9)) * 5) : need >= 0 && (a.c.s === need || a.c.t === 4) ? Math.round(Math.max(0, Math.sin(t * 6)) * 4) : 0; UI.card(a.c, Math.round(a.x), Math.round(a.y) - hop, { sx: a.sx, sel: sel === i, map: 0 }); if (!can && phase !== 'intro') D.dith(Math.round(a.x) - 13, Math.round(a.y) - 37, 27, 37, C.blk, .35, 1) });
+  V.hand.forEach((i, k) => { const a = A[i], nx = A[V.hand[k + 1]], vis = nx && nx.vis && !(drag && drag.on && drag.i === V.hand[k + 1]) ? Math.round(nx.x - a.x) : 28; if (!a.vis || (drag && drag.on && drag.i === i)) return; const can = phase === 'place'; const hop = talk && talk.key === 'run0' && a.c.r > 3 && a.c.r < 7 && (a.c.r !== 5 || a.c.s === 3) ? Math.round(Math.max(0, Math.sin(t * 5 - a.c.r * .9)) * 5) : need >= 0 && (a.c.s === need || a.c.t === 4) ? Math.round(Math.max(0, Math.sin(t * 6)) * 4) : 0; UI.card(a.c, Math.round(a.x), Math.round(a.y) - hop, { sx: a.sx, sel: sel === i, map: 0, vis }); if (!can && phase !== 'intro') D.dith(Math.round(a.x) - 13, Math.round(a.y) - 37, 27, 37, C.blk, .35, 1) });
 }
 // 常驻的信息：老K 在哪、没露面的怪、牌堆、死了几张、说话的框、大按钮
 function hud() {

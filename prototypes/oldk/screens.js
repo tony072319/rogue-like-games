@@ -31,13 +31,13 @@ const arrow = (x, y) => { y += Math.sin(t * 8) > 0 ? 1 : 0; for (let j = 0; j < 
 const STAND = [[], [2], [1, 3], [1, 2, 3], [0, 1, 3, 4], [0, 1, 2, 3, 4]];
 const byRank = (a, b) => a.r - b.r || a.s - b.s || a.id - b.id;
 
-// ---- 小牌：14×17，名册和换规矩用 ----
+// ---- 小牌：14×19，名册和换规矩用 ----
 UI.mini = (c, x, y, o = {}) => {
-  const n = 'mini' + c.r + '_' + c.s + '_' + (c.t ? 1 : 0); if (!D.has(n)) D.make(n, 14, 17, p => {
-    const k = c.r === 13; for (let j = 0; j < 17; j++) for (let i = 0; i < 14; i++) { const a = Math.min(i, 13 - i), b = Math.min(j, 16 - j); if (a + b === 0) continue; p(i, j, a === 0 || b === 0 ? C.ink : a === 1 || b === 1 ? (k ? C.g1 : i === 1 || j === 1 ? C.p2 : C.p0) : C.p1) }
-    const put = (m, x, y, col) => { m = D.mas(m); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (e) p(x + i, y + j, col || e) } }, s = S.str(c.r); put(s === '10' ? 'nT' : 'n' + s, 2, 2, C[S.DARK[c.s]]); put('sip' + c.s, 7, 10); if (c.t) { p(10, 3, C.red); p(11, 3, C.red); p(10, 4, C.red); p(11, 4, C.red) }
+  const n = 'mini' + c.r + '_' + c.s + '_' + (c.t ? 1 : 0); if (!D.has(n)) D.make(n, 14, 19, p => {
+    const k = c.r === 13; for (let j = 0; j < 19; j++) for (let i = 0; i < 14; i++) { const a = Math.min(i, 13 - i), b = Math.min(j, 18 - j); if (a + b === 0) continue; p(i, j, a === 0 || b === 0 ? C.ink : a === 1 || b === 1 ? (k ? C.g1 : i === 1 || j === 1 ? C.p2 : C.p0) : C.p1) }
+    const put = (m, x, y, col) => { m = D.mas(m); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (e) p(x + i, y + j, col || e) } }, s = S.str(c.r); put(s === '10' ? 'nT' : 'n' + s, 2, 2, C[S.DARK[c.s]]); put('sip' + c.s, 7, 12); if (c.t) { p(10, 3, C.red); p(11, 3, C.red); p(10, 4, C.red); p(11, 4, C.red) }
   });
-  const up = o.sel ? 3 : 0; if (o.sel) { D.rect(x - 1, y - up, 16, 17, C.yel, 1); D.rect(x, y - up - 1, 14, 19, C.yel, 1) } D.spr(n, x, y - up, { ax: 0, ay: 0, top: 1, map: o.dead ? UI.GRAY : null }); if (o.off) D.dith(x, y, 14, 17, C.blk, .5, 1);
+  const up = o.sel ? 3 : 0; if (o.sel) { D.rect(x - 1, y - up, 16, 19, C.yel, 1); D.rect(x, y - up - 1, 14, 21, C.yel, 1) } D.spr(n, x, y - up, { ax: 0, ay: 0, top: 1, map: o.dead ? UI.GRAY : null }); if (o.off) D.dith(x, y, 14, 19, C.blk, .5, 1);
 };
 
 // ==================== 一局从头到尾 ====================
@@ -146,7 +146,7 @@ Scr.camp = screen({
     const cs = this.cards(), per = Math.floor((w + 1) / 16), rows = Math.ceil(cs.length / per), tx = this.ids.map(id => D.wrap(R.RULE[id].text, w - 26)), rh = tx.map(l => 19 + l.length * 12), yb = L.H - 32, yc = yb - 8 - rows * 21; let y = yc - 19 - rh.reduce((a, b) => a + b);
     this.ids.forEach((id, k) => { const q = R.RULE[id], on = this.sel === k, h = rh[k]; if (on) D.rect(x0 - 1, y - 1, w + 2, h, C.yel, 1); UI.paper(x0, y, w, h - 2); D.spr('rule' + id, x0 + 11, y + 21, { top: 1 }); D.text(q.name, x0 + 21, y + 2, C.c1, 0); tx[k].forEach((l, i) => D.text(l, x0 + 21, y + 15 + i * 12, C.ink, 0)); const s = q.cost + ' 点牌', tw = D.tw(s); D.rect(x0 + w - tw - 9, y + 2, tw + 6, 12, on ? C.c1 : C.w2, 1); D.text(s, x0 + w - tw - 6, y + 2, C.g2, 0); UI.area('r' + k, x0, y, w, h - 1); y += h });
     const sm = this.sum(), co = this.cost(); D.dith(L.tall ? 0 : x0, yc - 17, L.tall ? W : W - x0, 15, C.blk, .8, 1); seg(this.sel < 0 ? [['先挑一条规矩，再挑扔进火里的牌', C.gry]] : [['扔进火里 ', C.gry], [sm + '', sm >= co ? C.grn : C.org], [' / ' + co + ' 点', C.wht], [sm > co ? '，多了 ' + (sm - co) : sm === co ? '，正好' : '', sm > co ? C.org : C.grn]], x0 + w / 2, yc - 16);
-    cs.forEach((c, i) => { const x = x0 + (i % per) * 16 + Math.max(0, (w - Math.min(per, cs.length) * 16) >> 1), y = yc + Math.floor(i / per) * 21, on = this.pick.has(c.id); UI.mini(c, x, y + 2, { sel: on, off: this.sel < 0 }); UI.area('c' + c.id, x, y, 15, 19, .5) });
+    cs.forEach((c, i) => { const x = x0 + (i % per) * 16 + Math.max(0, (w - Math.min(per, cs.length) * 16) >> 1), y = yc + Math.floor(i / per) * 21, on = this.pick.has(c.id); UI.mini(c, x, y + 1, { sel: on, off: this.sel < 0 }); UI.area('c' + c.id, x, y, 15, 19, .5) });
     UI.button('pay', x0 + w - Math.min(112, w * .5), yb, Math.min(112, w * .5), 26, '扔进火里', { off: this.sel < 0 || sm < co, glow: 1 }); UI.button('no', x0, yb + 2, 64, 22, '不换', { kind: 'dark' });
     UI.bubble(JOKE[this.say], 6, 25, L.tall ? W - 12 : x0 - 14, cl(p.joker[0], 20, (L.tall ? W : x0) - 24));
     F.drawText();

@@ -53,7 +53,7 @@ UI.card = (c, x, y, o = {}) => {
   const top = o.low ? 0 : 1, sx = o.sx == null ? 1 : o.sx, f = o.back ? backImg() : cardImg(c), map = o.dead ? GRAY : o.map || null, e = { top, ax: UI.CW / 2, ay: UI.CH, rot: o.rot || 0, sx, sc: o.sc || 1, map, mono: o.mono, melt: o.melt };
   if (o.shadow) D.dith(x - 13, y - 1, 27, 3, C.blk, .5, top);
   D.spr(f, x, y, e);
-  if (!o.back && c.t && sx > .6 && !o.rot && (o.sc || 1) === 1 && !o.melt) D.text(root.Rules.TRAIT[c.t].name, x, y - 13, o.dead ? C.gry : C.c1, 0, 1, .5);
+  if (!o.back && c.t && sx > .6 && !o.rot && (o.sc || 1) === 1 && !o.melt) { const nm = root.Rules.TRAIT[c.t].name, cut = o.vis && o.vis < 27; D.text(cut ? nm[0] : nm, cut ? x - 14 + (o.vis >> 1) : x, y - 13, o.dead ? C.gry : C.c1, 0, 1, .5) } // 牌挤在一起，只露半张：本事只写头一个字
   if (o.sel) { const w = UI.CW + 2, h = UI.CH + 2, X = Math.round(x - w / 2), Y = Math.round(y - h + 1); D.rect(X + 1, Y, w - 2, 1, C.yel, 1); D.rect(X + 1, Y + h - 1, w - 2, 1, C.yel, 1); D.rect(X, Y + 1, 1, h - 2, C.yel, 1); D.rect(X + w - 1, Y + 1, 1, h - 2, C.yel, 1) }
 };
 // 撕开的半张牌：k＝-1 左半、1 右半
