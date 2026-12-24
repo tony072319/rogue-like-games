@@ -166,8 +166,9 @@ function bite(S) { // 咬一张：牌堆最上面的，手里最大的，歇着�
 const VAL = [], TV = [0, 4, 3, 3, 2, 2, 4], KV = [-400, 0, 45, 75, 97, 113, 125, 134, 141, 147, 152];
 for (let r = 0; r < 14; r++) for (let t = 0; t < 7; t++) VAL[r * 8 + t] = Math.min(r, 12) ** 1.6 / 5 + (r === 12 ? 6 : r === 11 ? 2.5 : 0) + TV[t];
 const kv = k => KV[Math.min(k, 10)];
+const need = () => on(7) ? 1 : T.NEED; // 砍倒几个才升点
 function grown(S, i) { // 和 Rules.grown 一样
-  const r = RK[i], up = Math.max(0, S[KC + i] - T.NEED + 1);
+  const r = RK[i], up = Math.max(0, S[KC + i] - need() + 1);
   return r >= QUEEN ? r : Math.min(QUEEN, r + up + (up && on(7) ? 1 : 0));
 }
 function army(S) { // 剩下的家底
@@ -175,7 +176,7 @@ function army(S) { // 剩下的家底
   for (let i = 0; i < N; i++) {
     const w = S[W + i], n = S[KC + i]; if (w === GONE) continue;
     if (RK[i] === KING) { k++; if (w === LIE) lie++ }
-    else v += VAL[grown(S, i) * 8 + TR[i]] + (n && n < T.NEED && w === LANE ? .4 : 0); // 还站着、快升点的多值一点
+    else v += VAL[grown(S, i) * 8 + TR[i]] + (n && n < need() && w === LANE ? .4 : 0); // 还站着、快升点的多值一点
   }
   return v + kv(k) - (lie ? .5 * (kv(k) - kv(k - lie)) : 0); // 躺着的老K 只算一半
 }
