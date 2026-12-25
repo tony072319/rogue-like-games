@@ -20,16 +20,16 @@ const [抱团, 小卒, 藏锋, 哀兵, 横扫, 亲征, 铁索, 猛冲, 点兵, �
 const ABILITY = [
   ['抱团', '一路叠几张，就 ×几', 1],
   ['小卒', '6 点和更小的，×2', 1],
-  ['藏锋', '手里每留一张，每路多 1 点，最多 3 点'],
-  ['哀兵', '这场每死一个，每路多 1 点，最多 8 点'],
+  ['藏锋', '手里每留一张，每路 +1，最多 +3'],
+  ['哀兵', '这场每死一个，每路 +1，最多 +8'],
   ['横扫', '多出来的力气，接着砍隔壁'],
   ['亲征', '老K 自己那刀，×1.5', 1],
   ['铁索', '后面有人没砍死，劲头也不断'],
   ['猛冲', '隔壁就有 ×3，再往外 ×4', 1],
-  ['点兵', '每砍死一个，下回合多派一个、多摸一张'],
-  ['飞传', '没人挡的路也传得过去，那个怪还咬不着牌'],
-  ['练兵', '砍死一个，自己就永远多 1 点'],
-  ['换命', '倒下的时候，再砍半刀'],
+  ['点兵', '砍死几个，下回合就多派几个、多摸几张'],
+  ['飞传', '没人挡的路也能传，那个怪还咬不着牌'],
+  ['练兵', '砍死一个，自己就永远 +1 点'],
+  ['换命', '倒下的时候，还能再砍半刀'],
   ['回血', '冲完老K 还站着，场上的人全回满'],
   ['连环', '几路连号，就 ×几。两路也算', 1],
   ['花团', '挨着三路同花的，×2', 1],
@@ -492,6 +492,10 @@ function tables(run) {
   const r = dice(run, D.TABLE), kind = shuffle(r, [1, 2]), prize = shuffle(r, ['men', 'king', 'gold']);
   return kind.map((k, i) => ({ kind: k, prize: prize[i], gold: prize[i] === 'gold' ? spareAb(run, r).slice(0, 2) : [] }));
 }
+// 桌上坐着几个、平均几点：照下一场真要来的那些算（梅花A 另说）
+function crowd(run, t) {
+  const g = { ...run, f: run.f + 1 }, a = foes(g.f, dice(g, D.FOES), t.kind).filter(e => !e.boss); return { n: a.length, hp: Math.round(sum(a, e => e.hp) / a.length) };
+}
 function sit(run, k, lead) {
   const t = tables(run)[k], c = run.cards.find(c => c.id === lead && isK(c)); if (!t || !c) return false;
   run.table = t; run.lead = c.id; run.f++; run.stage = 'fight'; return true;
@@ -505,6 +509,6 @@ function crown(run, id) {
   return true;
 }
 
-const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, canPull, pull, preview, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, sit, heirs, crown };
+const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, canPull, pull, preview, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, crowd, sit, heirs, crown };
 root.Rules = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

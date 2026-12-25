@@ -130,7 +130,7 @@ function canRun(ranks) { const pool = ranks.concat(...B.lane.map(q => q.us.lengt
 function down(x, y, touch) {
   if (phase === 'play' || phase === 'intro') { fast = 1; calm = .4; return }
   if (calm > 0 && !(phase === 'place' && handAt(x, y) != null)) { calm = .4; return } // 刚才还在连点快放：别顺手把“冲”也点了
-  const h = UI.at(x, y); info = null; if (h) { UI.press(h.id); return } if (phase !== 'place') return;
+  const h = UI.at(x, y); if (!h || h.id !== 'pull') info = null; if (h) { UI.press(h.id); return } if (phase !== 'place') return; // “撤下来”就写在那条字上：手指抬起来之前不能收掉
   const i = handAt(x, y); if (i != null) { drag = { i, from: -1, x0: x, y0: y, x, y, on: false, touch }; return }
   const l = laneAt(x, y); if (l < 0) return; const q = B.lane[l], f = y > (L.foeY + L.ourY - 20) / 2 ? q.fresh[q.fresh.length - 1] : null;
   drag = sel == null && f != null ? { i: f, from: l, x0: x, y0: y, x, y, on: false, touch } : { lane: l, x0: x, y0: y };
@@ -530,7 +530,7 @@ function fit() { L = root.Main.L; if (A && V) { F.clear(); mood.dark = 0; st.pal
 root.Battle = { start, tick, draw, down, move, up, fit, go, choose, get phase() { return phase }, get B() { return B }, get busy() { return phase === 'play' || phase === 'intro' }, get holding() { return !!drag && drag.i != null }, get sel() { return sel }, letgo() { if (drag && !drag.on) drag = null; fast = 0 }, get held() { return !!drag && !!drag.on },
   key(k) {
     if (drag) return; if (k === ' ' || k === 'Enter') { if (phase === 'play' || phase === 'intro') { fast = 1; calm = .4 } else if (calm > 0) calm = .4; else go(); return } if (phase !== 'place') return; const h = V.hand, n = h.length, j = h.indexOf(sel);
-    if (k === 'ArrowUp' || k === 'ArrowDown') { if (P1.go) choose(!act) } else if (n && (k === 'ArrowRight' || k === 'ArrowLeft')) { sel = h[(j < 0 ? (k === 'ArrowRight' ? 0 : n - 1) : j + (k === 'ArrowRight' ? 1 : n - 1)) % n]; info = { c: B.c[sel], t: 0 }; play('sel'); settle(.12) } else if (k >= '1' && k <= '5') { drag = { lane: k - 1, y0: L.ourY }; info = null; up(-99, -99) }
+    if (k === 'ArrowUp' || k === 'ArrowDown') { if (P1.go) choose(!act) } else if (n && (k === 'ArrowRight' || k === 'ArrowLeft')) { sel = h[(j < 0 ? (k === 'ArrowRight' ? 0 : n - 1) : j + (k === 'ArrowRight' ? 1 : n - 1)) % n]; info = { c: B.c[sel], t: 0 }; play('sel'); settle(.12) } else if (k >= '1' && k <= '5') { drag = { lane: k - 1, y0: L.ourY }; info = null; up(-99, -99) } else if ((k === 'Backspace' || k === 'Delete') && info && info.l != null && !info.f && R.canPull(B, info.l)) pull(info.l)
   },
   // 测试用：某张牌现在画在哪、手上那份预览、正在说的话
   where(i) { const a = A[i]; return a ? [Math.round(a.x), Math.round(a.y) - (a.card ? 19 : 14)] : null }, get pv() { return pv }, get act() { return act }, get P1() { return P1 }, get P0() { return P0 }, get talk() { return talk }, get info() { return info }, get view() { return V } };

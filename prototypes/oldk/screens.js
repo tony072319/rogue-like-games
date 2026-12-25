@@ -1,7 +1,8 @@
 'use strict';
-// 打仗以外的画面：开头、收拾战场、抓俘虏、拿牌换规矩、加冕、结尾、输了，还有随时能翻的名册和规则。
+// 打仗以外的画面：开头、收拾战场、抓俘虏、给老K 挑本事、抢金本事、挑桌子、加冕、结尾、输了，还有随时能翻的名册和规则。小件都在 cards.js。
 (function (root) {
 const D = root.Draw, C = D.C, S = root.Soldier, F = root.Fx, T = root.Txt, UI = root.UI, R = root.Rules, Store = () => root.Store, M = () => root.Main;
+const { pin, wood, DEADMAP, DIM, torn, twice, big, bigImg, lines, plate, sign, head, seg, segW, fitting, chalk, tallOf, arrow, STAND, byRank, hole, abCard, abBack, abH, kings, KH } = root.Cards;
 const play = (n, o) => root.Snd && root.Snd.play(n, o), music = m => root.Snd && root.Snd.music(m), cl = F.cl, rd = Math.round;
 let t = 0, seq = F.seq(), later = []; const fires = [];
 const after = (d, f) => later.push({ d, f });
@@ -22,117 +23,25 @@ const enter = () => { t = 0; F.clear(); later = []; seq.stop(); UI.press(null) }
 // 拿眼下搭好的牌桌当底
 const field = () => { const L = M().L; UI.begin(0); D.begin(M().bg); root.Scene.back(M().si, t, L, { blown: M().blown }); return L };
 const lamp = () => { const L = M().L, i = M().si, st = { blown: M().blown }; root.Scene.front(i, t, L, st); F.draw(); root.Scene.light(i, t, L, st) };
-const pin = (n, x, y, o) => D.spr(n, x, y, { ax: 0, ay: 0, top: 1, ...o }); // 图的左上角对准 (x,y)
-
-// ---- 换色 ----
-// 按明暗换成几档颜色
-const ramp = lv => { const m = new Uint8Array(256); root.ART.K.forEach((k, i) => { const h = root.ART.PAL[k][1], v = [1, 3, 5].reduce((a, j, q) => a + parseInt(h.slice(j, j + 2), 16) * [.3, .59, .11][q], 0); let c = lv[0][1]; for (const [a, b] of lv) if (v >= a) c = b; m[i + 1] = c }); return m };
-const DEADMAP = ramp([[0, C.n0], [40, C.n2], [80, C.n3], [120, C.m1], [170, C.m2], [225, C.ice]]); // 坐到黑桃A 身边的死牌：发青
-// 眼下用不上的小牌：整张压暗，数字和花色还认得清
-const DIM = ramp([[0, C.blk], [45, C.dk], [80, C.dgry], [130, C.en0], [190, C.gry], [235, C.en1]]); for (const [a, b] of [['sp', 'n0'], ['he', 'c0'], ['cb', 'tg0'], ['di', 'or0'], ['red', 'c0'], ['g1', 'g0']]) DIM[C[a]] = C[b];
-
-// 死牌：跟 UI.GRAY 一样褪成灰的，只是点数和花色压深一点，橙的绿的也认得清
-const TORN = UI.GRAY.slice(); for (const k of S.DARK) TORN[C[k]] = C.dgry;
-const torn = (c, x, y, vis = 28) => { UI.card(c, x, y, { map: TORN, vis }); if (c.t) { const nm = R.TRAIT[c.t].name, cut = vis < 27; D.rect(x - 12, y - 12, 24, 10, TORN[C.p1], 1); D.text(cut ? nm[0] : nm, cut ? x - 14 + (vis >> 1) : x, y - 13, C.dgry, 0, 1, .5) } }; // 本事名也用深灰重写一遍；vis＝露出来多宽，挤着排时只写头一个字
-
-// ---- 大字和大图标：小的放大一倍再把边角磨圆，一格还是一个像素，不跟别的东西打架 ----
-const smooth = (at, w, h, p) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = at(x, y), u = at(x, y - 1), r = at(x + 1, y), l = at(x - 1, y), d = at(x, y + 1); p(x * 2, y * 2, l === u && l !== d && u !== r ? u : o); p(x * 2 + 1, y * 2, u === r && u !== l && r !== d ? r : o); p(x * 2, y * 2 + 1, d === l && d !== r && l !== u ? l : o); p(x * 2 + 1, y * 2 + 1, r === d && r !== u && d !== l ? d : o) } };
-const twice = n => { const q = 'sc2_' + n; if (D.has(q)) return q; const m = D.mas(n), w = m.w * m.s, h = m.h * m.s; return D.make(q, w * 2, h * 2, p => smooth((x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : m.d[y * w + x], w, h, p)) };
-// 每种写法：脸、上沿、下半截、下沿、厚度、描边（纸上的字不要厚度和描边）
-const BIG = { red: ['c2', 'xr5', 'red', 'c1', 'c0', 'blk'], grn: ['grn', 'wht', 'cg', 'dgrn', 'tg0', 'blk'], gold: ['yel', 'l3', 'or2', 'g0', 'w0', 'blk'], ink: ['he', 'c2', 'c1', 'c0', 0, 0] };
-function bigImg(s, st) {
-  const n = 'scbig_' + st + s; if (D.has(n)) return n;
-  const G = root.ART.G, gs = [...s].map(c => G[c] || G[' ']), W = gs.reduce((a, g) => a + g[0] * 2, 0) + 7, H = 30, m = new Uint8Array(W * H), c = BIG[st].map(k => k ? C[k] : 0); let X = 2;
-  for (const g of gs) { smooth((x, y) => x < 0 || y < 0 || x > 15 || y > 13 ? 0 : g[y + 1] >> x & 1, 16, 14, (x, y, v) => { const o = (y + 1) * W + X + x; if (v && X + x + 1 < W && y < H - 1) m[o] = m[o + 1] = 1 }); X += g[0] * 2 }
-  const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x], ed = (x, y) => on(x, y) || c[4] && (on(x, y - 1) || on(x, y - 2));
-  let l = W, r = 0; for (let i = 0; i < m.length; i++) if (m[i]) { l = Math.min(l, i % W); r = Math.max(r, i % W) } // 只留有笔画的那一段，好对正中（感叹号右边是空的）
-  return D.make(n, r - l + 5, H, p => { for (let y = 0; y < H; y++) for (let x = l - 2; x < r + 3; x++) { let c1 = 0; if (on(x, y)) c1 = !on(x, y - 1) ? c[1] : !on(x, y + 1) ? c[3] : y > 16 || y > 12 && (x + y) % 2 ? c[2] : c[0]; else if (ed(x, y)) c1 = c[4]; else if (c[5]) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (ed(x + i, y + j)) c1 = c[5]; if (c1) p(x - l + 2, y, c1) } });
-}
-const big = (s, x, y, st) => { const n = bigImg(s, st), w = D.mas(n).w; pin(n, rd(x - w / 2), rd(y)); return w }; // 正中对准 x，上边对准 y，高 27 格
-
-// 折行：不把词拆开，标点跟着前面的字；行数最少，尽量断在标点后头，其次断在“就、也、都”前头。even＝几行尽量一样长（居中的短句用）。算过的记住
-const KEEP = '梅花A 黑桃A 蓝线 橙线 炮仗的 炮仗 名单上 拖回来 抬回来 加起来 放过去的 那么多点 那一路 那路 一张 一路 一条 一个数 一个 一点 一份 一样的 一样 一回合 一回 两点 两个 两路 几张 他的 替他死 最小的 更小的 多一点 升两点 升一点 多升一点 手里 自己的 自己 对面 死的时候 头一回 每有 每回合 当回合 下回合 回合 上场的 场上 最能打的 多摸一张 点数 花色的 花色 死不算 下去 歇着 不挨打 少挨 多砍 每次 砍死了 砍不死 砍倒 要砍倒才算 咬死 本事 身边 黑漆 皇冠 牌堆 单独 先出手 没人的 没人 力气 零头 也算 才算 都算 还活着 还站着 打赢了 打完 累掉 这场 没了 旁边 扔火里 谁也不服谁 吃完 吃牌 最多四张 最多 马上 别攥着 就拖回手里 就拖回来 也抬回来 他每回合 后上场的 颜色 连号 开头 小兵 永远 冲进 倒下不死 倒下不算死 倒下 不死 不算死 回到 回去 黑的当♠ 红的当♥ 黑的 红的 同花色的 同花色 同花 顺子 对砍 开局 左右都没人的 左右 活着 站着 只有 那么 名单 挨着的 差两点 差一点 先站的 那张 叠着的 叠在 多那么多 再砍 替他 站一路 去哪儿'.split(' ').sort((a, b) => b.length - a.length).join('|');
-const WORDS = new RegExp('(?:像 )?\\d(?:、\\d)+(?: 也算)?|老K[♠♥♣♦]?|[♠♥♣♦]?(?:每|多砍|少挨|打完回|各挨|累掉|对面) \\d+ [点张]|\\d+ [点张路个次]|' + KEEP + '|[A-Za-z0-9]+|.', 'gu'), LN = new Map(), DOT = '，。！？、：；）”';
-const TAIL = '不没被把就也都才再还最每一两三四五几多少能会要先和在是替当同那这只各谁往对回救拿派砍咬去', HEAD = '了着的过里上下时们张点个路回次号死倒完来一', JOIN = '就也都才再还像'; // 一行别停在这些字上；下一行别拿这些字开头；没标点时最好断在这些字前头
-function lines(s, w, even) {
-  const k = s + w + (even ? 'e' : ''); if (LN.has(k)) return LN.get(k);
-  const a = []; for (const q of s.match(WORDS)) { if (a.length && DOT.includes(q)) a[a.length - 1] += q; else a.push(q) }
-  const n = a.length, B = [[0, 0, -1]]; // B[i]＝前 i 截排好：[几行, 难看多少, 上一刀在哪]
-  for (let i = 1; i <= n; i++) {
-    const z = a.slice(0, i).join('').trimEnd().slice(-1), y = a.slice(i).join('').trimStart()[0], cut = i === n || DOT.includes(z) ? 0 : (even ? 60 : 45) + (TAIL.includes(z) || HEAD.includes(y) ? 90 : 0) - (JOIN.includes(y) ? 20 : 0); let t = '';
-    for (let j = i - 1; j >= 0; j--) { t = a[j] + t; const dot = DOT.includes(t[t.length - 1]), r = D.tw(t.trim()) - (dot && !even ? 7 : 0); if (r > w && j < i - 1) break; const e = (w - r) / 12, last = i === n, q = [B[j][0] + 1, B[j][1] + (last && !even ? (r < 32 ? 14 : 0) : e * e * (even ? 1 : .5)) + cut, j]; if (!B[i] || q[0] < B[i][0] || q[0] === B[i][0] && q[1] < B[i][1]) B[i] = q } }
-  const o = []; for (let i = n; i > 0; i = B[i][2]) o.unshift(a.slice(B[i][2], i).join('').trim()); LN.set(k, o); return o;
-}
-
-// ---- 牌子 ----
-// 黑漆描金的牌子：实底，后面的东西一点不透
-function plate(x, y, w, h, o = {}) {
-  x = rd(x); y = rd(y); w = rd(w); h = rd(h); const e = C[o.e || 'g0'], hi = C[o.hi || 'g1'], c = C[o.c || 'dk'], q = (d, k) => { D.rect(x + d + 2, y + d, w - d * 2 - 4, h - d * 2, k, 1); D.rect(x + d + 1, y + d + 1, w - d * 2 - 2, h - d * 2 - 2, k, 1); D.rect(x + d, y + d + 2, w - d * 2, h - d * 2 - 4, k, 1) };
-  q(0, C.blk); q(1, e); D.rect(x + 3, y + 1, w - 6, 1, hi, 1); q(2, c); for (const [a, b] of [[4, 4], [w - 5, 4], [4, h - 5], [w - 5, h - 5]]) D.px(x + a, y + b, e, 1);
-}
-// 木牌子：一块旧木板，两颗铜钉
-const wood = (w, h) => D.make('scwood' + w + '_' + h, w, h, p => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = Math.min(x, w - 1 - x), b = Math.min(y, h - 1 - y); if (a + b < 1) continue; p(x, y, a === 0 || b === 0 || a + b === 2 ? C.ink : y === 1 ? C.w2 : y === h - 2 ? C.w0 : x === 1 ? C.w2 : x === w - 2 ? C.wl2 : S.hash(Math.floor((x + S.hash(y) * 11) / 9) + y * 131) > .8 ? C.wl2 : C.w1) } for (const x of [4, w - 5]) { p(x, 4, C.g1); p(x, 5, C.w0) } });
-// 挂在上头的小木牌：头一行黄字，底下几行小字。cx＝牌子正中，right＝挂右上角，都不给就挂左上角
-function sign(a, ls = [], o = {}) {
-  const w = Math.max(D.tw(a), ...ls.map(l => D.tw(l))) + 18, h = 20 + (ls.length && ls.length * 13 + 2), x = o.cx != null ? rd(o.cx - w / 2) : o.right ? M().L.W - 6 - w : 6, y = 6;
-  for (const k of [8, w - 10]) for (let j = 0; j < y + 1; j++) D.rect(x + k, j, 2, 1, j & 2 ? C.w3 : C.pe, 1);
-  pin(wood(w, h), x, y); D.text(a, x + w / 2, y + 4, C.g2, C.ink, 1, .5); ls.forEach((l, i) => D.text(l, x + w / 2, y + 19 + i * 13, C.p1, C.ink, 1, .5)); return y + h;
-}
-// 顶上的话：竖屏一条横幅 (a 大字，b 小字)；横屏挂一块刚好包住字的木牌，不挡后墙、月亮和蜡烛。ls＝横屏用的短句，a2＝横屏用的短标题
-function head(a, b, ls, o = {}) {
-  const L = M().L; if (!L.tall) return sign(o.a2 || a, ls, o); const h = b ? 32 : 19;
-  D.rect(0, 0, L.W, h, C.blk, 1); D.rect(0, h, L.W, 1, C.g0, 1); D.rect(0, h + 2, L.W, 1, C.ln, 1); D.text(a, L.W / 2, 3, C.yel, 0, 1, .5); if (b) Array.isArray(b) ? seg(b, L.W / 2, 17) : D.text(b, L.W / 2, 17, C.gry, 0, 1, .5); return h + 3;
-}
-// 一行里换几种颜色的字
-const segW = ls => ls.reduce((n, s) => n + D.tw(s[0]), 0), seg = (ls, x, y, al = .5) => { let X = rd(x - segW(ls) * al); for (const s of ls) { D.text(s[0], X, y, s[1], C.blk); X += D.tw(s[0]) } };
-// 给几种长短的写法，挑摆得下的最长那种
-const fitting = (ls, w = M().L.W - 14) => ls.find(l => segW(l) <= w) || ls[ls.length - 1];
-// 一行字垫一条实底，长短跟着字走
-const chalk = (ls, x, y) => { const w = segW(ls) + 14; UI.panel(rd(x - w / 2), y - 3, w, 18, { c: C.blk }); seg(ls, x, y) };
-const tallOf = r => S.LEG[S.size(r)] + S.BH[S.size(r)] + (r === 13 ? 22 : r > 10 ? 18 : 16);
-const arrow = (x, y) => { y += Math.sin(t * 8) > 0 ? 1 : 0; for (let j = 0; j < 5; j++) D.rect(x - 5 + j, y + j, 11 - j * 2, 1, C.blk, 1); for (let j = 0; j < 4; j++) D.rect(x - 4 + j, y + j, 9 - j * 2, 1, C.yel, 1) };
-// n 个人在五条路上怎么站：双数就空出正中间
-const STAND = [[], [2], [1, 3], [1, 2, 3], [0, 1, 3, 4], [0, 1, 2, 3, 4]];
-const byRank = (a, b) => a.r - b.r || a.s - b.s || a.id - b.id;
-
-// ---- 小牌：14×19，名册和换规矩用 ----
-UI.mini = (c, x, y, o = {}) => {
-  const n = 'mini' + c.r + '_' + c.s + '_' + (c.t ? 1 : 0); if (!D.has(n)) D.make(n, 14, 19, p => {
-    const k = c.r === 13; for (let j = 0; j < 19; j++) for (let i = 0; i < 14; i++) { const a = Math.min(i, 13 - i), b = Math.min(j, 18 - j); if (a + b === 0) continue; p(i, j, a === 0 || b === 0 ? C.ink : a === 1 || b === 1 ? (k ? C.g1 : i === 1 || j === 1 ? C.p2 : C.p0) : C.p1) }
-    const put = (m, x, y, col) => { m = D.mas(m); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (e) p(x + i, y + j, col || e) } }, s = S.str(c.r); put(s === '10' ? 'nT' : 'n' + s, 2, 2, C[S.DARK[c.s]]); put('sip' + c.s, 7, 12); if (c.t) { p(10, 3, C.red); p(11, 3, C.red); p(10, 4, C.red); p(11, 4, C.red) }
-  });
-  const up = o.sel ? 3 : 0; if (o.sel) { D.rect(x - 1, y - up, 16, 19, C.yel, 1); D.rect(x, y - up - 1, 14, 21, C.yel, 1) } pin(n, x, y - up, { map: o.dead ? TORN : o.off ? DIM : null });
-};
-// 牌抽走了留下的空格
-const hole = (x, y) => { D.box(x, y, 14, 19, C.dk, C.blk); D.rect(x + 2, y + 1, 10, 1, C.blk, 1); D.rect(x + 1, y + 17, 12, 1, C.dk2, 1) };
-// 一条规矩：左边一格图标，右边名字和说明。cost 不给就不写价钱
-const ruleH = (id, w) => 21 + lines(R.RULE[id].text, w - 41).length * 12;
-function ruleStrip(id, x, y, w, o = {}) {
-  const q = R.RULE[id], h = ruleH(id, w) - 2; if (o.on) { D.rect(x - 1, y - 2, w + 2, h + 4, C.yel, 1); D.rect(x - 2, y - 1, w + 4, h + 2, C.yel, 1) } UI.paper(x, y, w, h);
-  D.rect(x + 3, y + 3, 23, h - 6, C.w1, 1); D.rect(x + 4, y + 4, 21, h - 8, o.on ? C.c0 : C.r0, 1); D.spr('rule' + id, x + 14, y + rd(h / 2) + 7, { top: 1, ax: 6 });
-  D.text(q.name, x + 31, y + 3, C.c1, 0); if (o.tag) D.text(o.tag, x + 35 + D.tw(q.name), y + 3, C.pe, 0); lines(q.text, w - 41).forEach((l, i) => D.text(l, x + 31, y + 16 + i * 12, C.ink, 0));
-  if (o.cost) { const s = q.cost + ' 点牌', tw = D.tw(s); D.rect(x + w - tw - 9, y + 1, tw + 7, 14, C.ink, 1); D.rect(x + w - tw - 8, y + 2, tw + 5, 12, o.on ? C.c1 : C.w2, 1); D.text(s, x + w - tw - 5, y + 2, C.g2, 0) }
-}
 
 // ==================== 一局从头到尾 ====================
 const Flow = root.Flow = {
   fresh() { M().run = R.newRun(Math.random() * 4294967296 >>> 0, { first: !Store().get('done1', 0) }); Flow.go() },
-  // 存档可能是老版本留下的、缺了东西的：能补就补上，补不了就当没有
+  // 存档缺了东西、是老版本留下的：就当没有
   saved() {
-    const r = Store().get('run', null), ok = c => c && c.r >= 2 && c.r <= 13 && [0, 1, 2, 3].includes(c.s) && c.id != null, has = Array.isArray;
-    if (!r || !has(r.cards) || ![0, 1, 2, 3].includes(r.f) || !['fight', 'loot', 'camp', 'end'].includes(r.stage)) return null;
-    r.cards = r.cards.filter(ok); if (!r.cards.some(c => c.r === 13)) return null;
-    for (const k of ['dead', 'loot']) r[k] = has(r[k]) ? r[k].filter(ok) : []; r.dead = r.dead.filter(d => T.FIGHT[d.f]); r.rules = has(r.rules) ? r.rules.filter(i => R.RULE[i]) : []; r.stat = r.stat && typeof r.stat === 'object' ? r.stat : {}; r.seed = r.seed >>> 0;
-    if (r.after) r.after = has(r.after.ups) && has(r.after.dead) ? { ups: r.after.ups.filter(u => r.cards.some(c => c.id === u.id)), dead: r.after.dead.filter(ok) } : null;
-    return r.stage !== 'end' || r.won && !r.nocrown && R.heirs(r).length ? r : null; // 打赢了还没加冕的也接得上
+    const r = Store().get('run', null), has = Array.isArray, ok = c => c && c.id != null && c.r >= 2 && [0, 1, 2, 3].includes(c.s) && (!R.isK(c) || has(c.ab));
+    if (!r || r.v !== 2 || ![0, 1, 2, 3].includes(r.f) || !['learn', 'fight', 'loot', 'raid', 'table', 'end'].includes(r.stage) || !['cards', 'dead', 'loot', 'gold'].every(k => has(r[k])) || !r.stat || !r.cards.every(ok) || !r.cards.some(R.isK)) return null;
+    if (r.stage === 'fight' && !r.table || r.stage === 'raid' && !(r.raid && has(r.raid.gold)) || r.after && !(has(r.after.ups) && has(r.after.dead) && r.after.ups.every(u => r.cards.some(c => c.id === u.id)))) return null;
+    return r.stage !== 'end' || R.heirs(r).length ? r : null; // 打赢了还没加冕的也接得上
   },
-  go() { const r = M().run; if (r.stage === 'loot' && !r.after && (!R.picks(r) || !R.offer(r).length)) R.next(r); Store().set('run', r); M().go(r.stage === 'fight' ? Scr.fight : r.stage === 'loot' ? (r.after ? Scr.after : Scr.loot) : r.stage === 'camp' ? Scr.camp : !r.won ? Scr.lose : !r.nocrown && R.heirs(r).length ? Scr.crown : Scr.end, r) }, // 最后一场不抓俘虏，收拾完直接加冕
+  // 该上哪一屏。没人可抓（最后一场）就直接往下走
+  go() { const r = M().run; if (r.stage === 'loot' && !r.after && (!R.picks(r) || !R.offer(r).length)) R.next(r); Store().set('run', r); M().go(r.after ? Scr.after : r.stage !== 'end' ? Scr[r.stage] : !r.won ? Scr.lose : R.heirs(r).length ? Scr.crown : Scr.end, r) },
   done(how, B) {
     const r = M().run, q = R.finish(r, B); r.after = how === 'won' ? { ups: q.ups, dead: q.dead } : null; r.where = B.rnd; if (how === 'won') Store().set('done1', 1);
     const b = Store().get('best', { f: 0, wins: 0, dead: 99 }); b.f = Math.max(b.f, r.f + (how === 'won' ? 1 : 0)); if (r.won) { b.wins++; b.dead = Math.min(b.dead, fell(r)) } Store().set('best', b); Flow.go();
   },
 };
-const fell = r => r.dead.filter(d => d.how !== 'fire').length; // 死了几张：自己扔进火里的不算
+const fell = r => r.dead.length; // 死了几张
 const Scr = root.Screens = {};
 Scr.fight = { scene: r => r.f, start(r) { t = 0; root.Battle.start(r, Flow.done) }, tick: dt => root.Battle.tick(dt), draw: () => root.Battle.draw(), down: (x, y, k) => root.Battle.down(x, y, k), move: (x, y, on) => root.Battle.move(x, y, on), up: (x, y) => root.Battle.up(x, y), fit: () => root.Battle.fit(), key: k => root.Battle.key(k) };
 
@@ -164,7 +73,7 @@ Scr.title = screen({
     this.gem = logo(W / 2, ly, k);
     if (t > .75) { const a = '打出去的牌站起来当兵', z = '死了，就永远少一张'; if (two) { D.text(a, W / 2, sy, C.wht, C.blk, 1, .5); ribbon(z, W / 2, sy + 16) } else if (by - ly - lh > 25) ribbon(a + '，死了就永远少一张', W / 2, sy - 2); else D.text(a + '，死了就永远少一张', W / 2, sy, C.wht, C.blk, 1, .5) }
     if (this.say) { const w = Math.min(W - 16, D.tw(BOAST[this.say.s]) + 14), x = kx(this.say.s); UI.bubble(BOAST[this.say.s], cl(rd(x - w / 2), 4, W - w - 4), y0 - 80, w, x) }
-    if (sv) { const a = tall && W < 214 ? 112 : 124, z = tall ? 66 : 80, x = rd((W - a - z - 8) / 2); if (this.cu >= 0) { const [X, Y, w, h] = this.cu ? [x + a + 8, by + 3, z, bh - 6] : [x, by, a, bh]; D.rect(X - 2, Y - 1, w + 4, h + 5, C.yel, 1); D.rect(X - 1, Y - 2, w + 2, h + 7, C.yel, 1) } UI.button('cont', x, by, a, bh, sv.stage === 'end' ? '去加冕' : '接着打·' + T.FIGHT[sv.f].h, { glow: 1 }); UI.button('new', x + a + 8, by + 3, z, bh - 6, this.sure > 0 ? '真重来？' : '重新来', this.sure > 0 ? {} : { kind: 'dark' }) } else UI.button('new', W / 2 - 60, by, 120, bh, '开打', { glow: 1 });
+    if (sv) { const a = tall && W < 214 ? 112 : 124, z = tall ? 66 : 80, x = rd((W - a - z - 8) / 2); if (this.cu >= 0) { const [X, Y, w, h] = this.cu ? [x + a + 8, by + 3, z, bh - 6] : [x, by, a, bh]; D.rect(X - 2, Y - 1, w + 4, h + 5, C.yel, 1); D.rect(X - 1, Y - 2, w + 2, h + 7, C.yel, 1) } UI.button('cont', x, by, a, bh, sv.stage === 'end' ? '去加冕' : '接着打·' + T.FIGHT[sv.stage === 'fight' || !sv.table ? sv.f : Math.min(3, sv.f + 1)].h, { glow: 1 }); UI.button('new', x + a + 8, by + 3, z, bh - 6, this.sure > 0 ? '真重来？' : '重新来', this.sure > 0 ? {} : { kind: 'dark' }) } else UI.button('new', W / 2 - 60, by, 120, bh, '开打', { glow: 1 });
     if (tip) { if (tall) D.text(tip, W / 2, Math.min(H - 14, by + bh + 7), C.p0, C.blk, 1, .5); else tip.split('，').forEach((l, i, a) => D.text(l, 8, H - 15 - (a.length - 1 - i) * 14, C.p0, C.blk)) }
     UI.icons(W - 38, 4);
   },
@@ -185,7 +94,6 @@ function logo(cx, y, k) {
 }
 // 红绸带：两头折到后面
 const ribbon = (s, x, y) => { const w = D.tw(s) + 40; pin(D.make('scrib' + w, w, 22, p => { for (let y = 0; y < 22; y++) for (let x = 0; x < w; x++) { const e = Math.min(x, w - 1 - x), j = y - 5; if (e < 14 && j >= 0 && j < 17) { const v = Math.abs(j - 8), n = Math.max(0, 6 - rd(v * .75)); if (e >= n) p(x, y, e === n || e < n + 1 || j === 0 || j === 16 ? C.ink : e > 9 && j > 0 ? C.xr0 : j === 1 ? C.c1 : C.c0) } if (e >= 9 && y < 17) p(x, y, e === 9 || y === 0 || y === 16 ? C.ink : y === 1 ? C.c2 : y === 15 ? C.c0 : C.c1) } }), rd(x - w / 2), y); D.text(s, x, y + 3, C.p2, 0, 1, .5) };
-UI.icons = (x, y) => { const box = (x, id) => { D.rect(x, y, 15, 15, C.blk, 1); D.rect(x + 1, y + 1, 13, 13, UI.downId === id ? C.ln : C.dk2, 1); UI.area(id, x, y, 15, 15, 4) }; box(x, 'help'); D.text('?', x + 5, y + 1, C.yel, 0); x += 18; box(x, 'mute'); D.rect(x + 3, y + 6, 2, 4, C.wht, 1); D.rect(x + 5, y + 5, 1, 6, C.wht, 1); D.rect(x + 6, y + 4, 1, 8, C.wht, 1); if (M().muted) { D.line(x + 9, y + 5, x + 12, y + 10, 1, C.red, 1); D.line(x + 12, y + 5, x + 9, y + 10, 1, C.red, 1) } else { D.rect(x + 9, y + 6, 1, 4, C.wht, 1); D.rect(x + 11, y + 4, 1, 8, C.wht, 1) } };
 
 // ==================== 收拾战场：谁升点、谁没了 ====================
 Scr.after = screen({
@@ -208,8 +116,8 @@ Scr.after = screen({
     this.ups.forEach((u, k) => { const row = Math.floor(k / per), i = k % per, m = Math.min(per, n - row * per); u.x = mob ? rd(L.lx[2] + (i - (m - 1) / 2) * step) : L.lx[STAND[m][i]]; u.y = L.ourY - row * back - (mob ? (i % 2) * 6 : 0) });
     this.ups.slice().sort((a, b) => a.y - b.y).forEach(u => { if (u.a) S.draw(u.c, u.x, u.y, { t, up: u.up, face: u.new ? 'happy' : '' }) });
     this.crew.forEach((u, k) => { u.x = L.lx[STAND[m][k]]; u.y = L.ourY; if (u.a) S.draw(u.c, u.x, u.y, { t, up: u.new ? Math.abs(Math.sin(t * 4.6 + k * 1.3)) * 6 : u.up, arm: u.new ? Math.sin(t * 4.6 + k * 1.3) * .22 : 0, face: 'happy' }) });
-    lamp(); this.ups.forEach(u => { if (!u.a || mob && !u.new) return; const Y = u.y + (u.y < L.ourY - 20 && back < 56 ? 1 : 4); if (mob) { const s = '+' + (u.c.r - u.from); S.digits(s, u.x - (S.numW(s) >> 1), Y, C.yel, C.ink) } else D.text(S.str(u.from) + '→' + S.str(u.to), u.x, Y, u.new ? C.yel : C.gry, C.blk, 1, .5) });
-    const one = r.rules.includes(7), k = one ? '砍倒一个' : '砍倒两个'; head(r.won ? '梅花A 砍倒了！' : '这一场打赢了', r.won ? 0 : n ? k + (one ? '升两点' : '升一点') + '，多砍多升' : k + '、自己还活着，才升点', n ? [k + '还活着，', '就升点，多砍多升'] : ['没人升点：' + k.slice(0, 2), k.slice(2) + '还活着，才升']);
+    lamp(); this.ups.forEach(u => { if (!u.a || mob && !u.new) return; const Y = u.y + (u.y < L.ourY - 20 && back < 56 ? 1 : 4); if (mob) { const s = '+' + (u.c.r - u.from); S.digits(s, u.x - (S.numW(s) >> 1), Y, C.yel, C.ink) } else D.text(R.isK(u.c) ? u.from + '→' + u.to : S.str(u.from) + '→' + S.str(u.to), u.x, Y, u.new ? C.yel : C.gry, C.blk, 1, .5) });
+    const gift = r.table.prize === 'king'; head(r.won ? '梅花A 砍倒了！' : '这一场打赢了', r.won ? 0 : gift ? '桌上写的：老K 都长 ' + R.T.GROW + ' 点' : n ? '砍倒两个升一点，老K 砍一个就长一点' : '小兵砍倒两个、自己还活着，才升点', gift ? ['桌上写的：', '老K 都长 ' + R.T.GROW + ' 点'] : n ? ['小兵砍倒两个升一点，', '老K 砍一个就长一点'] : ['没人升点：砍倒两个', '还活着，才升']);
     const d = this.dead, by = L.H - 34, s = [['撕掉 ', C.gry], [String(d.length), C.hl], [' 张，永远没了', C.gry]], h = tall ? 67 : 61, y = rd((L.plateY + 3 + by - h) / 2);
     if (d.length) { const w = tall ? W - 8 : Math.min(W - 16, Math.max(segW(s) + 60, d.length * 30 + 26)), gp = d.length > 1 ? Math.min(30, (w - 46) / (d.length - 1)) : 0, x = rd((W - w) / 2), q = segW(s) / 2 + 12; plate(x, y, w, h, { e: 'ln', hi: 'n4' }); seg(s, W / 2, y + 5); for (const k of [-1, 1]) D.spr('skull', W / 2 + k * q, y + 15, { top: 1, map: DIM }); d.forEach((c, k) => torn(c, rd(W / 2 + (k - (d.length - 1) / 2) * gp), y + h - 4, k < d.length - 1 ? gp : 28)) }
     else { const w = tall ? W - 8 : 208; plate(rd((W - w) / 2), y, w, h); big('一张都没死！', W / 2, y + rd(h / 2) - 24, 'grn'); D.text('一个不少，全都回来了。', W / 2, y + rd(h / 2) + 9, C.p0, C.blk, 1, .5) }
@@ -221,12 +129,12 @@ Scr.after = screen({
 Scr.loot = screen({
   scene: r => r.f,
   start(r) { enter(); music('camp'); this.r = r; this.n = 0; this.deal() },
-  deal() { const r = this.r; this.o = R.offer(r).map(c => ({ c, clean: 0, up: 0, dx: 0, sx: 1, walk: 0 })); this.sel = -1; this.ok = 0; this.got = 0; this.bk = null; const mine = r.cards.filter(c => r.loot.some(q => q.id === c.id)).length; this.left = cl(R.picks(r) - mine, 1, 4); this.no = mine; seq.go(this.wash()) },
+  deal() { const r = this.r; this.o = R.offer(r).map(c => ({ c, clean: 0, up: 0, dx: 0, sx: 1, walk: 0 })); this.sel = -1; this.ok = 0; this.got = 0; this.bk = null; const mine = r.cards.filter(c => r.loot.some(q => q.id === c.id)).length; this.left = cl(R.picks(r) - mine, 1, 6); this.no = mine; seq.go(this.wash()) },
   pos(k) { const L = M().L; return [L.lx[[0, 2, 4][k]], L.ourY] }, // 站在圈里：一、三、五路
   down(x, y) { if (this.ok || t < .5) { const h = UI.at(x, y); if (h) UI.press(h.id); return } this.skip() },
   skip() { seq.stop(); this.bk = null; for (const q of this.o) { F.kill(q); q.clean = q.sx = 1; q.up = 0 } play('wash'); this.ok = 1 }, // 洗到一半点一下，就全洗完
   key(k) { const n = this.o.length, go = k === 'Enter' || k === ' '; if (this.got) return; if (!this.ok) { if (go && t >= .5) this.skip(); return } if (go) { if (this.sel >= 0) this.act('take') } else { const i = step(k, this.sel, n); if (i >= 0) this.act('p' + i) } },
-  plain(c) { const top = Math.max(0, ...this.r.cards.filter(q => q.r < 13).map(q => q.r)); return c.r > top && this.o.every(q => q.c.r <= c.r) ? '没本事，兵里数他大' : c.r > 8 ? '没本事，力气不小' : '没本事，就是个兵' },
+  plain(c) { const top = Math.max(0, ...this.r.cards.filter(q => !R.isK(q)).map(q => q.r)); return c.r > top && this.o.every(q => q.c.r <= c.r) ? '没本事，兵里数他大' : c.r > 8 ? '没本事，力气不小' : '没本事，就是个兵' },
   * wash() { yield .4; for (let k = 0; k < this.o.length; k++) { const q = this.o[k], [x, y] = this.pos(k), b = this.bk = { x: x - 4, y: y - 58, rot: 0 }; F.to(b, { rot: 2.1 }, .2, 'in'); yield .14; play('wash', { i: k }); for (let j = 0; j < 5; j++) { for (let i = 0; i < 9; i++) F.add({ x: x + F.rnd(-9, 9), y: y - 48 + F.rnd(-3, 3), vx: F.rnd(-12, 12), vy: F.rnd(40, 90), g: 420, dr: .4, d: F.rnd(.2, .34), c: F.pick([C.ice, C.b2, C.ice, C.b1]), w: 1, h: 3 }); yield .035 } for (let i = 0; i < 26; i++) F.add({ x: x + F.rnd(-10, 10), y: y - F.rnd(0, 26), vx: F.rnd(-80, 80), vy: F.rnd(-60, 10), g: 300, dr: 1.4, d: F.rnd(.25, .5), c: F.pick([C.ice, C.b1, C.r2, C.r1]), w: 2, h: 1 }); q.clean = 1; q.sx = 1.4; F.to(q, { sx: 1 }, .3, 'back'); q.up = 8; F.to(q, { up: 0 }, .3, 'bounce'); this.bk = null; if (q.c.t) { yield .1; F.star(x, y - 20, 14); F.text(R.TRAIT[q.c.t].name + '！', x, y - 40, C.yel, { d: 1 }); play('up', { i: 1, v: .7 }) } yield .22 } this.ok = 1 },
   main() { return this.sel >= 0 ? 'take' : null },
   act(id, d) { if (!this.ok || this.got) return; if (id === 'take' && this.sel >= 0) return this.pick(); if (id[0] === 'p') { const k = +id[1]; if (this.sel !== k) { this.sel = k; play('sel'); this.o[k].up = 5; F.to(this.o[k], { up: 0 }, .25, 'bounce') } } else if (id === 'all') M().wall() },
@@ -235,9 +143,9 @@ Scr.loot = screen({
     const r = this.r, L = field(), W = L.W, tall = L.tall;
     this.o.forEach((q, k) => { const [x0, y] = this.pos(k), x = rd(x0 + q.dx), c = q.c; if (this.sel === k && !this.got) S.shadow(x, y, 20, 1); if (q.clean) S.draw(c, x, y, { t, up: q.up, sx: q.sx, walk: q.walk, face: this.sel === k ? 'happy' : q.walk ? 'scared' : '' }); else { S.draw({ r: c.r, foe: 1, id: c.id, k: 0 }, x, y, { t, face: 'hurt', nohand: 1 }); const h = S.BH[S.size(c.r)]; for (const j of [.35, .6]) D.line(x - 11, y - 4 - h * j + 1, x + 10, y - 4 - h * j - 1, 2, C.w4) } });
     lamp(); if (this.bk) D.spr('bucket', this.bk.x, this.bk.y, { rot: this.bk.rot, ay: 5, top: 1 });
-    const pn = R.picks(r), z = pn > 1 ? '第' + '一二三四'[pn - this.left] + '个，共' + '一二三四'[pn - 1] + '个' : ''; const eat = Math.ceil(R.T.BOSS / (r.rules.includes(12) ? 8 : R.T.BITE)), nc = r.cards.length, few = [nc + '', nc < 10 ? C.hl : C.wht];
-    // 顶上第二行：家里人少多抓了一个，先说这个；下一场是梅花A，就先给他打个招呼
-    const [b, ls] = R.picks(r) > R.T.PICKS[r.f] && !this.no ? ['家里人少，这回多抓一个', ['家里人少，', '这回多抓一个']] : r.f === 2 ? [fitting([[['下一场梅花A，一回合吃 ' + eat + ' 张。家里 ', C.gry], few, [' 张', C.gry]], [['下一场梅花A。家里 ', C.gry], few, [' 张', C.gry]]]), ['下一场是梅花A，', '一回合吃 ' + eat + ' 张，', '家里有 ' + nc + ' 张']] : ['洗掉黑漆，才看得见花色和本事', ['洗掉黑漆才看得见', '花色和本事']];
+    const pn = R.picks(r), N = '一二三四五六', z = pn > 1 ? '第' + N[pn - this.left] + '个，共' + N[pn - 1] + '个' : '', men = r.table.prize === 'men', few = pn > R.T.PICKS[r.f] + (men ? R.T.MORE : 0);
+    // 顶上第二行：桌上写了多抓、家里人少多抓，就先说这个
+    const [b, ls] = !this.no && (men || few) ? men ? ['桌上写的：多抓 ' + R.T.MORE + ' 个', ['桌上写的：', '多抓 ' + R.T.MORE + ' 个']] : ['家里人少，这回多抓一个', ['家里人少，', '这回多抓一个']] : ['洗掉黑漆，才看得见花色和本事', ['洗掉黑漆才看得见', '花色和本事']];
     head('抓俘虏：' + (z || '三个里挑一个'), b, ls, { a2: '抓俘虏：' + (z || '三挑一') });
     // 每人脚底下一张纸：抬头是花色点数和本事，尖角指着他自己
     const pw = tall ? Math.min(90, Math.floor((W - 10) / 3), L.lw * 2 - 6) : Math.min(94, L.lw * 2 - 6), by = L.H - (tall ? L.H < 320 ? 36 : 44 : 33);
@@ -250,7 +158,7 @@ Scr.loot = screen({
     });
     // 跟家里的牌搭不搭
     if (this.sel >= 0 && !this.got) {
-      const c = this.o[this.sel].c, m = r.cards, same = m.filter(q => q.r === c.r).length, gap = r.rules.includes(0) ? 2 : 1, near = m.filter(q => m.some(w => { const [x, y, z] = [c.r, q.r, w.r].sort((a, b) => a - b); return y > x && z > y && y - x <= gap && z - y <= gap })).length, suit = m.filter(q => q.s === c.s || q.t === 4).length;
+      const c = this.o[this.sel].c, m = r.cards, same = m.filter(q => q.r === c.r).length, near = m.filter(q => m.some(w => { const [x, y, z] = [c, q, w].map(k => Math.min(13, k.r)).sort((a, b) => a - b); return y === x + 1 && z === y + 1 })).length, suit = m.filter(q => q.s === c.s || q.t === 4).length;
       const A = [[S.str(c.r) + ' 有 ', C.gry], [same + '', same ? C.yel : C.wht], [' 张', C.gry]], B = [[T.SU[c.s] + ' 有 ', C.gry], [suit + '', suit > 4 ? C.yel : C.wht], [' 张', C.gry]], N = [['能连号的 ', C.gry], [near + '', near > 3 ? C.yel : C.wht], [' 张', C.gry]], G = ['家里：', C.gry], q = ['，', C.gry];
       if (tall) chalk(fitting([[G, ...A, q, ...B, q, ...N], [G, ...A, q, ...B]]), W / 2, by - 22); else { const ls = [[['家里已经有', C.p0]], A, B, N], w = Math.max(...ls.map(segW)) + 15; plate(4, L.ourY - 58, w, 64); ls.forEach((l, i) => seg(l, 12, L.ourY - 53 + i * 14, 0)) }
     }
@@ -258,107 +166,134 @@ Scr.loot = screen({
   },
 });
 
-// ==================== 拿牌换规矩：小丑和火堆 ====================
-const JOKE = ['规矩是死的，牌是活的。烧几张活的，换一条死的？', '挑一条，再挑几张牌扔火里。烧了可就没了。', '嘿嘿，烧得好。规矩改了。', '不换？也行。火可不等人。', '排好队，一个一个往里跳。'];
-// 换来的规矩：一张大纸牌，两道金框，图标画在放光的红底上。背面是牌背
-const CW = 120, CH = 150;
-const deal = (w, h, r) => { D.rect(r, 0, w - r * 2, h, C.ink, 1); D.rect(0, r, w, h - r * 2, C.ink, 1); D.rect(1, 1, w - 2, h - 2, C.ink, 1); D.rect(2, 1, w - 4, h - 2, C.p2, 1); D.rect(1, 2, w - 2, h - 4, C.p2, 1); D.rect(2, 2, w - 3, h - 4, C.p0, 1); D.rect(2, 2, w - 4, h - 4, C.p1, 1) };
-const edge = (x, y, w, h, c) => { D.rect(x, y, w, 1, c, 1); D.rect(x, y + h - 1, w, 1, c, 1); D.rect(x, y, 1, h, c, 1); D.rect(x + w - 1, y, 1, h, c, 1) };
-// 每条规矩的插画：拿牌兵现摆。(x,y)＝正中、脚底
-const man = (r, s, x, y, o = {}) => S.draw({ r, s, id: r * 7 + s, ...o.c }, x, y, { t: 0, still: 1, top: 1, noshadow: 1, nohand: 1, ...o });
-const ART13 = [
-  // 断桥：4 和 6 中间空一格
-  (x, y) => { D.rect(x - 46, y - 1, 92, 4, C.ink, 1); for (let i = -46; i < 46; i++) if (i < -22 || i > -5) D.rect(x + i, y, 1, 2, i % 6 ? C.w3 : C.w1, 1); for (const [i, h] of [[-23, 4], [-22, 2], [-5, 3], [-4, 5]]) D.rect(x + i, y - 1, 1, h, C.w2, 1); man(4, 0, x - 33, y); man(6, 1, x + 7, y, { face: 'happy' }); man(7, 2, x + 32, y) },
-  // 拜把：手拉手
-  (x, y) => { man(5, 0, x - 15, y, { face: 'happy' }); man(6, 1, x + 15, y, { face: 'happy' }); D.line(x - 7, y - 15, x + 7, y - 15, 3, C.ink, 1); D.line(x - 7, y - 15, x + 7, y - 15, 1, C.s1, 1); D.disc(x, y - 15, 2, C.ink, 1); D.disc(x, y - 15, 1, C.s1, 1) },
-  // 红黑：两红一伙，两黑一伙
-  (x, y) => { D.rect(x + 6, y - 5, 40, 7, C.n1, 1); D.rect(x + 6, y - 5, 40, 1, C.b1, 1); man(3, 1, x - 21, y, { face: 'happy' }); man(5, 3, x - 4, y, { face: 'happy' }); man(6, 0, x + 17, y, { face: 'happy' }); man(4, 2, x + 35, y, { face: 'happy' }) },
-  // 哀兵：身边死了人，更狠
-  (x, y) => { for (const [i, j] of [[-30, 14], [-17, 27], [19, 27], [32, 13]]) { D.spr('skull', x + i, y - j, { top: 1, map: GHOST }); for (let k = 0; k < 3; k++) D.rect(x + i - 2 + k * 2, y - j, 1, 3 + (k & 1) * 2, C.b1, 1) } man(6, 1, x, y, { nohand: 0, face: 'fierce', arm: -.35 }) },
-  // 敢死：抱着个大炸弹
-  (x, y) => { man(4, 3, x - 19, y, { face: 'fierce' }); D.spr(twice('rule4'), x + 12, y, { top: 1 }); D.spr('flame', x + 20, y - 21, { top: 1 }); D.line(x - 12, y - 13, x - 2, y - 13, 3, C.ink, 1); D.line(x - 12, y - 13, x - 2, y - 13, 1, C.s1, 1) },
-  // 独苗：左右都空着
-  (x, y) => { for (const k of [-1, 1]) D.ring(x + k * 31, y - 1, 11, 1, C.p0, 1, .36); man(7, 2, x, y, { nohand: 0, face: 'fierce', arm: -.3 }) },
-  // 亲征：老K 自己上
-  (x, y) => man(13, 0, x - 2, y, { nohand: 0, face: 'fierce', arm: .25 }),
-  // 伯乐：一下蹿两截
-  (x, y) => { man(9, 1, x, y, { nohand: 0, face: 'happy', arm: .3, c: { up: 3 } }); for (const k of [-33, 33]) for (const [d, c] of [[1, C.ink], [0, C.g1]]) for (const q of [0, 10]) for (let j = 0; j < 7; j++) for (const g of [-1, 1]) D.rect(x + k + g * j - d, y - 30 + q + j - d, 1 + d * 2, 4 + d * 2, c === C.g1 && !q ? C.yel : c, 1) },
-  // 替身：小兵挡在老K 前头
-  (x, y) => { man(13, 1, x + 13, y - 2, { face: 'scared' }); man(2, 2, x - 10, y + 1, { nohand: 0, face: 'fierce' }); D.spr('fork', x - 26, y - 15, { top: 1, rot: 1.57, ax: 3.5, ay: 10 }) },
-  // 人海：一眼望不到头
-  (x, y) => { [[4, 2], [5, 0], [6, 3], [5, 1], [4, 0]].forEach(([r, s], i) => man(r, s, x - 36 + i * 18, y - 9)); [[3, 1], [5, 2], [6, 0], [4, 3]].forEach(([r, s], i) => man(r, s, x - 27 + i * 18, y + 1, { face: 'happy' })) },
-  // 铁桶：钻在桶里，谁也扎不动
-  (x, y) => { man(9, 0, x, y - 2, { face: 'happy' }); D.spr(twice('rule10'), x, y, { top: 1 }); for (const k of [-1, 1]) { D.spr('fork', x + k * 24, y - 12, { top: 1, rot: -k * 1.2, ax: 3.5, ay: 10 }) } },
-  // 军粮：吃饱了好打仗
-  (x, y) => { man(5, 3, x - 28, y, { face: 'happy' }); man(8, 1, x + 29, y, { face: 'happy' }); for (const [r, s, a] of [[7, 0, -.35], [9, 1, .3]]) { UI.mini({ r, s }, -99, 0); D.spr('mini' + r + '_' + s + '_0', x + a * 22, y - 13, { top: 1, rot: a }) } D.spr(twice('rule11'), x, y, { top: 1 }) },
-  // 绊马：一根绳子放倒一个
-  (x, y) => { for (const k of [-34, 26]) { D.rect(x + k, y - 13, 5, 14, C.ink, 1); D.rect(x + k + 1, y - 12, 3, 12, C.w2, 1); D.rect(x + k + 1, y - 12, 1, 12, C.w3, 1) } D.spr('pick', x - 26, y - 22, { top: 1, rot: -1.1, ay: 10 }); S.draw({ r: 8, foe: 1, id: 4 }, x + 8, y - 3, { t: 0, still: 1, top: 1, noshadow: 1, rot: -.42, face: 'hurt', dangle: 1, nohand: 1 }); D.line(x - 30, y - 7, x + 27, y - 7, 1, C.p1, 1); D.line(x - 30, y - 6, x + 27, y - 6, 1, C.w1, 1) },
-];
-const GHOST = ramp([[0, C.b0], [90, C.b1], [160, C.b2], [220, C.ice]]);
-const ruleCard = id => D.snap('scrule' + id, CW, CH, () => {
-  const q = R.RULE[id], w = CW, h = CH, ls = lines(q.text, w - 23, 1), cx = w / 2, px = 14, pw = w - 28, py = 13, ph = 50 - Math.max(0, ls.length - 3) * 11, cy = py + ph / 2; deal(w, h, 2);
-  edge(5, 5, w - 10, h - 10, C.g0); edge(6, 6, w - 12, h - 12, C.g1); edge(8, 8, w - 16, h - 16, C.g0); for (const [a, b] of [[5, 5], [w - 9, 5], [5, h - 9], [w - 9, h - 9]]) { D.rect(a - 1, b - 1, 6, 6, C.p1, 1); D.rect(a, b, 4, 4, C.g0, 1); D.rect(a, b, 3, 3, C.g1, 1); D.px(a, b, C.g2, 1) }
-  D.rect(px - 2, py - 1, pw + 4, ph + 2, C.g0, 1); D.rect(px - 1, py, pw + 2, ph, C.ink, 1);
-  // 底下一条地，后头放光，再站上人
-  const gy = py + ph - 8; for (let y = 0; y < ph - 2; y++) for (let x = 0; x < pw; x++) { const Y = py + 1 + y, a = x + .5 - pw / 2, b = Y - gy + 16, d = Math.hypot(a, b * 1.15), ray = Math.floor(Math.atan2(b, a) / 6.2832 * 24 + 24) % 2; D.px(px + x, Y, Y >= gy ? (Y === gy ? C.or0 : (x + Y) % 2 && Y < gy + 3 ? C.w0 : C.xr0) : d < 20 ? (ray ? C.he : C.c1) : d > 40 && (x + y) % 2 ? C.xr0 : ray ? C.c1 : C.c0, 1) }
-  if (ART13[id]) ART13[id](cx, gy + 5); else D.spr(twice('rule' + id), cx, gy, { top: 1 });
-  D.rect(px - 1, py, 18, 18, C.ink, 1); D.rect(px - 1, py, 17, 17, C.g0, 1); D.rect(px - 1, py, 16, 16, C.ink, 1); D.rect(px, py + 1, 15, 15, C.r0, 1); D.spr('rule' + id, px + 7, py + 15, { top: 1, ax: 6 }); // 角上是小图标，打仗时左下角画的就是它
-  big(q.name, cx, py + ph + 2, 'ink'); const y = py + ph + 33; D.rect(20, y, w - 40, 1, C.g0, 1); for (let j = -2; j <= 2; j++) D.rect(cx - 2 + Math.abs(j), y + j, 5 - Math.abs(j) * 2, 1, j < 0 ? C.g2 : C.g1, 1);
-  const y0 = y + 5 + Math.max(0, 3 - ls.length) * 5; ls.forEach((l, i) => D.text(l, cx, y0 + i * 12, C.ink, 0, 1, .5));
-});
-const ruleBack = () => D.snap('scruleback', CW, CH, () => { const w = CW, h = CH; deal(w, h, 2); D.rect(5, 5, w - 10, h - 10, C.g0, 1); D.rect(6, 6, w - 12, h - 12, C.c0, 1); for (let y = 6; y < h - 6; y++) for (let x = 6; x < w - 6; x++) if ((x + y) % 8 === 0 || (x - y + 800) % 8 === 0) D.px(x, y, C.c2, 1); edge(9, 9, w - 18, h - 18, C.g1); D.disc(w / 2, h / 2, 20, C.g0, 1); D.disc(w / 2, h / 2, 18, C.c0, 1); D.spr(twice('crown'), w / 2, h / 2 + 8, { top: 1 }) });
-Scr.camp = screen({
+// ==================== 场和场之间的三屏：给老K 挑本事、抢金本事、挑桌子 ====================
+// 底子是小丑和火堆。竖屏东西摆在下半边，横屏摆在右半边
+const camp = () => { const L = M().L, G = root.Giants, p = G.campPos(L); UI.begin(0); D.begin(M().bg); G.campDraw(t, L); G.joker(p.joker[0], p.joker[1], { t, mood: Scr.mood || 'idle', u: 0 }); F.draw(); G.campLight(t, L); if (Math.random() < .3) F.ember(p.fire[0], p.fire[1] - 10, 1); return L };
+// 摆东西的那一块：x0、w；by 是底下按钮的上沿
+const spot = L => { const iw = Math.min(L.W, 308), x0 = L.tall ? rd((L.W - iw) / 2) + 3 : rd(L.W * (L.W < 480 ? .4 : .43)), w = L.tall ? iw - 6 : Math.min(320, L.W - x0 - 6); return { x0: L.tall ? x0 : rd((x0 + L.W - 6 - w) / 2), w, cx: L.tall ? L.W / 2 : (x0 + L.W - 6) / 2, by: L.H - (L.tall ? 37 : 33) } };
+const flipCard = (id, w, gold, x, y, f, o = {}) => { const k = Math.cos(f * Math.PI), h = abH(w), back = k > 0, flat = Math.abs(k) > .97 && !o.sc; D.spr(back ? abBack(w) : abCard(id, w, gold), flat ? x + (w % 2 ? 0 : 0) : x, y + h / 2, { ax: w / 2, ay: h / 2, top: 1, sx: flat ? 1 : Math.max(.05, Math.abs(k)), sc: o.sc || 1, map: o.map }) }; // (x,y)＝上边正中；f 从 0 翻到 1
+const ringOf = (x, y, w, h) => { D.rect(x - 2, y - 1, w + 4, h + 2, C.yel, 1); D.rect(x - 1, y - 2, w + 2, h + 4, C.yel, 1) };
+
+Scr.learn = screen({
   scene: () => 4,
-  start(r) { enter(); music('camp'); this.r = r; this.ids = R.camp(r); this.sel = -1; this.pick = new Set(); this.walk = []; this.got = 0; this.mood = 'talk'; this.say = 0; this.u = 0; this.all = null; this.gone = new Set(); this.cd = null; this.sink = 0; this.sure = 0; this.cu = -1; play('fire', { v: .5 }) },
-  run(dt) { if (this.sure > 0) this.sure -= dt },
-  // 键盘：数字或上下键挑规矩，左右键挪到哪张牌、空格勾上，回车扔进火里，Esc 不换
-  key(k) { const cs = this.cards(), n = cs.length; if (this.got) { if (k === 'Enter' || k === ' ') this.act('next'); return } if (k === 'ArrowLeft' || k === 'ArrowRight') { if (n) this.cu = step(k, this.cu, n) } else if (k === ' ') { if (cs[this.cu]) this.act('c' + cs[this.cu].id) } else if (k === 'Enter') { if (this.main()) this.act('pay') } else if (k === 'Escape') this.act('no'); else { const m = this.ids.length, i = k === 'ArrowDown' ? (this.sel + 1) % m : k === 'ArrowUp' ? (this.sel < 1 ? m : this.sel) - 1 : step(k, 0, m); if (i >= 0 && i !== this.sel) this.act('r' + i) } },
-  cards() { return this.r.cards.filter(c => c.r !== 13).sort(byRank) }, sum() { return this.r.cards.filter(c => this.pick.has(c.id)).reduce((n, c) => n + c.r, 0) }, cost() { return this.sel < 0 ? 0 : R.RULE[this.ids[this.sel]].cost },
-  main() { return this.got ? this.got === 2 ? 'next' : null : this.sel >= 0 && this.sum() >= this.cost() ? 'pay' : null },
-  act(id) {
-    if (this.got) { if (id === 'next' && this.got === 2) { play('ok'); Flow.go() } return }
-    if (id[0] === 'r') { const k = +id[1]; this.sel = this.sel === k ? -1 : k; this.say = this.sel < 0 ? 0 : 1; this.mood = 'talk'; play('sel') } else if (id[0] === 'c') { const n = +id.slice(1); if (this.pick.has(n)) { this.pick.delete(n); play('back', { v: .6 }) } else if (this.sel < 0) { play('no'); this.say = 1 } else { this.pick.add(n); play('pick'); if (this.sum() >= this.cost()) { this.mood = 'grin'; play('phew', { v: .5 }) } } }
-    else if (id === 'pay' && this.sel >= 0 && this.sum() >= this.cost()) { this.got = 1; seq.go(this.burn()) } else if (id === 'no') { if (this.sure > SURE) return; if (!(this.sure > 0)) { this.sure = 2.6; play('sel'); return } play('back'); R.next(this.r); Flow.go() }
+  start(r) { enter(); music('camp'); this.r = r; this.ids = R.choices(r); this.sel = -1; const ks = R.students(r); this.who = ks.length === 1 ? ks[0].id : -1; this.card = this.ids.map(() => ({ f: 0, up: 0, drop: 0 })); this.ok = this.got = 0; this.fly = null; this.k = { up: 0 }; this.n = r.todo; seq.go(this.open()) },
+  * open() { yield .3; for (let k = 0; k < this.card.length; k++) { F.to(this.card[k], { f: 1 }, .3, 'io'); play('flip', { i: k }); yield .17 } yield .15; this.ok = 1 },
+  skip() { seq.stop(); for (const c of this.card) { F.kill(c); c.f = 1 } this.ok = 1 },
+  down(x, y) { if (!this.ok) { if (t > .3) this.skip(); return } const h = UI.at(x, y); if (h) UI.press(h.id) },
+  main() { return this.ok && !this.got && this.sel >= 0 && this.who >= 0 ? 'learn' : null },
+  key(k) { if (this.got) return; if (!this.ok) { if ((k === 'Enter' || k === ' ') && t > .3) this.skip(); return } if (k === 'Enter' || k === ' ') { if (this.main()) this.act('learn') } else if (k === 'ArrowUp' || k === 'ArrowDown') { const ks = R.students(this.r).sort((a, b) => a.s - b.s), i = ks.findIndex(c => c.id === this.who); this.act('who', ks[(i + (k === 'ArrowDown' ? 1 : ks.length - (i < 0 ? 0 : 1))) % ks.length].id) } else { const i = step(k, this.sel, this.ids.length); if (i >= 0) this.act('a' + i) } }, // 左右挑本事，上下挑老K
+  act(id, d) {
+    if (id === 'mute') return M().mute(); if (id === 'help') return M().help(); if (id === 'all') return M().wall(); if (!this.ok || this.got) return;
+    if (id[0] === 'a') { this.sel = +id[1]; play('sel'); const c = this.card[this.sel]; c.up = 6; F.to(c, { up: 0 }, .25, 'bounce') } else if (id === 'who') { this.who = d; play('stand', { p: 1.1 }); this.k.up = 7; F.to(this.k, { up: 0 }, .3, 'bounce') } else if (id === 'learn') { this.got = 1; seq.go(this.give()) }
   },
-  // 东西摆哪儿：三条规矩，底下是小牌。竖屏占下半边，横屏占右半边
-  geo() {
-    const L = M().L, W = L.W, tall = L.tall, cs = this.all || this.cards(), low = !tall && L.H < 264, yb = L.H - (low ? 30 : 32), sum = a => a.reduce((x, y) => x + y, 0); let x0, w, per, yc, rh, gx, k = tall ? 0 : .46; const gy = tall || L.H < 280 ? 21 : 24;
-    do { x0 = tall ? 4 : rd(W * k); w = tall ? W - 8 : W - x0 - 6; per = Math.floor((w + 1) / 16); per = Math.max(1, Math.ceil(cs.length / Math.max(1, Math.ceil(cs.length / per)))); gx = Math.min(22, Math.floor((w + 1) / per)); rh = this.ids.map(id => ruleH(id, w)); yc = yb - (low ? 4 : 8) - Math.ceil(cs.length / per) * gy; k -= .02 } while (!tall && yc - 20 - sum(rh) < 29 && k > .35); // 横屏摆不下就往左让一让
-    const m = Math.max(0, (w - Math.min(per, cs.length) * gx + gx - 16) >> 1);
-    return { x0, w, cs, yb, yc, rh, cx: x0 + w / 2, y0: yc - 20 - sum(rh), gx, gy, at: i => [x0 + (i % per) * gx + m, yc + Math.floor(i / per) * gy] };
+  * give() { // 牌缩小，飞进老K 那一格
+    const g = this.geo(), k = this.sel, q = this.fly = { x: g.x(k), y: g.cy + g.ch / 2, z: 1 }, [tx, ty] = this.spots[this.who]; play('take'); this.card.forEach((c, i) => { if (i !== k) F.to(c, { drop: 1 }, .35, 'in') });
+    F.to(q, { x: tx, y: ty }, .42, 'in'); F.to(q, { z: .12 }, .42, 'in'); yield .42; this.fly = null; R.learn(this.r, this.ids[k], this.who); play('rule'); F.shake(3); F.star(tx, ty, 26); F.burst(tx, ty, 34, C.g2, .4, 12); this.k.up = 12; F.to(this.k, { up: 0 }, .4, 'bounce'); F.text('学会了！', tx, ty - 34, C.yel, { d: 1 }); yield .95; Flow.go();
   },
-  // 牌一张张从格子里跳出来，站成兵，排着队往火里跳；完了火里翻出一张大牌
-  * burn() {
-    this.all = this.cards(); const id = this.ids[this.sel], g = this.geo(), L = M().L, p = root.Giants.campPos(L), cs = g.cs.filter(c => this.pick.has(c.id)), gap = Math.min(.28, 1.8 / cs.length), ry = g.yc - 20 - g.rh[this.sel];
-    R.pay(this.r, id, cs.map(c => c.id)); this.mood = 'take'; this.say = 4; this.rule = id; this.ry = g.y0 + g.rh.slice(0, this.sel).reduce((a, b) => a + b, 0); F.to(this, { ry }, .3, 'io'); yield .3;
-    for (const c of cs) {
-      const [sx, sy] = g.at(g.cs.indexOf(c)), w = { c, x: sx + 7, y: sy + 10, fly: 1, rot: 0, up: 0, melt: 0 }, tx = L.tall ? cl(sx + 7, L.W / 2 - 60, L.W / 2 + 60) : g.x0 - 18 + F.rnd(-8, 8), ty = L.tall ? ry - 10 : L.H - 34 + F.rnd(-6, 6); this.gone.add(c.id); this.walk.push(w); play('pick', { v: .5 });
-      F.to(w, { x: tx, rot: F.pick([-6.28, 6.28]) }, .28, 'out'); F.to(w, { y: ty - 14 }, .28, 'back'); after(.28, () => { w.fly = 0; w.y = ty; F.dust(tx, ty, 5); F.to(w, { x: p.fire[0] + F.rnd(-10, 10), y: p.fire[1] + 12 }, .6, 'lin') });
-      after(.88, () => { F.to(w, { up: 22 }, .14, 'out'); after(.14, () => { F.to(w, { up: 0, y: p.fire[1], melt: 1 }, .2, 'in'); after(.18, () => { play('fire'); F.shake(3); F.ember(p.fire[0], p.fire[1] - 8, 16, 2); F.burst(p.fire[0], p.fire[1] - 8, 24, C.l2, .35); w.gone = 1 }) }) }); yield gap;
-    }
-    yield 1.25 - gap; play('rule'); F.shake(6); F.flash(90); for (let i = 0; i < 40; i++) F.ember(p.fire[0] + F.rnd(-14, 14), p.fire[1] - F.rnd(0, 20), 1, 3); this.mood = 'grin'; this.say = 2;
-    const b = this.spot(); F.to(this, { sink: 1 }, .35, 'in'); this.cd = { x: p.fire[0], y: p.fire[1] - 20, a: 9.42, z: .25 }; F.to(this.cd, { x: b[0], y: b[1], z: 1 }, .55, 'out'); F.to(this.cd, { a: 0 }, .75, 'out'); yield .75; F.shake(4); play('stand'); F.star(b[0], b[1], 34); F.burst(b[0], b[1], 90, C.g2, .4, 16); this.got = 2;
-  },
-  // 大牌落在哪儿：竖屏在火堆和按钮中间，横屏在右半边
-  spot() { const L = M().L, g = this.geo(), p = root.Giants.campPos(L), bot = L.H - 46; return [rd(g.cx), rd(L.tall ? Math.max(bot - CH / 2 - Math.max(0, (bot - CH - p.fire[1] - 14) / 2), 30 + CH / 2) : Math.min(bot - CH / 2, L.H * .47))] },
+  geo() { const L = M().L, q = spot(L), cw = Math.min(92, Math.floor((q.w - 8) / 3)), gap = Math.min(10, (q.w - cw * 3) / 2), ch = abH(cw), ky = q.by - 7 - KH, n = this.ids.length, cy = Math.max(L.tall ? 38 : 4, ky - 22 - ch - (L.tall ? Math.max(0, (L.H - 420) * .06) : 0)); return { ...q, cw, gap, ch, ky, cy, x: k => q.cx + (k - (n - 1) / 2) * (cw + gap) } },
   draw() {
-    const L = M().L, W = L.W, tall = L.tall, G = root.Giants, p = G.campPos(L), g = this.geo(), x0 = g.x0, w = g.w, cx = g.cx; UI.begin(0); D.begin(M().bg); G.campDraw(t, L); G.joker(p.joker[0], p.joker[1], { t, mood: this.mood, u: this.u });
-    F.draw(); G.campLight(t, L); if (Math.random() < .3) F.ember(p.fire[0], p.fire[1] - 10, 1); head('拿牌换规矩', 0, [], { cx });
-    const say = () => { const m = tall ? W - 12 : x0 - 14, ls = lines(JOKE[this.say], m - 16), bw = Math.min(m, Math.max(...ls.map(l => D.tw(l))) + 18), y = tall ? 25 : Math.max(6, p.joker[1] - 91 - ls.length * 13); UI.bubble(ls.join('\n'), cl(rd(p.joker[0] - bw / 2), 6, 6 + m - bw), y, bw, p.joker[0]) }; // 话框正好包住字，尖角指着小丑
-    const minis = o => g.cs.forEach((c, i) => { const [x, y] = g.at(i), on = this.pick.has(c.id), Y = y + 1 + rd(this.sink * (L.H - g.yc + 24)); if (Y > L.H) return; if (this.gone.has(c.id)) hole(x, Y); else UI.mini(c, x, Y, { sel: on, ...o }); if (!this.got) UI.area('c' + c.id, x - (g.gx - 16) / 2, y - (g.gy - 21) / 2, g.gx - 1, g.gy - 2, .5) });
-    if (this.got) {
-      // 正烧着：没烧的牌和换的那条规矩都还在，烧掉的留个空格
-      if (this.sink < 1) { const dn = rd(this.sink * (L.H - g.yc + 24)), n = this.gone.size; ruleStrip(this.rule, x0, rd(this.ry) + dn, w, { on: 1 }); chalk([['扔进火里 ', C.gry], [n + '', C.org], [' 张，还剩 ', C.gry], [g.cs.length - n + this.r.cards.filter(c => c.r === 13).length + '', C.grn], [' 张', C.gry]], cx, g.yc - 17 + dn); minis({}) }
-      for (const q of this.walk) if (!q.gone) q.fly ? D.spr('mini' + q.c.r + '_' + q.c.s + '_' + (q.c.t ? 1 : 0), q.x, q.y, { ay: 9.5, top: 1, rot: q.rot }) : S.draw(q.c, rd(q.x), rd(q.y), { t, walk: 12, up: q.up, melt: q.melt, face: 'happy', top: 1, noshadow: 1 });
-      if (this.cd) { const c = this.cd, k = Math.cos(c.a), b = this.spot(); if (this.got === 2) { c.x = b[0]; c.y = b[1] } D.glow(c.x, c.y, 128 * c.z, 210); if (this.got === 2) { UI.button('next', cx - 56, L.H - 40, 112, 28, '接着打', { glow: 1 }); if (Math.random() < .06) F.star(c.x + F.rnd(-60, 60), c.y + F.rnd(-74, 60), 3) } const full = this.got === 2; D.spr(k < 0 ? ruleBack() : ruleCard(this.rule), rd(c.x), rd(c.y), { ay: CH / 2, top: 1, sx: full ? 1 : Math.max(.04, Math.abs(k)), sc: full ? 1 : c.z }) }
-      if (!this.cd || this.got === 2) say(); F.drawText(); return;
-    }
-    let y = g.y0; this.ids.forEach((id, k) => { const h = g.rh[k]; ruleStrip(id, x0, y, w, { on: this.sel === k, cost: 1 }); UI.area('r' + k, x0, y, w, h - 1); y += h });
-    const sm = this.sum(), co = this.cost(); chalk(this.sel < 0 ? [['先挑一条规矩，再挑扔进火里的牌', C.gry]] : [['扔进火里 ', C.gry], [sm + '', sm >= co ? C.grn : C.org], [' / ' + co + ' 点', C.wht], [sm > co ? '，多了 ' + (sm - co) : sm === co ? '，正好' : '', sm > co ? C.org : C.grn]], cx, g.yc - 17);
-    minis({ off: this.sel < 0 }); const bw = Math.min(112, w * .5);
-    UI.button('pay', x0 + w - bw, g.yb, bw, 26, '扔进火里', { off: this.sel < 0 || sm < co, glow: 1 }); if (g.cs[this.cu]) { const [x, y] = g.at(this.cu); arrow(x + 7, y - (this.pick.has(g.cs[this.cu].id) ? 8 : 5)) } UI.button('no', x0, g.yb + 2, 64, 22, this.sure > 0 ? '真不换？' : '不换', this.sure > 0 ? {} : { kind: 'dark' }); say(); F.drawText();
+    const r = this.r, L = camp(), W = L.W, g = this.geo(), own = r.cards.find(c => c.id === this.who), first = !r.table, tot = r.first && r.f === 0 && r.table ? 2 : 1;
+    head(tot > 1 ? '给老K 挑本事：第' + (this.n > 1 ? '一' : '二') + '样，共两样' : '给老K 挑一样本事', '他带头一冲，冲到的人都沾光', ['他带头一冲，', '冲到的人都沾光'], { a2: tot > 1 ? '挑本事：第' + (this.n > 1 ? '一' : '二') + '样，共两样' : '给老K 挑本事' });
+    this.ids.forEach((id, k) => { const c = this.card[k], x = g.x(k), y = g.cy - rd(c.up) + rd(c.drop * (L.H - g.cy)); if (this.got && k === this.sel) return; const on = this.sel === k && !this.got; if (on) ringOf(rd(x - g.cw / 2), y, g.cw, g.ch); flipCard(id, g.cw, 0, x, y, c.f); if (!this.got) UI.area('a' + k, x - g.cw / 2, y, g.cw, g.ch, 1); if (on) arrow(x, y - 9) });
+    this.spots = kings(r, g.x0, g.ky, g.w, { id: this.ok && !this.got ? 'who' : 0, sel: this.who, can: c => this.got || c.ab.length < R.T.OWN, add: this.sel >= 0 && !this.got ? this.ids[this.sel] : null, hop: this.k.up });
+    // 中间一行：该干什么；点了老K 就说他已经会什么
+    const nm = this.sel >= 0 ? R.ABILITY[this.ids[this.sel]].name : '', has = own ? own.ab.map(a => R.ABILITY[a].name).join('、') : '', who = own ? T.name(own) : '';
+    if (!this.got) chalk(this.sel < 0 && !own ? [['先挑一样，再点教给谁', C.gry]] : !own ? [['教给谁？点一个老K', C.yel]] : fitting([[[who, C[S.TINT[own.s]]], [has ? ' 已经会 ' + has : first ? '，头一场他打头阵' : ' 还什么都不会', C.gry]], [[who, C[S.TINT[own.s]]], [' 会 ' + has, C.gry]]], g.w - 14), g.cx, g.ky - 17);
+    if (this.fly) D.spr(abCard(this.ids[this.sel], g.cw, 0), rd(this.fly.x), rd(this.fly.y), { ay: g.ch / 2, top: 1, sc: this.fly.z });
+    F.drawText(); const ready = this.main(); if (!this.got) UI.button('learn', g.cx - 60, g.by, 120, L.tall ? 28 : 27, ready ? '学' + nm : this.sel < 0 ? '挑一样' : '教给谁？', { off: !ready, glow: 1 }); UI.icons(W - 38, L.tall ? 2 : 4);
   },
 });
+
+// ---- 抢金本事：两样里抢一样，各有一张暗牌守着；派个小兵去比大小 ----
+Scr.raid = screen({
+  scene: () => 4,
+  start(r) { enter(); music('camp'); this.r = r; this.q = r.raid; this.sel = this.q.at; this.who = -1; this.card = this.q.gold.map(() => ({ f: 0, up: 0 })); this.ok = 0; this.d = null; this.busy = 0; this.end = this.q.over ? 1 : 0; this.sure = 0; seq.go(this.open()) },
+  * open() { yield .3; for (let k = 0; k < this.card.length; k++) { F.to(this.card[k], { f: 1 }, .34, 'io'); play('flip', { i: k + 2 }); yield .22 } yield .15; this.ok = 1 },
+  skip() { seq.stop(); for (const c of this.card) { F.kill(c); c.f = 1 } this.ok = 1 },
+  run(dt) { if (this.sure > 0) this.sure -= dt },
+  down(x, y) { if (!this.ok) { if (t > .3) this.skip(); return } const h = UI.at(x, y); if (h) UI.press(h.id) },
+  men() { return this.r.cards.filter(c => !R.isK(c)).sort((a, b) => b.r - a.r || a.s - b.s) }, // 从大到小
+  can(c) { return this.sel >= 0 && c.r >= this.q.gold[this.sel].lo }, // 派他去有没有用
+  main() { return !this.ok || this.busy ? null : this.end ? 'next' : this.sel >= 0 && this.who >= 0 ? 'send' : null },
+  key(k) { if (this.busy) return; if (!this.ok) { if ((k === 'Enter' || k === ' ') && t > .3) this.skip(); return } if (k === 'Enter' || k === ' ') { if (this.main()) this.act(this.main()) } else if (k === 'Escape') this.act('no'); else if (k === '1' || k === '2') this.act('g' + (k - 1)); else if (k === 'ArrowLeft' || k === 'ArrowRight') { const m = this.men().filter(c => this.can(c)); if (m.length) this.act('c', m[step(k, m.findIndex(c => c.id === this.who), m.length)].id) } }, // 1、2 挑哪样，左右挑谁去，Esc 算了
+  act(id, d) {
+    if (id === 'mute') return M().mute(); if (id === 'help') return M().help(); if (!this.ok || this.busy) return;
+    if (id === 'next') { play('ok'); R.next(this.r); return Flow.go() } if (this.end) return;
+    if (id[0] === 'g') { const k = +id[1]; if (this.q.at >= 0 && this.q.at !== k) { play('no'); return } if (this.sel !== k) { this.sel = k; if (this.who >= 0 && !this.can(this.men().find(c => c.id === this.who))) this.who = -1 } play('sel'); const c = this.card[k]; c.up = 6; F.to(c, { up: 0 }, .25, 'bounce') }
+    else if (id === 'c') { const c = this.men().find(c => c.id === d); if (!this.can(c)) { play('no'); return } this.who = d; play('pick') }
+    else if (id === 'send' && this.main() === 'send') { this.busy = 1; seq.go(this.duel()) } else if (id === 'no') { if (this.sure > SURE) return; if (!(this.sure > 0)) { this.sure = 2.6; play('sel'); return } play('back'); R.next(this.r); Flow.go() }
+  },
+  // 小兵走过去站好，暗牌抖一阵，翻开，比大小
+  * duel() {
+    const r = this.r, k = this.sel, c = { ...this.men().find(c => c.id === this.who) }, g = this.geo(), p = this.mini[c.id] || [g.cx, g.my], d = this.d = { c, k, x: p[0], y: p[1] + 14, u: 0, f: 0, foe: 0, dx: 0, die: 0, jit: 0 }; play('march');
+    F.to(d, { u: 1 }, .45, 'io'); yield .55; play('stand'); yield .15; play('turn', { i: 2 }); d.jit = 1; yield .8; d.jit = 0; const q = R.send(r, k, c.id); d.g = q.g; Store().set('run', r); play('flip'); F.to(d, { f: 1 }, .26, 'io'); yield .3; d.foe = 1; F.shake(2); play('drop'); yield .45;
+    if (q.won) { F.to(d, { dx: 12 }, .1, 'in'); yield .1; play('big'); F.shake(5); F.flash(70); const [x, y] = this.at(k); F.shred(x + 16, y - 14, 18, [C.r1, C.r2, C.c1]); F.star(x + 14, y - 18, 20); d.foe = 2; F.to(d, { dx: 0 }, .25, 'out'); yield .35; play('crown'); d.happy = 1; this.won = 1; F.flash(110); const X = g.x(k); F.burst(X, g.cy + g.ch / 2, 90, C.g2, .5, 18); F.star(X, g.cy + g.ch / 2, 46); F.text('抢到了！', X, g.cy - 2, C.yel, { d: 1.6, up: 8 }); yield 1.1; this.end = 1 }
+    else { F.to(d, { dx: -3 }, .1, 'out'); yield .12; play('rip'); F.shake(4); const [x, y] = this.at(k); d.die = 1; F.shred(x - 18, y - 14, 26); F.text('没了', x - 18, y - 30, C.hl, { d: 1.2 }); yield .8; play('gone', { v: .4 }); this.d = null; this.who = -1; if (this.q.over) this.end = 1 }
+    this.busy = 0;
+  },
+  geo() {
+    const L = M().L, q = spot(L), cw = Math.min(L.tall ? 100 : 92, Math.floor((q.w - 10) / 2)), ch = abH(cw), gap = Math.min(24, q.w - cw * 2), n = this.men().length, per = Math.floor((q.w + 2) / 22), rows = Math.min(3, Math.ceil(n / per)), my = q.by - 5 - rows * 31, cy = Math.max(L.tall ? 38 : 4, my - 19 - 42 - ch);
+    return { ...q, cw, ch, gap, per, rows, my, cy, gy: cy + ch + 40, x: k => q.cx + (k ? 1 : -1) * (cw + gap) / 2 };
+  },
+  at(k) { const g = this.geo(); return [rd(g.x(k)), g.gy] }, // 守着的那张牌和来抢的人站在哪儿：正中、脚底
+  draw() {
+    const r = this.r, q = this.q, L = camp(), W = L.W, g = this.geo(), d = this.d, men = this.men(), lock = q.at >= 0;
+    head('抢金本事：两样里抢一样', '派个小兵去比大小。输了，他就没了', ['派个小兵去比大小。', '输了，他就没了'], { a2: '抢金本事' });
+    { const w = Math.min(g.w + 4, g.cw * 2 + g.gap + 18); pin(wood(w, g.gy - g.cy + 15), g.cx - w / 2, g.cy - 7) } // 摊子的木板
+    q.gold.forEach((x, k) => {
+      const c = this.card[k], X = g.x(k), y = g.cy - rd(c.up), on = this.sel === k && !this.end, off = lock && q.at !== k; if (on) ringOf(rd(X - g.cw / 2), y, g.cw, g.ch); if (this.won && q.at === k) D.glow(X, y + g.ch / 2, 100, 210); flipCard(x.ab, g.cw, 1, X, y, c.f, off || this.end && !this.won ? { map: DIM } : {}); UI.area('g' + k, X - g.cw / 2, y, g.cw, g.ch + 42, 1);
+      if (c.f < .5) return; const [gx, gy] = this.at(k), me = d && d.k === k, done = this.end && q.at === k;
+      if (off || done && !me) return;
+      // 左边写几点到几点，右边一张扣着的牌；有人来抢，字让给他站
+      const jit = me && d.jit ? rd(Math.sin(t * 60) * 1.4) : 0, bx = gx + 16; UI.panel(gx - g.cw / 2, gy - 38, g.cw, 40, { c: C.f1, ln: C.ink }); D.rect(rd(gx - g.cw / 2) + 3, gy - 5, g.cw - 6, 5, C.f2, 1);
+      if (!me) { const s = x.lo === x.hi ? x.lo + '' : x.lo + '～' + x.hi; D.text('守着的', gx - g.cw / 2 + 6, gy - 34, C.p1, C.blk); D.text((x.lo === x.hi ? '' : x.lo + '到') + x.hi + '点', gx - g.cw / 2 + 6, gy - 19, C.wht, C.blk) }
+      if (!me || !d.foe) { const u = me ? d.f : 0, sx = Math.max(.06, Math.abs(Math.cos(u * 1.57))); D.spr(smallBack(), bx + jit + (me ? 0 : 6), gy - 4, { ax: 8, ay: 24, top: 1, sx: u ? sx : 1 }) } else if (d.foe === 1) { S.draw({ r: Math.min(13, d.g), foe: 1, id: 7, k: 0 }, bx, gy - 3, { t, top: 1, noshadow: 1, nohand: 1, face: 'fierce' }); UI.tag({ hp: d.g }, bx, gy - 24) }
+    });
+    // 小兵从大到小排开，底下写几成把握；够不着的压暗
+    const u = d ? 0 : 1; this.mini = {}; men.slice(0, g.per * g.rows).forEach((c, i) => {
+      const row = Math.floor(i / g.per), n = Math.min(g.per, men.length - row * g.per), x = rd(g.cx - (n * 22 - 8) / 2 + (i % g.per) * 22), y = g.my + row * 31, can = this.can(c) && !this.end, on = this.who === c.id && !this.end; this.mini[c.id] = [x + 7, y]; if (d && d.c.id === c.id && !d.die) return hole(x, y);
+      UI.mini(c, x, y, { sel: on, off: !can }); if (can) { const p = rd(R.odds(q.gold[this.sel], c.r) * 100), s = p + (p < 100 ? '%' : ''); S.digits(s, x + 7 - (S.numW(s) >> 1), y + 20, p >= 70 ? C.grn : p >= 40 ? C.yel : C.hl, C.blk) } if (!this.end) UI.area('c', x - 4, y - 3, 22, 30, 0, c.id);
+    });
+    const w = men.find(c => c.id === this.who), ab = this.sel >= 0 ? R.ABILITY[q.gold[this.sel].ab].name : '';
+    if (!this.busy) chalk(this.end ? this.won ? [['金' + ab, C.yel], ['到手，四个老K 都会了', C.grn]] : [['没人打得过他了', C.gry]] : this.sel < 0 ? [['先挑一样', C.gry]] : !w ? fitting([[['派谁去？底下是', C.gry], ['几成把握', C.yel]], [['派谁去？', C.yel]]], g.w - 14) : [[T.name(w), C[S.TINT[w.s]]], [' 去，', C.gry], [rd(R.odds(q.gold[this.sel], w.r) * 100) + '%', C.yel], [' 抢到', C.gry]], g.cx, g.my - 17);
+    if (d) { const [ax, ay] = this.at(d.k), e = d.u, x = d.x + (ax - 20 - d.x) * e + d.dx, y = d.y + (ay - 3 - d.y) * e - Math.sin(e * 3.14) * 22; if (!d.die) S.draw(d.c, rd(x), rd(y), { t, top: 1, noshadow: 1, walk: e < 1 ? 14 : 0, face: d.happy ? 'happy' : d.jit ? 'scared' : 'fierce', nohand: 1 }) }
+    F.drawText(); const m = this.main(), bw = 112; if (this.busy); else if (this.end) UI.button('next', g.cx - 56, g.by, bw, L.tall ? 28 : 27, '接着走', { glow: 1 }); else { UI.button('send', g.cx - 56 + 32, g.by, bw, L.tall ? 28 : 27, w ? '派他去' : '派谁去？', { off: m !== 'send', glow: 1 }); UI.button('no', g.cx - 88, g.by + 3, 58, 22, this.sure > 0 ? '真不要？' : '算了', this.sure > 0 ? {} : { kind: 'dark' }) } UI.icons(W - 38, L.tall ? 2 : 4);
+  },
+});
+const smallBack = () => { UI.sback(-99, -99); return 'smallback' };
+
+// ---- 挑桌子：两桌里挑一桌，再点谁打头阵 ----
+Scr.table = screen({
+  scene: () => 4,
+  start(r) { enter(); music('camp'); this.r = r; this.nx = T.FIGHT[r.f + 1]; this.ts = R.tables(r).map(x => ({ ...x, ...R.crowd(r, x) })); this.boss = !this.ts[0].prize; this.sel = this.boss ? 0 : -1; this.who = r.cards[R.leader(r)].id; this.got = this.asked = 0; this.k = { up: 0 }; this.hop = this.ts.map(() => ({ up: 0 })) },
+  main() { return this.sel >= 0 && this.who >= 0 && !this.got ? 'go' : null },
+  key(k) { if (k === 'Enter' || k === ' ') { if (this.main()) this.act('go') } else if (k === 'ArrowUp' || k === 'ArrowDown') { const ks = this.r.cards.filter(R.isK).sort((a, b) => a.s - b.s), i = ks.findIndex(c => c.id === this.who); this.act('who', ks[(i + (k === 'ArrowDown' ? 1 : ks.length - 1)) % ks.length].id) } else { const i = step(k, this.sel, this.ts.length); if (i >= 0) this.act('t' + i) } },
+  act(id, d) { if (id === 'mute') return M().mute(); if (id === 'help') return M().help(); if (this.got) return; if (id === 'who') { this.who = d; this.asked = 1; play('stand', { p: 1.1 }); this.k.up = 7; F.to(this.k, { up: 0 }, .3, 'bounce') } else if (id[0] === 't') { this.sel = +id[1]; play('sel'); const u = this.hop[this.sel]; u.up = 5; F.to(u, { up: 0 }, .25, 'bounce') } else if (id === 'go' && this.main()) { this.got = 1; play('go'); R.sit(this.r, this.sel, this.who); Flow.go() } },
+  geo() { const L = M().L, q = spot(L), n = this.ts.length, gap = 6, tw = n > 1 ? Math.min(146, (q.w - gap) >> 1) : Math.min(210, q.w), ky = q.by - 7 - KH, room = ky - 20 - (L.tall ? 38 : 4), th = Math.min(this.boss ? (L.tall ? 138 : 156) : 160, room), ty = ky - 21 - th - (L.tall ? rd(Math.max(0, room - th) * .06) : 0); return { ...q, tw, ky, th, ty, x: k => rd(q.cx + (k - (n - 1) / 2) * (tw + gap)) } },
+  draw() {
+    const r = this.r, L = camp(), W = L.W, g = this.geo(), nx = this.nx, own = r.cards.find(c => c.id === this.who);
+    head(nx.h + '·' + nx.n, this.boss ? '砍倒梅花A，这一章就打过了' : '两桌里挑一桌，打赢了拿桌上写的', this.boss ? ['砍倒梅花A，', '这一章就打过了'] : ['两桌里挑一桌，', '打赢了拿桌上写的']);
+    this.ts.forEach((q, k) => this.desk(q, k, g, rd(g.x(k) - g.tw / 2), g.ty - rd(this.hop[k].up)));
+    kings(r, g.x0, g.ky, g.w, { id: this.got ? 0 : 'who', sel: this.who, hop: this.k.up }); const has = own.ab.map(a => R.ABILITY[a].name).join('、'), who = [T.name(own), C[S.TINT[own.s]]]; chalk(this.asked ? fitting([[who, [has ? ' 打头阵，会 ' + has : ' 打头阵，开场就在手里', C.gry]], [who, [has ? ' 会 ' + has : ' 打头阵', C.gry]]], g.w - 14) : fitting([[['谁打头阵？', C.yel], ['开场他一定在手里', C.gry]], [['谁打头阵？', C.yel]]], g.w - 14), g.cx, g.ky - 17);
+    const tb = this.sel >= 0 ? this.ts[this.sel] : null; if (tb && tb.gold.length) { const x = 5, w = Math.min(L.tall ? W - 10 : g.x0 - 14, 250), ls = tb.gold.flatMap(id => lines(R.ABILITY[id].text, w - 40).map((q, i) => [i ? '' : R.ABILITY[id].name, C.g0, q])), h = ls.length * 13 + 8; UI.sheet(ls, L.tall ? rd((W - w) / 2) : x, L.tall ? 37 : L.H - h - 6, w, h) }
+    F.drawText(); UI.button('go', g.cx - 60, g.by, 120, L.tall ? 28 : 27, this.sel < 0 ? '挑一桌' : '开打', { off: !this.main(), glow: 1 }); UI.icons(W - 38, L.tall ? 2 : 4);
+  },
+  // 一张桌子：上头坐着谁，底下写几个、几点、打赢给什么
+  desk(q, k, g, x, y) {
+    const w = g.tw, h = g.th, on = this.sel === k, cx = x + w / 2, ph = h - (q.prize ? 73 : 40), fy = y + 4 + ph; if (on) ringOf(x, y, w, h); UI.paper(x, y, w, h); D.rect(x + 3, y + 3, w - 6, ph + 2, C.ink, 1); D.rect(x + 4, y + 4, w - 8, ph, C.f1, 1); D.rect(x + 4, y + 4, w - 8, rd(ph * .3), C.f0, 1); D.dith(x + 4, y + 4 + rd(ph * .3), w - 8, 4, C.f0, .5, 1); D.rect(x + 4, fy - 6, w - 8, 6, C.f2, 1); D.dith(x + 4, fy - 9, w - 8, 3, C.f2, .5, 1); UI.area('t' + k, x, y, w, h, 2);
+    if (q.kind === 1) for (let j = 0; j < 3; j++) { const n = 5 - (j & 1), gp = Math.min(19, (w - 26) / 4); for (let i = 0; i < n; i++) S.draw({ r: [3, 5, 4, 6, 3, 4, 5][(i + j * 3) % 7], foe: 1, id: i * 5 + j * 11 + 2, k: 0 }, rd(cx + (i - (n - 1) / 2) * gp), fy - 4 - (2 - j) * rd((ph - 36) / 2), { t, top: 1, noshadow: 1, nohand: 1 }) }
+    else if (q.kind === 2) [[-.5, 1], [.5, 1], [-1, .12], [1, .12], [0, 0]].forEach(([a, b], i) => S.draw({ r: [11, 12, 12, 11, 13][i], foe: 1, id: i * 7 + 3, k: 0 }, rd(cx + a * Math.min(32, w / 3.3)), fy - 4 - rd(b * (ph - 44)), { t, top: 1, noshadow: 1, face: 'fierce', nohand: i < 4 }));
+    else { for (const [i, a, b] of [[0, -1, 20], [1, 1, 20], [2, -1, 0], [3, 1, 0]]) S.draw({ r: [5, 4, 7, 6][i], foe: 1, id: i * 5 + 1, k: 0 }, rd(cx + a * (b ? .3 : .38) * w), fy - 4 - b, { t, top: 1, noshadow: 1, nohand: 1 }); root.Giants.club(cx, fy - 2, { t, pose: 'idle', dir: 1, hp: 1, far: 0, top: 1 }) }
+    const Y = fy + 6, name = ['', '小怪一大堆', '几个大个子'][q.kind], ink = fitting([[[q.n + ' 个', C.c1], ['，平均 ' + q.hp + ' 点', C.ink]], [[q.n + '个', C.c1], ['，平均' + q.hp + '点', C.ink]]], w - 10); const row = (ls, y) => { let X = rd(cx - segW(ls) / 2); for (const s of ls) { D.text(s[0], X, y, s[1], 0); X += D.tw(s[0]) } };
+    if (this.boss) { row([['梅花A ' + R.T.BOSS * R.T.K[r3] + ' 点', C.c1]], Y); row([['还带着 ' + q.n + ' 个怪', C.ink]], Y + 13); return }
+    D.text(name, cx, Y, C.ink, 0, 1, .5); row(ink, Y + 13); D.rect(x + 6, Y + 28, w - 12, 1, C.p0, 1); const z = Y + 31;
+    if (q.prize === 'gold') { row([['打赢能抢', C.pe], ['金本事', C.c1]], z); const n = q.gold.length, X = rd(cx - (n * 38 - 6) / 2); q.gold.forEach((i, j) => goldTag(i, X + j * 38, z + 13)) }
+    else { row([['打赢了，', C.pe]], z); row(q.prize === 'men' ? [['多抓 ', C.ink], [R.T.MORE + ' 个', C.c1], ['俘虏', C.ink]] : [['老K 都长 ', C.ink], [R.T.GROW + ' 点', C.c1]], z + 14) }
+  },
+});
+const goldTag = (id, x, y) => { D.rect(x + 1, y, 30, 15, C.ink, 1); D.rect(x, y + 1, 32, 13, C.ink, 1); D.rect(x + 1, y + 1, 30, 13, C.g1, 1); D.rect(x + 1, y + 1, 30, 1, C.g2, 1); D.text(R.ABILITY[id].name, x + 4, y + 2, C.ink, 0) }; // 金本事的小牌子
+const r3 = 3; // 梅花A 在第几场
+
 
 // ==================== 加冕：活下来最大的几个里挑一个，变成老K ====================
 Scr.crown = screen({
@@ -366,10 +301,10 @@ Scr.crown = screen({
   start(r) { enter(); music('win'); this.r = r; this.q = R.heirs(r).map(c => ({ c, up: 0 })); this.sel = this.q.length === 1 ? 0 : -1; this.got = 0; this.cr = null },
   main() { return this.got === 2 ? 'next' : this.sel >= 0 && !this.got ? 'crown' : null },
   key(k) { if (k === 'Enter' || k === ' ') { const m = this.main(); if (m) this.act(m) } else if (!this.got) { const i = step(k, this.sel, this.q.length); if (i >= 0) this.act('q' + i) } },
-  act(id) { if (id === 'next' && this.got === 2) { play('ok'); Flow.go() } if (this.got) return; if (id[0] === 'q') { this.sel = +id.slice(1); play('sel') } else if (id === 'crown' && this.sel >= 0) { this.got = 1; seq.go(this.go()) } else if (id === 'skip') { this.r.nocrown = 1; Flow.go() } },
+  act(id) { if (id === 'next' && this.got === 2) { play('ok'); Flow.go() } if (this.got) return; if (id[0] === 'q') { this.sel = +id.slice(1); play('sel') } else if (id === 'crown' && this.sel >= 0) { this.got = 1; seq.go(this.go()) } },
   * go() { const q = this.q[this.sel]; this.cr = { x: q.x, y: -20 }; F.to(this.cr, { y: q.y - tallOf(q.c.r) + 5 }, .7, 'bounce'); yield .45; play('crown'); F.shake(6); F.flash(140); F.star(q.x, q.y - 30, 40); F.burst(q.x, q.y - 24, 46, C.g2, .5, 14); this.cr = null; R.crown(this.r, q.c.id); q.c = this.r.cards.find(c => c.id === q.c.id); q.up = 16; F.to(q, { up: 0 }, .5, 'bounce'); Store().set('run', this.r); yield .8; this.got = 2 },
   draw() {
-    const L = field(), W = L.W, tall = L.tall, n = this.q.length, y = L.ourY, me = this.sel >= 0 ? this.q[this.sel] : null, king = me && me.c.r === 13;
+    const L = field(), W = L.W, tall = L.tall, n = this.q.length, y = L.ourY, me = this.sel >= 0 ? this.q[this.sel] : null, king = me && R.isK(me.c);
     // 没选上的留在原地，跟着高兴
     this.q.forEach((q, k) => { q.x = n < 6 ? L.lx[STAND[n][k]] : rd(W / 2 + (k - (n - 1) / 2) * (W - 20) / n); q.y = y; const on = this.sel === k; S.draw(q.c, q.x, y, { t, up: on ? q.up : king ? Math.abs(Math.sin(t * 5 + k * 1.7)) * 6 : 0, face: king ? 'happy' : on ? 'fierce' : '' }); if (!this.got) UI.area('q' + k, q.x - 20, y - 54, 40, 62) });
     if (king) D.glow(me.x, y - 20, 60, 220); lamp(); if (me && !this.got) arrow(me.x, y - tallOf(me.c.r) - 8); if (this.cr) D.spr('crown', this.cr.x, rd(this.cr.y), { top: 1, map: S.SUIT[me.c.s] });
@@ -383,15 +318,15 @@ Scr.crown = screen({
 // ==================== 结尾 ====================
 Scr.end = screen({
   scene: () => 5, hold: 1.2,
-  start(r) { enter(); music('win'); this.r = r; this.top = r.dead.filter(d => d.how !== 'fire').sort((a, b) => b.r - a.r || b.up - a.up).slice(0, 5); this.sit = this.top.map(() => ({ up: 60, a: 0 })); this.team = r.cards.slice().sort((a, b) => b.r - a.r); this.eye = 0; seq.go(this.show()) },
+  start(r) { enter(); music('win'); this.r = r; this.top = r.dead.slice().sort((a, b) => b.r - a.r || b.up - a.up).slice(0, 5); this.sit = this.top.map(() => ({ up: 60, a: 0 })); this.team = r.cards.slice().sort((a, b) => b.r - a.r); this.eye = 0; seq.go(this.show()) },
   * show() { yield 1; for (const s of this.sit) { s.a = 1; F.to(s, { up: 0 }, .3, 'in'); yield .3; play('drop', { p: .7 }); F.shake(2); yield .2 } yield .3; this.eye = 1; play('roar', { v: .5, p: .7 }); F.shake(4) },
   main() { return 'again' }, act(id) { if (id === 'again') { play('go'); Flow.fresh() } else if (id === 'home') { play('ok'); M().go(Scr.title) } else if (id === 'wall') M().wall() },
   draw() {
     const r = this.r, L = M().L, W = L.W, G = root.Giants, p = G.thronePos(L); UI.begin(0); D.begin(M().bg); G.throneDraw(t, L); G.spade(p.boss[0], p.boss[1], { t, u: this.eye ? 1 : 0 });
     this.top.forEach((c, k) => { const s = this.sit[k], q = p.chairs[[2, 1, 3, 0, 4][k]]; if (s.a) S.draw(c, rd(q[0]), rd(q[1]), { t, up: s.up, map: DEADMAP, face: 'dead', nohand: 1, noshadow: 1 }) });
-    const tall = L.tall, my = tall ? rd(L.H * .66) : L.H - 48, n = this.team.length, gp = tall ? 34 : 46, tot = n * gp + W * .3; this.team.forEach((c, k) => { const x = ((t * 26 - k * gp) % tot + tot) % tot - 30; if (x < W + 30) S.draw(c, rd(x), my, { t, walk: 9, face: c.r === 13 ? 'fierce' : 'happy' }) });
+    const tall = L.tall, my = tall ? rd(L.H * .66) : L.H - 48, n = this.team.length, gp = tall ? 34 : 46, tot = n * gp + W * .3; this.team.forEach((c, k) => { const x = ((t * 26 - k * gp) % tot + tot) % tot - 30; if (x < W + 30) S.draw(c, rd(x), my, { t, walk: 9, face: R.isK(c) ? 'fierce' : 'happy' }) });
     F.draw(); G.throneLight(t, L); D.glow(W / 2, my - 10, W * .7, 130, .5); head('第一章，打过了！', '最大的五张死牌，坐到黑桃A 身边', ['最大的五张死牌，', '坐到黑桃A 身边']);
-    const ks = r.cards.filter(c => c.r === 13).length, s = r.stat, burnt = r.dead.length - fell(r), A = [['活着 ', C.gry], [n + '', C.grn], ['，死了 ', C.gry], [fell(r) + '', C.hl]], K = [['，老K 剩 ', C.gry], [ks + '', C.yel], [' 个', C.gry]], a = fitting(burnt ? [[...A, ['，烧了 ', C.gry], [burnt + '', C.org], ...K], [...A, ...K]] : [[...A, ...K]], tall ? W - 22 : W - 252), b = fitting([['救回老K ', ' 次'], ['救老K ', ' 次'], ['救回', '']].map(q => [['砍倒' + (s.kill || 0) + ' 顺子' + (s.run || 0) + ' 同花' + (s.flush || 0) + ' ' + q[0] + (s.save || 0) + q[1], C.wht]]), tall ? W - 22 : W - 252), z = [[W < 218 ? '第二章还没做。打到这儿算你狠。' : '第二章还没做。能打到这儿，算你狠。', C.org]], by = L.H - 36;
+    const ks = r.cards.filter(R.isK).length, s = r.stat, room = tall ? W - 22 : W - 252, a = [['活着 ', C.gry], [n + '', C.grn], ['，死了 ', C.gry], [fell(r) + '', C.hl], ['，老K 剩 ', C.gry], [ks + '', C.yel], [' 个', C.gry]], b = fitting([[['最狠一刀 ', C.gry], [UI.x(s.topx || 1), C.yel], [' 砍 ', C.gry], [(s.top || 0) + ' 点', C.org], ['，一共砍倒 ' + (s.kill || 0), C.gry]], [['最狠一刀 ', C.gry], [UI.x(s.topx || 1), C.yel], [' 砍 ', C.gry], [(s.top || 0) + ' 点', C.org]]], room), z = [[W < 218 ? '第二章还没做。打到这儿算你狠。' : '第二章还没做。能打到这儿，算你狠。', C.org]], by = L.H - 36;
     if (tall) { const y = rd((my + 6 + by - 58) / 2); plate(3, y, W - 6, 58); seg(a, W / 2, y + 6); seg(b, W / 2, y + 22); seg(z, W / 2, y + 39) } else { const w = Math.min(W - 232, Math.max(segW(a), segW(b)) + 20); plate(4, L.H - 41, w, 37); seg(a, 14, L.H - 36, 0); seg(b, 14, L.H - 21, 0); sign('第二章还没做', ['能打到这儿，', '算你狠'], { right: 1 }) }
     const mw = tall ? Math.min(112, W - 112) : 112; UI.button('again', tall ? W / 2 - mw / 2 : W - 122, by, mw, 28, '再来一局', { glow: 1 }); UI.button('wall', tall ? W - 50 : W - 174, by + 3, 44, 22, '名册', { kind: 'dark' }); UI.button('home', tall ? 6 : W - 224, by + 3, 44, 22, '开头', { kind: 'dark' });
   },
@@ -400,7 +335,7 @@ Scr.end = screen({
 // ==================== 输了 ====================
 Scr.lose = screen({
   scene: r => r.f, hold: 1.2, blown: r => r.f === 3 ? 1 : 0, // 梅花A 吹灭了蜡烛，输了就一直黑着
-  start(r) { enter(); music('lose'); this.r = r; this.ks = r.dead.filter(d => d.r === 13).slice(-6).map((d, k) => ({ d, y: -40 - k * 30, vy: 0, rot: F.rnd(-2, 2) })); const ks = r.dead.filter(d => d.r === 13); this.fell = ks.length && T.fell ? T.fell(ks[ks.length - 1]) : ''; this.tip = T.why ? T.why(ks) : T.TIPS[Math.random() * T.TIPS.length | 0] },
+  start(r) { enter(); music('lose'); this.r = r; this.ks = r.dead.filter(R.isK).slice(-6).map((d, k) => ({ d, y: -40 - k * 30, vy: 0, rot: F.rnd(-2, 2) })); const ks = r.dead.filter(R.isK); this.fell = ks.length && T.fell ? T.fell(ks[ks.length - 1]) : ''; this.tip = T.why ? T.why(ks) : T.TIPS[Math.random() * T.TIPS.length | 0] },
   floor() { const L = M().L; return rd(L.tall ? L.H * .44 : Math.min(L.H * (L.H < 264 ? .32 : .35), L.H - 186)) }, // 皇冠掉在哪儿
   run(dt) { const g = this.floor(); this.ks.forEach((k, i) => { if (t < .4 + i * .25) return; k.vy += 420 * dt; k.y += k.vy * dt; if (k.y > g) { k.y = g; if (k.vy > 60) play('drop', { v: .5, p: 1.6 }); k.vy *= -.4; k.rot *= .5; if (Math.abs(k.vy) < 24) { k.vy = 0; k.rot = (i % 2 ? -.35 : .3) } } }) },
   main() { return 'again' }, act(id) { if (id === 'again') { play('go'); Flow.fresh() } else if (id === 'home') { play('ok'); M().go(Scr.title) } else if (id === 'wall') M().wall() },
@@ -410,7 +345,7 @@ Scr.lose = screen({
     // 标题垫实底：竖屏顶上一条黑带；横屏跟底下的话写在一块牌子上，不挡吹灭的大蜡烛
     const s = '老K 都没了', drop = rd((1 - F.EASE.out(cl(t * 3, 0, 1))) * -50); if (tall) { D.rect(0, 0, W, 44 + drop, C.blk, 1); D.rect(0, 44 + drop, W, 1, C.c1, 1); D.rect(0, 46 + drop, W, 1, C.xr0, 1); big(s, W / 2, 9 + drop, 'red') }
     // 牌子上先说最后一个老K 怎么没的、下回怎么防，再写这一局打了多少
-    const w = T.FIGHT[r.f], q = r.stat, by = L.H - 40, bw = tall ? W - 8 : Math.min(W - 16, 340), num = g => [[g[0] + (q.kill || 0) + g[1] + fell(r) + g[2] + (q.run || 0) + g[3], C.wht]], LONG = ['砍倒 ', ' 个 · 死了 ', ' 张 · 顺子 ', ' 次'], SHORT = ['砍倒 ', ' 死了 ', ' 顺子 ', ''], info = [[w.h + '·' + w.n, C.yel], ['，第 ' + r.where + ' 回合', C.gry]];
+    const w = T.FIGHT[r.f], q = r.stat, by = L.H - 40, bw = tall ? W - 8 : Math.min(W - 16, 340), num = g => [[g[0] + (q.kill || 0) + g[1] + fell(r) + g[2] + UI.x(q.topx || 1) + g[3], C.wht]], LONG = ['砍倒 ', ' 个 · 死了 ', ' 张 · 最狠 ', ''], SHORT = ['砍倒 ', ' 死了 ', ' 最狠 ', ''], info = [[w.h + '·' + w.n, C.yel], ['，第 ' + r.where + ' 回合', C.gry]];
     const A = this.fell ? lines(this.fell, bw - 22, 1) : [], B = lines(this.tip, bw - 22, 1), rows = tall ? [[['倒在 ', C.gry], ...info], fitting([num(LONG), num(SHORT)], bw - 14)] : [fitting([LONG, SHORT].map(g => [...info, ['   ', C.gry], ...num(g)]), bw - 16)];
     const o = tall ? 0 : 33, h = o + 16 + (A.length + B.length) * 13 + 5 + rows.length * 14, x = (W - bw) / 2; let y = rd(Math.max(g + 21, (g + 8 + by - h) / 2)) - (tall ? 0 : drop * 3); plate(x, y, bw, h, tall ? { e: 'ln', hi: 'n4' } : { e: 'c1', hi: 'c2' }); if (o) big(s, W / 2, y + 7, 'red');
     y += o + 6; for (const l of A) { D.text(l, W / 2, y, C.hl, C.blk, 1, .5); y += 13 } y += 2; for (const l of B) { D.text(l, W / 2, y, C.p1, C.blk, 1, .5); y += 13 } D.rect(x + 12, y + 3, bw - 24, 1, C.ln, 1); y += 7; for (const l of rows) { seg(l, W / 2, y); y += 14 }
@@ -442,7 +377,7 @@ const page = o => screen({
 });
 let opened = null; root.addEventListener('wheel', e => { if (opened && performance.now() - opened.at < 300) opened.p.scroll(e.deltaMode ? e.deltaY * 14 : e.deltaY * M().L.H / root.innerHeight) }, { passive: true });
 const title = (s, c, col, n) => ({ h: 14, g: 2, col, d: (x, y, w) => { const a = D.tw(s); D.text(s, x + 2, y + 1, c, C.blk); if (n != null) D.text(n, x + 6 + a, y + 1, C.gry, C.blk); const b = a + (n != null ? D.tw(n) + 4 : 0) + 8; D.rect(x + b, y + 7, w - b, 1, C.ln, 1); D.rect(x + b, y + 8, w - b, 1, C.blk, 1) } });
-const HOW = d => d.how === 'fire' ? '扔进火里换了规矩' : d.how === 'subst' ? '替老K 死了' : d.how === 'gone' ? '倒下，没人来拖' : d.from === 'boom' ? (d.by ? '被 ' + S.str(d.by) + ' 炸死' : '被梅花A 扫死') : (d.by ? '被 ' + S.str(d.by) : '被梅花A') + (d.how !== 'bite' ? ' 砍死' : { hand: ' 咬死在手里', lane: ' 一口吞了', rest: ' 咬死，正歇着' }[d.from] || ' 咬死在牌堆里');
+const HOW = d => d.how === 'raid' ? '抢金本事，输给 ' + d.by + ' 点' : d.how === 'gone' ? '倒下，没人来拖' : d.from === 'boom' ? (d.by ? '被 ' + d.by + ' 点的炸死' : '被梅花A 扫死') : (d.by ? '被 ' + d.by + ' 点的' : '被梅花A') + (d.how !== 'bite' ? ' 砍死' : { hand: ' 咬死在手里', lane: ' 一口吞了', rest: ' 咬死，正歇着' }[d.from] || ' 咬死在牌堆里');
 Scr.wall = page({
   name() { const r = M().run; return '名册：活着 ' + (this.alive || r.cards.length) + '，没了 ' + this.nd },
   list(w) {
@@ -455,32 +390,39 @@ Scr.wall = page({
     const dead = r.dead.slice(); if (B) { B.c.forEach(c => { if (c.w === 'dead') dead.push({ ...c, f: r.f }) }); const g = k => B.c.filter(c => c.w === k), deck = g('deck'); if (deck.length) out.push(title('牌堆里的先后，谁也不知道', C.gry, 0)); group('牌堆', deck, C.r1); group('手里', g('hand'), C.dgrn); group('场上', g('lane').concat(g('lie')), C.w2); group('歇着', g('rest'), C.b0); this.alive = B.c.filter(c => c.w !== 'dead').length } else { this.alive = r.cards.length; for (let s = 0; s < 4; s++) group('', r.cards.filter(c => c.s === s), C[S.DARK[s]], s) }
     // 有本事的：同一样本事的站一块儿
     const tr = (B ? B.c.filter(c => c.w !== 'dead') : r.cards).filter(c => c.t).sort(byRank); if (tr.length) { out.push(title('有本事的', C.org, 1)); for (let k = 1; k < R.TRAIT.length; k++) { const cs = tr.filter(c => c.t === k); if (!cs.length) continue; const q = R.TRAIT[k], st = Math.min(16, Math.floor(64 / cs.length)), mw = 14 + (cs.length - 1) * st, ls = lines(q.name + '：' + q.text, w - mw - 20), h = Math.max(25, ls.length * 12 + 7), n = D.tw(q.name); out.push({ h, g: 2, col: 1, d: (x, y) => { UI.paper(x, y, w, h); cs.forEach((c, i) => UI.mini(c, x + 4 + i * st, y + rd(h / 2) - 9)); ls.forEach((l, i) => { const Y = y + rd((h - ls.length * 12) / 2) + i * 12, X = x + mw + 10; if (i) return D.text(l, X, Y, C.ink, 0); D.text(q.name, X, Y, C.c1, 0); D.text(l.slice(q.name.length), X + n, Y, C.ink, 0) }) } }) } }
-    if (r.rules.length) { out.push(title('改过的规矩', C.yel, 1)); for (const id of r.rules) out.push({ h: ruleH(id, w) - 2, g: 2, col: 1, d: (x, y) => ruleStrip(id, x, y, w) }) }
+    // 活着的老K：几点、会什么，一样一行；金的四个都会
+    const ks = (B ? B.c.filter(c => c.w !== 'dead') : r.cards).filter(R.isK).sort((a, b) => a.s - b.s), who = [...ks.map(c => [c, c.ab, 0]), ...(r.gold.length ? [[null, r.gold, 1]] : [])]; out.push(title('老K 和他们的本事', C.yel, 1));
+    for (const [c, ab, g] of who) { const ls = ab.length ? ab.flatMap(id => lines(R.ABILITY[id].text, w - 64).map((q, i) => [i ? null : id, q])) : [[null, '']], h = Math.max(38, ls.length * 14 + 6); out.push({ h, g: 2, col: 1, d: (x, y) => { const m = y + rd(h / 2), N = c ? c.r + '' : ''; UI.paper(x, y, w, h); D.rect(x + 2, y + 2, 22, h - 4, g ? C.g0 : C.w1, 1); if (c) { UI.kface(c.s, x + 13, m + 5); S.digits(N, x + 13 - (S.numW(N) >> 1), m + 7, C.wht, C.ink) } else D.spr('crown', x + 13, m + 4, { top: 1 }); if (!ab.length) return D.text('还没有本事', x + 29, m - 6, C.pe, 0); ls.forEach(([id, q], i) => { const Y = y + 4 + rd((h - 8 - ls.length * 14) / 2) + i * 14; if (id != null) D.text(R.ABILITY[id].name, x + 29, Y, g ? C.g0 : UI.abC(id), 0); D.text(q, x + 58, Y, C.ink, 0) }) } }) }
     // 死了的接在活人底下；太多了就分一半到另一列，两列差不多齐。右边本来空着，就整段放右边
     const n = this.nd = dead.length, tall = c => out.reduce((s, q) => s + (this.n < 2 || q.col === c ? q.h + (q.g == null ? 4 : q.g) : 0), 0), a = tall(0), b = tall(1), right = this.n > 1 && !b && n * 22 <= a + 88 ? 1 : 0, k = this.n < 2 || right ? n : cl(Math.ceil((b + n * 22 - a) / 44), Math.min(n, 4), n); out.push(n ? title('永远没了的', C.hl, right, n + ' 张') : title('还没人死。', C.grn, right));
-    dead.reverse().forEach((d, i) => { if (i === k) out.push(title('永远没了的，接着', C.hl, 1)); out.push({ h: 21, g: 1, col: i < k ? right : 1, d: (x, y) => { D.rect(x, y, w, 21, C.blk, 1); D.rect(x, y + 20, w, 1, C.dk2, 1); UI.mini(d, x + 3, y + 1, { dead: 1 }); D.text(T.FIGHT[d.f].h + '，' + HOW(d), x + 24, y + 4, d.r === 13 ? C.hl : C.gry, 0) } }) }); return out;
+    dead.reverse().forEach((d, i) => { if (i === k) out.push(title('永远没了的，接着', C.hl, 1)); out.push({ h: 21, g: 1, col: i < k ? right : 1, d: (x, y) => { D.rect(x, y, w, 21, C.blk, 1); D.rect(x, y + 20, w, 1, C.dk2, 1); UI.mini(d, x + 3, y + 1, { dead: 1 }); D.text(T.FIGHT[d.f].h + '，' + HOW(d), x + 24, y + 4, R.isK(d) ? C.hl : C.gry, 0) } }) }); return out;
   },
 });
 // 规则页每条左边的小画。(x,y)＝画框左上角，30 宽
 const FIG = {
   打仗: (x, y, h, t) => S.draw({ r: 5, s: 0, id: 3 }, x + 14, y + h - 3, { t, top: 1, noshadow: 1 }),
-  摸牌: (x, y, h) => { const c = y + rd(h / 2); UI.sback(x + 9, c + 14); UI.mini({ r: 4, s: 0 }, x + 9, c - 15); UI.mini({ r: 6, s: 1 }, x + 14, c - 8) },
+  派人: (x, y, h) => { const c = y + rd(h / 2); UI.sback(x + 9, c + 14); UI.mini({ r: 4, s: 0 }, x + 9, c - 15); UI.mini({ r: 6, s: 1 }, x + 14, c - 8) },
   叠: (x, y, h) => [[2, 3], [8, 0], [14, 3]].forEach(([a, b], i) => UI.mini({ r: 7, s: [0, 2, 1][i] }, x + a, y + rd(h / 2) - 11 + b)),
   顺子: (x, y, h) => [4, 5, 6].forEach((r, i) => UI.mini({ r, s: [3, 0, 1][i] }, x + 1 + i * 7, y + rd(h / 2) - 7 - i * 3)),
   同花: (x, y, h) => [0, 1, 2, 3].forEach(s => D.text(T.SU[s], x + 9 + (s % 2) * 13, y + rd(h / 2) - 14 + (s >> 1) * 13, C[S.TINT[s]], C.ink, 1, .5)),
   漏了: (x, y, h, t) => { const q = S.draw({ r: 6, foe: 1, id: 5 }, x + 16, y + h - 3, { t, walk: 9, top: 1, noshadow: 1 }); if (q.fire) S.flame(q.fire[0], q.fire[1], t, 1) },
   撤: (x, y, h, t) => { S.draw({ r: 3, s: 2, id: 8 }, x + 13, y + h - 3, { t, top: 1, noshadow: 1, face: 'blink', nohand: 1 }); const k = Math.floor(t * 1.6) % 3; for (let i = 0; i <= k; i++) { const a = x + 20 + i * 3, b = y + 9 - i * 3; D.rect(a, b, 3, 1, C.ice, 1); D.px(a + 1, b + 1, C.ice, 1); D.rect(a, b + 2, 3, 1, C.ice, 1) } },
-  赢: (x, y, h, t) => S.draw({ r: 6, s: 1, id: 2 }, x + 14, y + h - 3, { t, top: 1, noshadow: 1, face: 'happy', up: Math.abs(Math.sin(t * 5)) * 3 }),
   老K: (x, y, h) => pin(D.make('scfigk' + h, 30, h, p => { const m = D.mas(D.snap('scfigk', 30, 48, () => S.draw({ r: 13, s: 1, id: 1 }, 15, 46, { t: 0, still: 1, top: 1, noshadow: 1, nohand: 1 }))); for (let j = 0; j < h - 1; j++) for (let i = 0; i < 30; i++) { const c = m.d[(j + 2) * 30 + i]; if (c) p(i, j + 1, c) } }), x, y), // 半身像，占满画框
   升点: (x, y, h, t) => { S.draw({ r: 3, s: 0, id: 6, up: 1 }, x + 11, y + h - 3, { t, top: 1, noshadow: 1, face: 'happy', nohand: 1 }); S.digits('+1', x + 18, y + 4 + (Math.sin(t * 5) > 0 ? 1 : 0), C.yel, C.ink) },
   怪: (x, y, h, t) => S.draw({ r: 5, foe: 1, k: 1, id: 9 }, x + 17, y + h - 3, { t, top: 1, noshadow: 1, face: 'fierce' }),
+  冲: (x, y, h) => { UI.kface(0, x + 7, y + h - 6, { face: 'fierce' }); UI.plate(x + 14, y + h - 19, 2); UI.plate(x + 14, y + h - 34, 3) },
+  断: (x, y, h) => { UI.plate(x + 1, y + rd(h / 2) - 6, 2); UI.cross(x + 24, y + rd(h / 2)) },
+  掉几点: (x, y, h) => { S.digits(6, x + 3, y + rd(h / 2) - 4, C.wht, C.ink); D.spr('tri', x + 11, y + rd(h / 2) - 2, { ax: 0, ay: 0, top: 1, mono: C.p1 }); S.digits(2, x + 19, y + rd(h / 2) - 4, C.yel, C.ink) },
+  稳一手: (x, y, h) => { for (const k of [0, 1, 2]) UI.drum(x + [10, 4, 16][k], y + rd(h / 2) - 11 + (k ? 12 : 0), 1) },
+  本事: (x, y, h) => { UI.badge(0, x + 1, y + rd(h / 2) - 14); UI.badge(3, x + 16, y + rd(h / 2) - 14); UI.badge(6, x + 1, y + rd(h / 2) + 2); UI.badge(5, x + 16, y + rd(h / 2) + 2, { gold: 1 }) },
+  梅花A: (x, y, h) => D.spr(twice('pip2'), x + 15, y + rd(h / 2) + 7, { top: 1 }),
   死了: (x, y, h) => D.spr(twice('skull'), x + 15, y + rd(h / 2) + 9, { top: 1 }),
 };
 Scr.help = page({
   name: () => '规则',
   list(w) {
-    const r = M().run, out = []; for (const [a, b] of T.RULES) { const ls = lines(b, w - 51), h = Math.max(41, ls.length * 12 + 21), f = FIG[a]; out.push({ h, d: (x, y, w, t) => { UI.paper(x, y, w, h); const fh = Math.min(h - 6, 46), fy = y + rd((h - fh) / 2); D.rect(x + 3, fy, 32, fh, C.w1, 1); D.rect(x + 4, fy + 1, 30, fh - 2, C.dk2, 1); D.rect(x + 4, fy + fh - 6, 30, 5, C.f1, 1); D.rect(x + 4, fy + fh - 6, 30, 1, C.f2, 1); if (f) f(x + 4, fy, fh - 1, t); else D.spr(twice('pip1'), x + 19, fy + rd(fh / 2) + 7, { top: 1 }); const Y = y + rd((h - ls.length * 12 - 15) / 2); D.text(a, x + 40, Y, C.c1, 0); D.rect(x + 44 + D.tw(a), Y + 6, w - 50 - D.tw(a), 1, C.p0, 1); ls.forEach((l, i) => D.text(l, x + 40, Y + 14 + i * 12, C.ink, 0)) } }) }
-    if (r && r.rules.length) { out.push(title('改过的规矩', C.yel)); for (const id of r.rules) out.push({ h: ruleH(id, w) - 2, d: (x, y) => ruleStrip(id, x, y, w) }) } return out;
+    const out = []; for (const [a, b] of T.RULES) { const ls = lines(b, w - 51), h = Math.max(41, ls.length * 12 + 21), f = FIG[a]; out.push({ h, d: (x, y, w, t) => { UI.paper(x, y, w, h); const fh = Math.min(h - 6, 46), fy = y + rd((h - fh) / 2); D.rect(x + 3, fy, 32, fh, C.w1, 1); D.rect(x + 4, fy + 1, 30, fh - 2, C.dk2, 1); D.rect(x + 4, fy + fh - 6, 30, 5, C.f1, 1); D.rect(x + 4, fy + fh - 6, 30, 1, C.f2, 1); if (f) f(x + 4, fy, fh - 1, t); else D.spr(twice('pip1'), x + 19, fy + rd(fh / 2) + 7, { top: 1 }); const Y = y + rd((h - ls.length * 12 - 15) / 2); D.text(a, x + 40, Y, C.c1, 0); D.rect(x + 44 + D.tw(a), Y + 6, w - 50 - D.tw(a), 1, C.p0, 1); ls.forEach((l, i) => D.text(l, x + 40, Y + 14 + i * 12, C.ink, 0)) } }) }
+    return out;
   },
 });
 })(window);

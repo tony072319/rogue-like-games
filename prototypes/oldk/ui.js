@@ -119,7 +119,7 @@ UI.arrow = (x, y, dir, u = 0) => { for (let q = 0; q < 2; q++) { const on = (Mat
 UI.cross = (x, y) => { for (const [e, c] of [[1, C.blk], [0, C.red]]) for (let j = -3; j <= 3; j++) for (const k of [-1, 1]) D.rect(x + j * k - 1 - e, y + j - e, 2 + e * 2, 1 + e * 2, c, 1) };
 // 本事的小章：只写头一个字（十六样头一个字都不一样）。红的管 ×几，蓝的管多几点，绿的管别的；四个老K 都会的是金的
 const KIND = [0, 0, 1, 1, 1, 0, 2, 0, 2, 2, 2, 1, 2, 0, 0, 0], KC = [['c1', 'c2', 'l3'], ['b1', 'b2', 'wht'], ['dgrn', 'cg', 'grn']];
-UI.abC = id => C[KC[KIND[id]][0]];
+UI.abC = id => C[KC[KIND[id]][0]]; UI.abKind = id => KIND[id];
 UI.badge = (id, x, y, o = {}) => { x = Math.round(x); y = Math.round(y); const [a, b, c] = KC[KIND[id]]; D.rect(x, y, 13, 14, C.blk, 1); D.rect(x + 1, y + 1, 11, 12, o.dim ? C.dk2 : o.gold ? C.g1 : C[a], 1); D.rect(x + 1, y + 1, 11, 1, o.dim ? C.ln : o.gold ? C.g2 : C[b], 1); D.text(root.Rules.ABILITY[id].name[0], x + 1, y + 1, o.dim ? C.gry : o.gold ? C.ink : C[c], 0) };
 UI.slot = (x, y) => { D.rect(x + 1, y + 2, 11, 11, C.dk2, 1); D.rect(x + 2, y + 3, 9, 9, C.dk, 1) }; // 还空着的一格
 // 两个大按钮：左稳右冲。lit＝眼下血条照它算，再点就真打；top、sub 是右边两行 [[字, 颜色]…]，top 里也能放鼓 {drum:亮不亮}

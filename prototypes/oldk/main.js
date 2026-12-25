@@ -2,7 +2,7 @@
 // 主循环：画布大小、手指、换画面、存档。
 (function (root) {
 const D = root.Draw, C = D.C, UI = root.UI, F = root.Fx;
-const cv = document.getElementById('cv'), KEY = 'oldk1.';
+const cv = document.getElementById('cv'), KEY = 'oldk2.';
 // 存档：浏览器不让存就只记在内存里
 const mem = {}; const Store = root.Store = { get(k, d) { try { const v = localStorage.getItem(KEY + k); if (v != null) return JSON.parse(v) } catch (e) {} return k in mem ? mem[k] : d }, set(k, v) { mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(KEY + k) } catch (e) {} } };
 // 页面换成新版本时，把存档交给下一页：浏览器不让存的时候就靠它
