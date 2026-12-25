@@ -7,14 +7,14 @@ const cv = document.getElementById('cv'), KEY = 'oldk1.';
 const mem = {}; const Store = root.Store = { get(k, d) { try { const v = localStorage.getItem(KEY + k); if (v != null) return JSON.parse(v) } catch (e) {} return k in mem ? mem[k] : d }, set(k, v) { mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(KEY + k) } catch (e) {} } };
 // 页面换成新版本时，把存档交给下一页：浏览器不让存的时候就靠它
 if (root.claude && root.claude.hot && root.claude.hot.snapshot) root.claude.hot.snapshot(() => ({ mem }));
-let cur = null, over = null, fade = 0, fadeTo = null, last = 0, hidden = false, ptr = null, sceneI = 0, blown = 0, manual = false, quiet = 0, ready = null;
+let cur = null, over = null, fade = 0, fadeTo = null, last = 0, hidden = false, ptr = null, sceneI = 0, blown = 0, bare = 1, manual = false, quiet = 0, ready = null;
 const Main = root.Main = {
   L: null, bg: null, muted: false, run: null,
   // 换画面：先用网点合上，再打开
-  go(scr, ...a) { fadeTo = () => { over = null; cur = scr; quiet = scr.hold || .45; try { Main.scene(scr.scene ? scr.scene(...a) : sceneI, scr.blown ? scr.blown(...a) : 0); scr.start && scr.start(...a) } catch (e) { if (scr === root.Screens.title) throw e; console.error(e); Main.run = null; Main.drop(); Main.go(root.Screens.title) } } }, get cur() { return cur }, // 存档坏了进不去：丢掉它回开头，别留个黑屏
+  go(scr, ...a) { fadeTo = () => { over = null; cur = scr; quiet = scr.hold || .45; try { bare = scr === root.Screens.fight ? 0 : 1; Main.scene(scr.scene ? scr.scene(...a) : sceneI, scr.blown ? scr.blown(...a) : 0); scr.start && scr.start(...a) } catch (e) { if (scr === root.Screens.title) throw e; console.error(e); Main.run = null; Main.drop(); Main.go(root.Screens.title) } } }, get cur() { return cur }, // 存档坏了进不去：丢掉它回开头，别留个黑屏
   // 眼下搭好的是哪张牌桌（0–3 四场，4 营地，5 龙椅）；画面一律照这个画，别照场次
   get si() { return sceneI }, get blown() { return blown },
-  scene(i, b = 0) { sceneI = i; blown = b; const L = Main.L; if (i < 4) { root.Scene.palette(i, { blown }); Main.bg = root.Scene.build(i, L) } else { root.Scene.palette(0, { blown: 0 }); Main.bg = i === 4 ? root.Giants.campBuild(L) : root.Giants.throneBuild(L) } },
+  scene(i, b = 0) { sceneI = i; blown = b; const L = Main.L; if (i < 4) { root.Scene.palette(i, { blown }); Main.bg = root.Scene.build(i, L, bare) } else { root.Scene.palette(0, { blown: 0 }); Main.bg = i === 4 ? root.Giants.campBuild(L) : root.Giants.throneBuild(L) } },
   wall() { over = root.Screens.wall; over.start() }, help() { over = root.Screens.help; over.start() }, close() { over = null; UI.press(null) },
   mute() { Main.muted = !Main.muted; root.Snd && root.Snd.mute(Main.muted); Store.set('mute', Main.muted) },
   save(stage) { if (Main.run) { Main.run.stage = stage; Store.set('run', Main.run) } }, drop() { Store.del('run') },

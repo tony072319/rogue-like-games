@@ -31,22 +31,22 @@ UI.button = (id, x, y, w, h, label, o = {}) => {
 UI.CW = 28; UI.CH = 38;
 const stamp = (p, n, x, y, map, cut) => { const m = D.mas(n); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (!e) continue; const X = x + i, Y = y + j; if (cut && (X < cut[0] || Y < cut[1] || X > cut[2] || Y > cut[3])) continue; p(X, Y, map ? map[e] || e : e) } };
 const BG = [['sl', 'sp'], ['hl', 'he'], ['cg', 'cb'], ['dl', 'di']];
-// 牌面就是要站起来的那个兵：小的看得见脚，大的把牌都撑满。左上角一小块纸写点数和花色
+// 牌面就是要站起来的那个兵。左边一条纸写点数和花色，字要大：牌挤在一起，露出来的就是这一条
+const TAG = 13; // 这一条多宽
 function cardImg(c) {
   const k = c.r === 13, tr = c.t || 0, up = Math.min(3, c.up || 0), n = 'card' + c.r + '_' + c.s + '_' + tr + '_' + up; if (D.has(n)) return n;
   const w = UI.CW, h = UI.CH, W = w - 4, H = (tr ? 24 : h - 3) - 2 + 1, [a, b] = BG[c.s], tall = S.LEG[S.size(c.r)] + S.BH[S.size(c.r)] + (k ? 21 : c.r > 10 ? 18 : 16);
   const pic = D.snap('por' + n, W, H, () => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const u = y / 33; D.px(x, y, ((x + y) % 2 ? u > .3 : u > .75) ? C[b] : C[a]) }
-    S.draw({ r: c.r, s: c.s, t: tr, up, id: 1 }, 13, tr ? tall : k ? tall - 4 : c.r > 10 ? tall - 4 : Math.max(32, tall + 1), { t: 0, still: 1, face: 'idle', tuck: k ? 9 : 8, plain: tr });
+    S.draw({ r: c.r, s: c.s, t: tr, up, id: 1 }, TAG + 4, tr ? tall : k ? tall - 3 : c.r > 10 ? tall - 3 : Math.max(33, tall + 1), { t: 0, still: 1, face: 'idle', tuck: k ? 9 : 8, plain: 1 });
   });
   return D.make(n, w, h, p => {
     const col = C[S.DARK[c.s]], m = D.mas(pic), ed = k ? C.g1 : C.ink;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const cx = Math.min(x, w - 1 - x), cy = Math.min(y, h - 1 - y); if (cx + cy === 0) continue; p(x, y, cx === 0 || cy === 0 ? C.ink : x === 1 || y === 1 ? (k ? C.g2 : C.p2) : x === w - 2 || y === h - 2 ? (k ? C.g0 : C.p0) : C.p1) }
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) p(x + 2, y + 2, m.d[y * W + x]);
     if (tr) for (let x = 2; x < w - 2; x++) p(x, 2 + H, ed);
-    // 左上角的纸
-    for (let y = 2; y <= 21; y++) for (let x = 2; x <= 10; x++) p(x, y, x === 10 && y > 20 || y === 21 && x < 2 ? C.p1 : x === 10 || y === 21 ? ed : C.p1);
-    const s = S.str(c.r); if (s === '10') { stamp1(p, 'n1', 1, 4, col); stamp1(p, 'n0', 5, 4, col) } else stamp1(p, 'n' + s, 3, 4, col); stamp(p, 'sip' + c.s, 3, 15);
+    const b1 = tr ? 2 + H : h - 3; for (let y = 2; y <= b1; y++) for (let x = 2; x <= TAG; x++) if (!(tr && y === b1)) p(x, y, x === TAG ? ed : C.p1);
+    const t = S.str(c.r); stamp1(p, 'N' + t, t === '10' ? 3 : 4, 4, col); stamp(p, 'pip' + c.s, 4, 17);
   });
 }
 function stamp1(p, n, x, y, c) { const m = D.mas(n); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) p(x + i, y + j, c) }
@@ -71,11 +71,34 @@ UI.head = (c, x, y, o = {}) => { if (c.r === 13) return UI.kface(c.s, x, y, o); 
 // 小黑牌：没露面的怪
 UI.chip = (f, x, y, o = {}) => { const s = f.boss ? 'A' : S.str(f.r), w = s === '10' ? 13 : 9; D.rect(x, y, w, 13, C.blk, 1); D.rect(x + 1, y + 1, w - 2, 11, o.hot ? C.dred : C.r1, 1); D.rect(x + 1, y + 1, w - 2, 1, o.hot ? C.red : C.r3, 1); if (s === '10') { stampT('n1', x + 1, y + 2, C.rn); stampT('n0', x + 6, y + 2, C.rn) } else stampT('n' + s, x + 2, y + 2, f.boss ? C.grn : C.rn); if (f.k) D.rect(x + 1, y + 12, w - 2, 1, f.k === 1 ? C.ice : C.org, 1); return w };
 const stampT = (n, x, y, c) => D.spr(n, x, y, { ax: 0, ay: 0, top: 1, mono: c }); UI.stampT = stampT;
-// 说话：左边老K 的头，右边一个纸框
-UI.say = (s, text, x, y, w, o = {}) => { const ls = D.wrap(text, w - 42), h = Math.max(26, ls.length * 13 + 8), bob = Math.sin(t * 6) > 0 && o.talk ? 1 : 0; UI.paper(x + 24, y, w - 24, h); D.px(x + 23, y + 12, C.ink, 1); D.rect(x + 22, y + 11, 3, 3, C.ink, 1); D.rect(x + 23, y + 12, 3, 1, C.p1, 1); if (s === 'joker') { if (o.face) o.face(x + 11, y + 22 - bob) } else UI.kface(s, x + 11, y + 22 - bob, { face: o.face || 'idle' }); ls.forEach((l, i) => D.text(l, x + 32, y + 4 + i * 13 + (ls.length === 1 ? 3 : 0), C.ink, 0)); return h };
+// 说话的条：一整块纸，左边一格嵌着说话的人，右边最多两行字。ls 每行是 [[字, 颜色]…]；全场说话、看牌都用它
+UI.strip = (head, ls, x, y, w, h) => {
+  x = Math.round(x); y = Math.round(y); UI.paper(x, y, w, h); D.rect(x + 2, y + 2, 24, h - 4, C.w1, 1); D.rect(x + 2, y + 2, 24, 1, C.w0, 1); D.rect(x + 26, y + 2, 1, h - 4, C.p0, 1); head(x + 14, y + h - 5);
+  const n = ls.length, y0 = y + Math.round((h - n * 13) / 2); ls.forEach((l, i) => { let X = x + 32; for (const s of l) { D.text(s[0], X, y0 + i * 13, s[1] || C.ink, 0); X += D.tw(s[0]) } });
+};
+UI.stripW = w => w - 42; // 里头一行能写多宽
+UI.say = (s, text, x, y, w, o = {}) => { const ls = D.wrap(text, UI.stripW(w)), h = Math.max(o.h || 0, ls.length * 13 + 6), bob = Math.sin(t * 6) > 0 && o.talk ? 1 : 0; UI.strip((a, b) => s === 'joker' ? o.face && o.face(a, b - bob) : UI.kface(s, a, b - bob, { face: o.face || 'idle' }), ls.map(l => [[l]]), x, y, w, h); return h };
 // 没有头像的话框，底下一个尖角指着说话的人
 UI.bubble = (text, x, y, w, tx) => { const ls = D.wrap(text, w - 16), h = ls.length * 13 + 7; UI.paper(x, y, w, h); for (let j = 0; j < 5; j++) { D.rect(tx - 5 + j, y + h - 1 + j, 11 - j * 2, 1, C.ink, 1); if (j < 4) D.rect(tx - 4 + j, y + h - 1 + j, 9 - j * 2, 1, C.p1, 1) } ls.forEach((l, i) => D.text(l, x + 6, y + 3 + i * 13, C.ink, 0)); return h };
-UI.sayH = (text, w) => Math.max(26, D.wrap(text, w - 42).length * 13 + 8);
+UI.sayH = (text, w) => D.wrap(text, UI.stripW(w)).length * 13 + 6;
+// ---- 血条：条的长短是剩几成，上面写还剩几点。to＝打完剩几点（要掉的那截画斜纹），was＝刚才还有几点（刚掉的那截发白）----
+const BAR = { foe: [C.c0, C.c1, C.c2], us: [C.b0, C.b1, C.b2], boss: [C.dgrn, C.cb, C.cg] };
+const ringed = (n, x, y, c) => { const o = { ax: 0, ay: 0, top: 1, mono: C.blk }; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) D.spr(n, x + a, y + b, o); D.spr(n, x, y, { ax: 0, ay: 0, top: 1, mono: c || 0 }) };
+UI.bar = (x, y, w, h, o) => {
+  const X = Math.round(x - w / 2), W = w - 2, H = h - 2, [bg, on, hi] = BAR[o.kind], px = v => v > 0 ? Math.max(1, Math.round(W * Math.min(1, v / o.max))) : 0, a = px(o.n), b = o.to == null ? a : Math.min(a, px(o.to)), c = Math.max(a, px(o.was || 0));
+  D.rect(X, y, w, h, o.ln || C.blk, 1); D.rect(X + 1, y + 1, W, H, bg, 1); D.rect(X + 1 + a, y + 1, c - a, H, C.p2, 1); D.rect(X + 1, y + 1, b, H, on, 1); D.rect(X + 1, y + 1, b, 1, hi, 1);
+  const k = Math.floor(t * 10) % 4; for (let j = 0; j < H; j++) for (let i = b; i < a; i++) if ((i + j + k) % 4 < 2) D.px(X + 1 + i, y + 1 + j, on, 1);
+  // 字：闪电（先出手） 现在几点 ▸ 打完几点（或者骷髅）
+  const n = String(o.n), m = o.die ? null : o.to != null && o.to !== o.n ? String(o.to) : null, ww = (o.bolt ? 7 : 0) + S.numW(n) + (o.die ? 7 + 9 : m ? 7 + S.numW(m) : 0); let p = Math.round(x - ww / 2); const Y = y + Math.round((h - 9) / 2);
+  if (o.bolt) { ringed('bolt', p, Y, C.yel); p += 7 }
+  S.digits(n, p, Y, o.c || C.wht, C.blk); p += S.numW(n) + 2; if (o.die || m) { D.spr('tri', p, Y + 2, { ax: 0, ay: 0, top: 1, mono: C.p1 }); p += 5; if (o.die) { ringed('skull', p, Y); if (o.red) D.spr('skull', p, Y, { ax: 0, ay: 0, top: 1, map: SKR }) } else S.digits(m, p, Y, o.tc || C.yel, C.blk) }
+};
+const SKR = D.swap({ wht: 'hl', ink: 'blk' });
+// 血条的格子里写一句话
+UI.cell = (x, y, w, h, s, c, bg) => { if (bg) { const X = Math.round(x - w / 2); D.rect(X, y, w, h, C.blk, 1); D.rect(X + 1, y + 1, w - 2, h - 2, bg, 1) } D.text(s, x, y, c, bg ? C.blk : 0, 1, .5) };
+// 二选一的开关：亮的那半是眼下用的
+UI.flip = (id, x, y, a, b, on) => { const w = D.tw(a) + 8, w2 = D.tw(b) + 8, W = w + w2 + 1, h = 15, dn = down === id; D.rect(x + 1, y, W, h, C.blk, 1); D.rect(x, y + 1, W + 2, h - 2, C.blk, 1); [[a, x + 1, w, !on], [b, x + 1 + w + 1, w2, on]].forEach(([s, X, k, up]) => { D.rect(X, y + 1, k, h - 2, up ? C.p1 : dn ? C.ln : C.dk2, 1); D.rect(X, y + 1, k, 1, up ? C.p2 : C.ln, 1); D.text(s, X + k / 2, y + 1, up ? C.ink : C.gry, 0, 1, .5) }); UI.area(id, x, y, W + 2, h, 5); return W + 2 };
+UI.flipW = (a, b) => D.tw(a) + D.tw(b) + 19;
 UI.shade = u => D.dith(0, 0, D.W, D.H, C.blk, u, 1);
 root.UI = UI;
 })(window);

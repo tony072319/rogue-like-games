@@ -18,7 +18,7 @@ const box = (x, y, w, h, c, yb, n) => { for (let j = 0; j < h; j++) for (let i =
 // 整档变亮、变暗：把颜色梯挪一格
 const RAMPS = ['f0 f1 fa f2 fb f3 f4', 'w0 w1 w2 w3 w4', 'we0 we1 we2', 'te0 te1 te2 te3 te4', 'wl0 wl1 wl2 wl3 wl4', 'tg0 tg1 tg2 tg3', 'xr0 xr1 xr2 xr3 xr4 xr5', 'en0 en1 en2 en3', 't0 t1 t2 t3', 'pn0 pn1 pn2 pn3', 'sd0 sd0 sd1 sd2 sd3', 'pe p0 p1 p2', 'b0 b1 b2', 'c0 c1 c2', 'ck ck2'];
 const shiftMap = k => { const m = new Uint8Array(256).map((v, i) => i); for (const r of RAMPS) { const a = ids(r); a.forEach((c, i) => { m[c] = a[cl(i + k, 0, a.length - 1)] }) } return m };
-const UP = shiftMap(1), DN = shiftMap(-1), DN2 = shiftMap(-2);
+const UP = shiftMap(1), DN = shiftMap(-1), DN2 = shiftMap(-2), UP2 = shiftMap(2);
 const remap = (x, y, m, once) => { x = R(x); y = R(y); if (x < 0 || y < 0 || x >= W || y >= H) return; const o = y * W + x; if (once) { if (Q[o]) return; Q[o] = 1 } B[o] = m[B[o]] };
 // 影子：一块椭圆，边上一圈网点；cast 是背着灯拖出去的长影子
 const shade = (x, y, rx, ry, m = DN, k = .35) => { for (let j = Math.floor(y - ry); j <= y + ry; j++) for (let i = Math.floor(x - rx); i <= x + rx; i++) { const q = 1 - hyp((i - x) / rx, (j - y) / ry); if (q > 0 && q / k > bay(i, j)) remap(i, j, m, 1) } };
@@ -47,45 +47,35 @@ const oval = (x, y, cx, cy, rx, ry, a = .8, b = 1.2) => 1 - ease((hyp((x - cx) /
 // 战场的底光：五条路都看得清，手牌那头沉下去
 const field = (L, x, y, v = 1.6, e = .9) => { const cy = (L.backY + L.ourY) / 2, a = oval(x, y, W / 2, cy, L.lw * 2.5 + (L.tall ? 60 : 26), (L.plateY - L.horizon) / 2 + 10, .72, 1.18), b = oval(x, y, W / 2, cy + 10, L.lw * 2.5 + (L.tall ? 70 : 84), (L.plateY - L.horizon) / 2 + 46, .7, 1.25); return Math.max(a * v, b * e) };
 
-// ---- 桌子：绿呢、粉笔格子、踩出来的印子、木头桌沿 ----
-const rimY = L => L.tall ? L.handY - 20 : L.handY - 24;
+// ---- 桌子：一块素净的呢子，底下一道木头桌沿 ----
+const rimY = L => L.handY - (L.tall ? 22 : 25);
 const CLOTH = ids('f0 f1 fa f2 fb f3 f4'), WOOD = ids('w0 w1 w2 w3 w4');
-function chalk(x0, y0, x1, y1, s, u = .3) { const n = Math.ceil(hyp(x1 - x0, y1 - y0)), v = abs(y1 - y0) > abs(x1 - x0); for (let k = 0; k <= n; k++) { const g = noise(k * .13 + s * 7.7, s * 3.1); if (g < u) continue; const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; put(x, y, g > .72 && hash(k + s * 31) > .35 ? C.ck2 : C.ck); if (g > .6 && hash(k * 3 + s) > .72) put(x + (v ? 1 : 0), y + (v ? 0 : 1), C.ck) } }
-function chalkRing(x, y, rx, ry, s, u = .28) { const n = Math.ceil(rx * 7); let lx = -99, ly = -99; for (let k = 0; k < n; k++) { const a = k / n * TAU, X = R(x + cos(a) * rx), T = R(y + sin(a) * ry); if (X === lx && T === ly) continue; lx = X; ly = T; const g = noise(a * 2.2 + s * 5.3, s * 1.7); if (g > u) put(X, T, g > .7 ? C.ck2 : C.ck) } }
-const KEY = ['.######...', '.#....#...', '.#.##.#...', '.#.#..#...', '.#.####...', '.#........'];
-function table(L, seed, o = {}) {
-  const hz = L.horizon, x0 = L.x0, lw = L.lw, x1 = x0 + lw * 5, rim = rimY(L), py = L.plateY;
-  // 呢子：路一深一浅，外面更深，过了我方这条线就沉下去
-  for (let y = hz; y < rim; y++) for (let x = 0; x < W; x++) {
-    const k = Math.floor((x - x0) / lw), inside = k >= 0 && k < 5; let v = inside ? (k & 1 ? 2.1 : 3) : 2;
-    if (!inside) v -= ease((k < 0 ? x0 - x : x - x1) / 110) * .7;
-    if (y > py) v = Math.min(v, 2) - ease((y - py) / (rim - py) * 1.1) * 1.35;
-    v += (noise(x * .05 + 9 + seed * 5, y * .08) - .5) * (y > py ? .3 : .6); if (y - hz < 5) v -= 1;
-    let c = tone(CLOTH, v, x, y, .35); const f = h2(x * 3 + 1, y * 7 + 5); if (f > .99) c = UP[c]; else if (f < .01) c = DN[c];
-    put(x, y, c);
+function table(L, seed) {
+  const hz = L.horizon, rim = rimY(L), x0 = L.x0, x1 = x0 + L.lw * 5;
+  for (let y = hz; y < rim; y++) for (let x = 0; x < W; x++) { const out = x < x0 ? x0 - x : x > x1 ? x - x1 : 0, v = 1.5 - ease(out / 120) * .5 - ease((y - L.by1) / 90) * .5; put(x, y, tone(CLOTH, v, x, y, .16)) }
+  for (const y of [rim - 5, rim - 3]) for (let x = 0; x < W; x++) remap(x, y, UP); // 近边织一道细边
+  // 桌沿：一道亮棱、一排铜钉，往下暗下去，几道平平的木纹
+  for (let y = rim; y < H; y++) for (let x = 0; x < W; x++) { const d = y - rim; put(x, y, d < 1 ? C.w3 : d < 2 ? C.w2 : d === 2 ? C.ink : tone(WOOD, 1.35 - d / (H - rim) * .75, x, y, .2), H) }
+  for (let k = 0, y = rim + 9; y < H; k++, y += 6) for (let x = 0; x < W; x++) if (noise(x * .02 + k * 7 + seed * 3, k) > .46) remap(x, y, DN);
+  for (let x = R(W / 2) % 16; x < W; x += 16) { box(x, rim + 5, 2, 1, C.g0, H); box(x, rim + 6, 2, 1, C.w0, H) }
+  for (let x = 0; x < W; x++) { put(x, hz - 2, C.w3, hz); put(x, hz - 1, C.w1, hz); put(x, hz, C.ink, hz) } // 远边
+}
+// 牌桌正中的棋盘：五条一样宽的路，后排、前排、我们三行，中间一道黑槽放两排血条。最后才画，后头的东西一律压在它底下
+// 不打仗的画面（标题、收拾、俘虏、加冕、输了）S.bare：一整块平桌面，只留咱们站的那一排格子，没有黑槽
+function board(L) {
+  const x0 = L.x0, lw = L.lw, X0 = x0 - 3, X1 = x0 + lw * 5 + 3, Y0 = L.by0, Y1 = L.by1 + 3, r0 = L.foeY + 3, r1 = L.barU + L.bar, qy = L.backY + 5, bare = S.bare;
+  for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+    const e = Math.min(x - X0, X1 - 1 - x, y - Y0, Y1 - 1 - y); if (x < 0 || x >= W) continue;
+    if (e < 3) { put(x, y, e === 0 ? C.ink : e === 1 ? (y === Y0 + 1 || x === X0 + 1 ? C.w4 : C.w3) : C.w1); continue }
+    if (!bare && (y >= r0 && y < r1 || L.bon && y >= L.bonY - 1)) { put(x, y, y === r0 || y === r1 - 1 || y === L.bonY - 1 ? C.w2 : C.ink); continue } // 黑槽
+    const k = Math.floor((x - x0) / lw), u = x - x0 - k * lw, v = (y < qy ? 1.5 : y < r0 ? 2.5 : 3.5) + (k & 1 ? -.5 : .5) * (y < qy ? .5 : 1);
+    if (bare) { put(x, y, CLOTH[cl(R(2 + (y - Y0) / (Y1 - Y0) * 1.6 + (bay(x, y) - .5) * .9), 0, 6)]); continue }
+    let c = CLOTH[cl(R(v), 0, 6)]; if ((x + y) % 4 === 0 && (x - y + 400) % 4 === 0) c = DN[c]; // 织纹：一样密的小点
+    put(x, y, y === qy || u === 0 && k > 0 ? CLOTH[0] : c);
   }
-  // 五条路：来回踩出来的白印子和小脚印
-  for (let k = 0; k < 5; k++) {
-    const cx = L.lx[k];
-    for (let y = L.backY - 4; y < L.ourY + 5; y++) for (let x = cx - 14; x <= cx + 14; x++) { const near = Math.max(1 - abs(y - L.foeY) / 16, 1 - abs(y - L.ourY) / 16, 1 - abs(y - L.backY) / 12, .28), q = (1 - abs(x - cx) / 15) * near + (noise(x * .22, y * .5 + k * 40) - .5) * 1.1; if (q > .42 + bay(x, y) * .16) put(x, y, UP[get(x, y)]) }
-    for (let y = L.backY + 6, j = 0; y < L.ourY - 6; y += 6, j++) { if (abs(y - L.foeY) < 7) continue; const x = cx + (j & 1 ? 3 : -4) + (hash(j * 5 + k * 77) * 3 | 0); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 3]]) remap(x + a, y + b, DN) }
-  }
-  // 粉笔：五道格子、中间一条界线、脚下的圈
-  for (let k = 0; k <= 5; k++) if (x0 > 12 || k > 0 && k < 5) chalk(x0 + lw * k, L.backY - 8, x0 + lw * k, py, k + seed * 11, .34);
-  chalk(x0 + 2, py, x1 - 2, py, 21 + seed, .2); chalk(x0 + 6, py + 2, x1 - 6, py + 2, 24 + seed, .55);
-  for (let k = 0; k < 5; k++) { chalkRing(L.lx[k], L.ourY, lw * .38, 6, k + 3 + seed * 5, .22); chalkRing(L.lx[k], L.foeY, lw * .32, 5, k + 13 + seed * 5, .42) }
-  // 近边：织出来的一道回纹
-  const by = rim - 12; for (let x = 0; x < W; x++) { remap(x, by, UP); remap(x, by + 9, UP); for (let y = 0; y < 6; y++) if (KEY[y][(x - R(W / 2) + 1000) % 10] === '#') remap(x, by + 2 + y, UP) }
-  // 我方这边呢子上织的团花：一圈圈里头四种花色，只比底色亮一点点
-  const fy = L.tall ? R((L.talkY + L.talkH + L.handY - 40) / 2) : R((py + rim) / 2) + 8, fr = L.tall ? cl((L.handY - 40 - L.talkY - L.talkH) / 2 + 2, 24, 44) : 34, dot = (x, y) => { if (y < rim - 13 && y > py + 3) remap(x, y, UP, 1) };
-  for (let y = -fr; y <= fr; y++) for (let x = -fr * 1.5; x <= fr * 1.5; x++) { const r = hyp(x / 1.35, y) / fr, a = Math.atan2(y, x / 1.35), pet = .78 + .1 * cos(a * 12); if (r > .96 && r < 1 || abs(r - pet) < .022 || r > .43 && r < .47 || r < .4 && abs(abs(x / 1.35) + abs(y) - fr * .2) < .8) dot(W / 2 + x, fy + y) }
-  for (let k = 0; k < 4; k++) { const m = D.mas('pip' + k), a = k * Math.PI / 2 - Math.PI / 2, X = R(W / 2 + cos(a) * fr * .62 * 1.35), T = R(fy + sin(a) * fr * .6); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (m.d[j * m.w + i]) dot(X - 3 + i, T - 3 + j) }
-  // 桌沿：一道亮棱、一排铜钉、往下越来越暗，几道长长的木纹
-  const hh = H - rim, GR = [.5, .42, .36, .3]; for (let y = rim; y < H; y++) for (let x = 0; x < W; x++) { const d = y - rim; put(x, y, tone(WOOD, d < 1 ? 3 : d < 2 ? 2 : d === 2 ? .3 : 1.5 - d / hh * .95 + (noise(x * .009 + seed, y * .11) - .5) * .4, x, y, .22), H) }
-  for (let k = 0, y0 = rim + 8; y0 < H; k++, y0 += 4 + hash(k * 7 + seed) * 5) { const s = k * 13 + seed * 41; for (let x = 0; x < W; x++) { const y = R(y0 + sin(x * .017 + s) * 2.4 + noise(x * .025, s) * 4), g = noise(x * .02 + s, 2); if (g > GR[k & 3]) { remap(x, y, DN); if (g > .74) remap(x, y - 1, UP) } } }
-  for (let x = R(W / 2) % 14; x < W; x += 14) { box(x, rim + 4, 2, 1, C.g0, H); box(x, rim + 5, 2, 1, C.w0, H) }
-  // 远边
-  for (let x = 0; x < W; x++) { put(x, hz - 2, h2(x >> 3, 3) > .3 ? C.w3 : C.w2, hz); put(x, hz - 1, C.w1, hz); put(x, hz, C.ink, hz) }
+  // 每一格一圈细边：脚都站在圈底下那条线上
+  const cell = (k, y0, y1, m) => { const a = x0 + k * lw + 4, b = x0 + (k + 1) * lw - 4; for (let x = a + 2; x <= b - 2; x++) { remap(x, y0, m); remap(x, y1, m) } for (let y = y0 + 2; y <= y1 - 2; y++) { remap(a, y, m); remap(b, y, m) } for (const [i, j] of [[a + 1, y0 + 1], [b - 1, y0 + 1], [a + 1, y1 - 1], [b - 1, y1 - 1]]) remap(i, j, m) };
+  for (let k = 0; k < 5; k++) { if (!bare) cell(k, qy + 4, L.foeY, UP); cell(k, r1 + 4, L.ourY + 3, UP2) }
 }
 
 // ---- 桌子那头的黑屋子 ----
@@ -406,7 +396,6 @@ function poolDraw(t) {
 function poolTrim() { const q = S.pool, tea = new Set(TEA); q.on = new Uint8Array(W * H); q.o = q.o.filter(o => tea.has(B[o]) && Y[o] === (o / W | 0) && (q.on[o] = 1)) }
 // ---- 窗格子投在桌上的月光：记下哪些像素、第几格 ----
 function beam(x0, y0, w, x1, y1, w1, cols) { const a = []; for (let y = R(y0); y < y1; y++) { const u = (y - y0) / (y1 - y0), xa = lerp(x0, x1, u), ww = lerp(w, w1, u), rv = u * 2 % 1; for (let x = Math.max(0, R(xa)); x < Math.min(W, xa + ww); x++) { const c = (x - xa) / ww * cols % 1; if (c * ww / cols < 3 || rv * (y1 - y0) / 2 < 3) continue; const e = Math.min(x - xa, xa + ww - x, y1 - y) / 5; if (e > bay(x, y)) a.push(y * W + x) } } return Int32Array.from(a) }
-const UP2 = shiftMap(2);
 
 // ================= 四场 =================
 // 底光加几盏灯，烘出几张亮度略有出入的，轮着用就会抖；dim 是蜡烛要灭时越来越暗的几张
@@ -420,12 +409,8 @@ const foot = s => { if (s.foot == null) { let y = s.h - 1; while (y > 0 && !s.d.
 const on = (s, x, y, sx, sy, o) => { shade(x + sx * .12, y - foot(s) - sy * .3, sx, sy); stick(s, x, y, o) }; // 立着的：脚底一块圆影
 // 平躺着的：影子就是它自己的样子，往右下错两格
 const lie = (s, x, y, o = {}) => { const X = R(x - s.w / 2), T = R(y) - s.h + 1; for (const [a, b] of [[1, 1], [2, 2], [2, 3]]) for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) if (s.d[j * s.w + i]) remap(X + i + a, T + j + b, DN2, 1); stick(s, x, y, o) };
-// 近处两个角：竖屏在手牌上头，横屏在两边靠下
-const nook = L => { const x1 = L.x0 + L.lw * 5; return L.tall ? { l: Math.max(32, L.x0 - 44), r: Math.min(W - 30, x1 + 44), y: Math.max((L.sumY || L.handY - 70) - 13, L.plateY + 24) } : { l: L.x0 - 52, r: x1 + 20, y: L.plateY + 70 } };
 // 三种摆法：T＝竖屏、两边很窄，大东西放四角；不然就用摆满两边的那套（横屏，还有又宽又高的窗口）。P＝桌子那头高（竖屏），u＝按屏幕宽度摊开
 const form = L => ({ P: L.tall, T: L.tall && L.x0 < 72, hz: L.horizon, lw: L.lw, x0: L.x0, x1: L.x0 + L.lw * 5, u: x => R(x * W / 232), my: L.tall ? L.horizon - 27 : 13 });
-// 近处的小东西压暗一档，别抢手牌
-const calm = (s, x, y, o) => lie(s, x, y, { map: DN, ...o });
 const SC = [
   { // ---- 0 瓜子坡：左后方一根蜡烛，暖，安稳 ----
     build(L) {
@@ -435,17 +420,16 @@ const SC = [
       else { stick('radio', x0 + 40, hz + 2, { yb: hz - 2 }); stick('thermos', x0 + 78, hz + 1, { yb: hz - 2 }); stick('teapot', x0 + 108, hz + 1, { yb: hz - 2 }); catAt(x1 - 102, hz - 5, hz - 2) }
       table(L, 0);
       const l = S.lamp = T ? { x: x0 + lw, y: hz + 15, h: 40, r: 300, v: 3.7, p: 1.5 } : { x: x0 + 3, y: hz + 12, h: 36, r: 340, v: 3.7, p: 1.5 };
-      if (T) { heap(-4, hz + 11, 44 + x0 * .7, 8, 31, 3, l, { gx: 10, gy: 4 }); heap(W + 2, hz + 13, 52 + x0 * .6, 9, 42, 90, l, { gx: 10, gy: 4 }); heap(W * .5, hz + 5, u(56), 3, 7, 300, l, { dim: .15 }) }
-      else { heap(x0 * .26, hz + 46, x0 * .62, 40, 46, 3, l); heap(W - x0 * .26, hz + 46, x0 * .62, 34, 42, 90, l); heap(x0 + 78, hz + 4, 70, 3, 5, 300, l, { dim: .2 }); heap(x1 - 46, hz + 4, 70, 3, 6, 500, l, { dim: .2 }) }
+      if (T) { heap(-8, hz + 6, 34 + x0 * .7, 7, 20, 3, l, { gx: 10, gy: 4, dim: .3 }); heap(W + 6, hz + 6, 40 + x0 * .6, 7, 24, 90, l, { gx: 10, gy: 4, dim: .3 }) }
+      else { heap(x0 * .26, hz + 46, x0 * .62, 40, 46, 3, l); heap(W - x0 * .26, hz + 46, x0 * .62, 34, 42, 90, l);  }
       const ch = T ? 22 : 24; stick(holderPic(T ? 26 : 22), l.x + 5, l.y + 5, { yb: l.y + 4 }); stick(candlePic(10, ch, 1, [[-1, 12, 3], [4, 8, 3], [8, 17, 3]]), l.x, l.y + 1, { yb: l.y + 4 }); S.fire = [l.x, l.y - ch + 1];
       const nut = (x, y, a, k = 24) => on(nutPic(k, R(k * .46), a), x, y + 4, k * .55, 5, { yb: y });
-      if (T) { nut(W - 26, hz + 21, 14, 22); nut(W - 8, hz + 25, 2, 22); if (x0 > 40) { nut(24, hz + 74, 2, 24); lie(shellPic(), 32, hz + 100); on(dishPic(44, 14), W - 28, hz + 98, 26, 7); for (const [a, b, g] of [[-7, -2, 1], [7, -1, 15], [0, -4, 0]]) stick(nutPic(18, 8, g), W - 28 + a, hz + 96 + b, { yb: hz + 86 }) } }
+      if (T) { if (x0 > 40) { nut(24, hz + 74, 2, 24); lie(shellPic(), 32, hz + 100); on(dishPic(44, 14), W - 28, hz + 98, 26, 7); for (const [a, b, g] of [[-7, -2, 1], [7, -1, 15], [0, -4, 0]]) stick(nutPic(18, 8, g), W - 28 + a, hz + 96 + b, { yb: hz + 86 }) } }
       else { const dx = x1 + 42, dy = hz + 104; on(dishPic(56, 18), dx, dy + 14, 34, 9); for (const [a, b, g] of [[-9, -2, 1], [9, -1, 15], [0, -6, 0], [-1, 1, 2]]) stick(nutPic(22, 10, g), dx + a, dy + b + 9, { yb: dy }); nut(x0 - 22, hz + 86, 14, 26); nut(x0 - 48, hz + 97, 2, 28); lie(shellPic(), x0 - 76, hz + 118); if (x0 > 150) { glasses(R(x0 * .26), hz + 132); lie(fanPic(), W - 62, hz + 158) } }
-      const n = nook(L); calm(bookPic(), n.l, n.y + 6); calm(coinPic(2), n.r - 2, n.y - 6); calm(coinPic(0), n.r - 6, n.y); calm(coinPic(1), n.r + 8, n.y + 5);
-      skyInit(); lamps(L, 1.9, .95, [l]);
+      board(L); skyInit(); lamps(L, 1.9, .95, [l]);
     },
     back(t) { skyDraw(t); catLive(t); flame(S.fire[0], S.fire[1], 9, 17, t); moth(t, 0); moth(t + 9, 1) },
-    front(t) { motes(t, 16, S.fire[0] + 20, S.fire[1] + 16, 80, 46, C.st2) },
+    front(t, L) { motes(t, 8, S.fire[0] + 20, L.horizon - 14, 70, 9, C.st2) },
   },
   { // ---- 1 茶缸滩：右边一只打翻的搪瓷缸，茶淌了一滩 ----
     build(L) {
@@ -461,18 +445,15 @@ const SC = [
       const f = (x, y) => { let v = 0; for (const [a, b, c, d] of e) v += Math.exp(-(((x - a) / c) ** 2 + ((y - b) / d) ** 2)); return v - .46 + (noise(x * .055, y * .13) - .5) * .34 };
       pool(L, f, l, hz + 6, T ? hz + 100 : H);
       for (const [a, b, r] of T ? [[u(42), hz + 44, 5], [u(30), hz + 40, 3], [u(98), hz + 60, 4], [u(150), hz + 66, 3]] : [[x0 - 18, hz + 42, 6], [x0 - 34, hz + 37, 3], [x0 + 92, hz + 58, 4], [x1 - 78, hz + 84, 4]]) { for (let j = -r; j <= r; j++) for (let i = -r * 2; i <= r * 2; i++) { const q = hyp(i / (r * 1.7), j / (r * .62)); if (q < 1) put(a + i, b + j, q > .72 ? (j > 0 ? C.te3 : C.te0) : i < 0 && j < 0 ? C.te3 : C.te2); else if (q < 1.35 && bay(a + i, b + j) < .5) remap(a + i, b + j, WET) } }
-      S.pool.leaf = T ? [[u(112), hz + 34], [u(78), hz + 27], [u(143), hz + 40], [u(176), hz + 47], [W - 26, hz + 62], [u(130), hz + 30]] : [[x0 + 60, hz + 32], [x0 + 118, hz + 43], [x1 - 74, hz + 50], [x1 - 36, hz + 69], [x1 + 26, hz + 78], [x1 + 60, hz + 94], [x1 + 88, hz + 80], [x1 + 4, hz + 92]];
+      S.pool.leaf = T ? [] : [[x1 + 26, hz + 78], [x1 + 60, hz + 94], [x1 + 88, hz + 80]];
       on(candlePic(12, 20, 2, [[-1, 9, 3], [7, 13, 4]]), l.x, l.y + 1, 11, 3, { yb: l.y }); S.fire = [l.x, l.y - 19];
       cast(l, mx + 6, my - 4, 40, 40, DN2); stick(mug, mx, my + 1, { yb: my - 4 });
       for (let j = 0; j < 13; j++) { const y = lip[1] - 6 + j, w = 2.5 + j * .3, c = lip[0] - 1 - j * .14; for (let x = Math.ceil(c - w); x <= c + w; x++) put(x, y, x < c - w + 1 ? C.te4 : x > c + w - 1 ? C.te1 : tone(TEA, 2.9 - (x - c) / w * .7, x, y, .4), my, .5) }
       if (!T) { lie(lidPic(46), x1 + 78, hz + 130, { yb: hz + 124 }); on(tinPic(), x0 - 46, hz + 84, 20, 7); lie(tinLid(), x0 - 78, hz + 97); for (let k = 0; k < 13; k++) stick('leaf' + k % 3, x0 - 68 + hash(k * 9) * 52, hz + 95 + hash(k * 5 + 1) * 20, { flip: k & 1 }); if (x0 > 150) { cast(l, 52, hz + 96, 40, 44); on(potPic(), 50, hz + 104, 30, 9); on(cupPic(), 98, hz + 122, 14, 5); on(cupPic(), W - 44, hz + 146, 14, 5) } } else if (x0 > 40) { on(tinPic(), 28, hz + 88, 20, 7); lie(tinLid(), 34, hz + 104); lie(lidPic(40), W - 27, hz + 118, { yb: hz + 112 }) }
-      // 缸子原来坐的地方一圈茶渍；猫踩出来的茶脚印，一路走开
-      const n = nook(L), cx = P ? n.r - 12 : x1 + 44, cy = P ? n.y - 6 : L.plateY + 46; for (let j = -14; j <= 14; j++) for (let i = -28; i <= 28; i++) { const q = hyp(i / 27, j / 12); if (q > .85 && q < 1 && noise((cx + i) * .3, (cy + j) * .4) > .28) put(cx + i, cy + j, C.we2); else if (q <= .85 && q > .76 && bay(cx + i, cy + j) > .6) put(cx + i, cy + j, C.we1) }
-      for (const [a, b] of P ? [[n.r - 48, n.y - 26], [n.r - 60, n.y - 18], [n.r - 56, n.y - 8], [n.r - 68, n.y]] : [[x1 + 18, hz + 124], [x1 + 8, hz + 132], [x1 + 14, hz + 142], [x1 + 2, hz + 150], [x1 + 8, hz + 160]]) stick('paw', a, b, { map: D.swap({ w0: 'we2' }) });
-      calm(matPic(50), n.l, n.y + 6, { map: null }); poolTrim(); skyInit(); lamps(L, 1.9, .95, [l]);
+      board(L); poolTrim(); skyInit(); lamps(L, 1.9, .95, [l]);
     },
     back(t, L) { skyDraw(t); catLive(t); poolDraw(t); flame(S.fire[0], S.fire[1], 9, 16, t, { s: 2 }); const [x, y] = S.lip, k = S.k; wisp(x + 7, y - 30 * k, 38 * k, t, 1, { w: 1.9 * k }); wisp(x - 8, y - 14, 42 * k, t + 5, 5, { w: 1.5 * k, a: .9 }) },
-    front(t) { motes(t, 10, S.fire[0], S.fire[1] + 20, 90, 40, C.st2) },
+    front(t, L) { motes(t, 7, S.fire[0], L.horizon - 14, 80, 9, C.st2) },
   },
   { // ---- 2 麻将城：牌垒的城墙、城楼；月光冷，城门里透着灯火，墙后头一只大猫 ----
     build(L) {
@@ -499,15 +480,14 @@ const SC = [
         const rx = x1 + 30, ry = hz + 104; on(slabPic(22), rx + 40, ry + 8, 16, 5); on(slabPic(22), rx + 56, ry - 2, 16, 5); stick(slabPic(22), rx + 47, ry - 5, { yb: ry + 4 }); lie(flatPic('fa'), rx + 14, ry + 14); lie(flatPic('wan3'), rx - 4, ry + 26); on(dicePic(1, 4, 14), rx - 2, ry - 2, 11, 4);
         if (x0 > 150) { const bx = W - 78, bY = hz + 128; for (let k = 0; k < 5; k++) { shade(bx + k * 16 + 4, bY, 12, 5); stick(tilePic(['bei', 'tong1', 'bei', 'fa', 'bei'][k]), bx + k * 16, bY, { yb: bY }) } for (const k of [0, 3]) stick(slabPic(12, 5), bx + 8 + k * 16, bY - 24, { yb: bY }); lie(flatPic('tong5'), bx - 20, bY + 12) }
       } else { S.fires.push([gx - 59, yb - 35, 5, 9]); if (x0 > 40) { on(dicePic(6, 3, 14), 26, hz + 76, 11, 4); lie(flatPic('bai'), 34, hz + 104); lie(flatPic('fa'), W - 22, hz + 82); lie(flatPic('wan3'), W - 38, hz + 98); on(slabPic(22), W - 26, hz + 116, 16, 5) } }
-      const n = nook(L); if (T) { calm(slabPic(24), n.l - 8, n.y + 6); calm(slabPic(24), n.l + 15, n.y + 8); stick(slabPic(24), n.l + 3, n.y - 3, { yb: n.y, map: DN }); calm(flatPic('zhong'), n.l + 40, n.y + 8) } calm(dicePic(2, 6, 13), n.r + 14, n.y - 1); calm(dicePic(5, 1, 13), n.r - 4, n.y + 6);
-      skyInit(); lamps(L, .55, .1, [{ x: gx, y: yb + 10, h: 14, r: 88, v: 2.7, p: 1.2 }, ...S.fires.map(([x, y, w]) => { const g = Y[cl(y + 6, 0, H - 1) * W + cl(x, 0, W - 1)]; return { x, y: g + 4, h: g - y + 6, r: w * 7.5, v: 2.6, p: 1.2 } })]);
+      board(L); for (const o of S.moon) B[o] = UP[B[o]]; skyInit(); lamps(L, .55, .1, [{ x: gx, y: yb + 10, h: 14, r: 88, v: 2.7, p: 1.2 }, ...S.fires.map(([x, y, w]) => { const g = Y[cl(y + 6, 0, H - 1) * W + cl(x, 0, W - 1)]; return { x, y: g + 4, h: g - y + 6, r: w * 7.5, v: 2.6, p: 1.2 } })]);
     },
     back(t) {
       skyDraw(t); catLive(t); const A = D.raw().A, RM = ids('w0 l0 l1 l2 l3');
       S.wins.forEach(([x, y, w, h], k) => { const f = noise(t * 5 + k * 3, k) * 1.1; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (y + j >= 0) A[(y + j) * W + x + i] = i === w >> 1 ? C.w0 : tone(RM, 1.1 + f + j / h * 1.1 - abs(i - w / 2 + .5) * .22, x + i, y + j, .5) });
       S.fires.forEach(([x, y, w, h], k) => flame(x, y, w, h, t, { s: k + 3 }));
     },
-    front(t, L) { motes(t, 9, W * .42, (L.backY + L.ourY) / 2, 70, 50, C.sk4) },
+    front(t, L) { motes(t, 6, W * .42, L.horizon - 14, 70, 9, C.sk4) },
   },
   { // ---- 3 蜡烛底：正中一根大红蜡烛，蜡油淌成小山，全场通红；吹灭以后只剩月光 ----
     build(L) {
@@ -527,9 +507,8 @@ const SC = [
         for (const [a, b, r] of [[x1 + 52, hz + 44, 4], [x1 + 34, hz + 110, 5], [x1 + 54, hz + 122, 6], [x1 + 82, hz + 120, 4], [x0 - 14, hz + 40, 4], [x1 + 14, hz + 36, 3]]) drop(a, b, r);
         on(orangePic(10), x0 - 66, hz + 164, 14, 5); on(orangePic(9), x0 - 48, hz + 171, 12, 5); if (x0 > 150) { on(orangePic(11), 46, hz + 108, 14, 5); on(orangePic(10), 66, hz + 117, 13, 5); lie(packPic(), W - 62, hz + 150); lie(coinPic(0), W - 98, hz + 146); lie(coinPic(1), W - 106, hz + 153); lie(matchPic(30, 14, 1), W - 40, hz + 176) }
       } else if (x0 > 40) { on(orangePic(9), 22, hz + 92, 12, 5); lie(matchPic(30, 2, 0), 30, hz + 122); for (const [a, b, w, h] of [[W - 32, hz + 78, 16, 22], [W - 18, hz + 90, 14, 15]]) { cast(l, a, b, 18, 34); shade(a, b, 15, 4); stick(stubPic(w, h), a, b + 2, { yb: b }) } drop(W - 38, hz + 96, 4) }
-      const n = nook(L); if (T) { calm(boxPic(), n.r - 8, n.y + 6); calm(matchPic(34, 2, 1), n.l - 2, n.y + 12); calm(matchPic(30, 13, 1), n.l + 6, n.y + 8) } for (const [a, b, r] of T ? [[n.l + 34, n.y - 6, 3], [n.l + 44, n.y + 3, 2], [n.r - 54, n.y - 2, 3]] : [[n.l - 20, n.y - 14, 4], [n.l + 30, n.y - 10, 3], [n.r + 6, n.y - 8, 4]]) drop(a, b, r);
       S.moon = beam(T ? x0 + lw * 2.75 : x1 - 92, yb + 14, T ? 62 : 84, T ? x0 + 34 : x0 + 46, L.ourY + 12, T ? 92 : 118, T ? 2 : 3);
-      skyInit(); lamps(L, 1.6, .9, [l], [.85, .66, .48, .3, .15]);
+      board(L); skyInit(); lamps(L, 1.6, .9, [l], [.85, .66, .48, .3, .15]);
     },
     back(t, L, st) {
       const b = st.blown || 0, A = D.raw().A; skyDraw(t);
@@ -543,9 +522,9 @@ const SC = [
 ];
 
 // ================= 接口 =================
-function build(i, L) {
+function build(i, L, bare) {
   W = L.W; H = L.H; const n = W * H; B = new Uint8Array(n).fill(C.ink); Y = new Int16Array(n); N = new Int8Array(n); Q = new Uint8Array(n);
-  for (const k in S) delete S[k]; S.i = i; SC[i].build(L); return B;
+  for (const k in S) delete S[k]; S.i = i; S.bare = bare; SC[i].build(L); return B;
 }
 // 把烘好的光并进去，取亮的那个；几张图换着用，光圈的边就会抖
 function pour(q) { const l = D.raw().L, a = new Uint32Array(l.buffer), b = new Uint32Array(q.buffer); for (let k = 0; k < a.length; k++) { if (a[k] === 0) a[k] = b[k]; else if (b[k]) for (let j = k * 4; j < k * 4 + 4; j++) if (q[j] > l[j]) l[j] = q[j] } }

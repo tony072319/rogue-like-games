@@ -22,7 +22,7 @@ function body(r, s, kind) {
   const z = size(r), w = BW[z], h = BH[z], n = 'b' + kind + r + '_' + s;
   return D.make(n, w, h, p => {
     const t = str(r), dw = digitsW(t);
-    if (kind === 'p') frame(p, w, h, C.ink, C.p1, C.p2, C.p0); // 光板：牌面上用，字让给牌角
+    if (kind === 'p') { frame(p, w, h, C.ink, C.p1, C.p2, C.p0); if (z === 4) { for (let x = 3; x < w - 3; x++) { p(x, 2, C.g1); p(x, h - 3, C.g1) } for (let y = 3; y < h - 3; y++) { p(2, y, C.g1); p(w - 3, y, C.g1) } } stamp(p, 'pip' + s, (w - 7) >> 1, Math.round((h - 7) / 2)) } // 牌面上用：点数让给牌角，胸口只留花色
     else if (kind === 'u') {
       frame(p, w, h, C.ink, C.p1, C.p2, C.p0); const c = C[DARK[s]];
       if (z === 4) { for (let x = 3; x < w - 3; x++) { p(x, 2, C.g1); p(x, h - 3, C.g1) } for (let y = 3; y < h - 3; y++) { p(2, y, C.g1); p(w - 3, y, C.g1) } digits(p, 0, t, 5, 4, c); stamp(p, 'pip' + s, 11, 11); stamp(p, 'sip' + s, 13, 4); }
@@ -30,7 +30,7 @@ function body(r, s, kind) {
       else { digits(p, 0, t, z ? 3 : 2, z ? 3 : 2, c); stamp(p, 'sip' + s, w - 7 - (z ? 1 : 0), h - 7 - z) }
     } else if (kind === 'f') { // 叛军：牌面抹黑，往下淌着漆
       frame(p, w, h, C.ink, C.r1, C.r2, C.r0); for (let x = 2; x < w - 2; x++) { const k = hash(x * 13 + r * 7) * 5 | 0; for (let y = 0; y < k; y++) p(x, 2 + y, C.r2); if (hash(x + r * 31) > .7) p(x, h - 3, C.r0) }
-      digits(p, 0, t, Math.round((w - dw) / 2), Math.round((h - 9) / 2), C.rn);
+      const m = D.mas('mk' + s); stamp(p, 'mk' + s, Math.round((w - m.w) / 2), Math.round((h - m.h) / 2)); // 点数写在脚下的血条上，胸口只画记号：平常的、先出手的、带炮仗的
     } else { // 牌背
       frame(p, w, h, C.ink, C.p1, C.p2, C.p0); for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) { const q = (x + y) % 4 === 0 || (x - y + 40) % 4 === 0; p(x, y, q ? C.c2 : C.c0) }
     }
@@ -68,7 +68,7 @@ function draw(c, x, y, o = {}) {
   const side = foe ? -1 : 1, A = foe ? FARM[z >= 3 ? 2 : r <= 4 ? 0 : r <= 7 ? 1 : 2] : king ? KARM[c.s] : ARM[c.s], hx = side * (o.tuck || w / 2 + 3), hy = topY + (z === 0 ? 7 : 9), swing = o.arm || 0; // tuck＝兵器收在肩膀边上（画在牌面里用）
   const tip = o.nohand ? null : (() => { const kind = foe && c.k === 1 ? { w: 'needle', ax: 2, ay: 14 } : foe && c.k === 2 ? { w: 'cracker', ax: 5, ay: 9, fire: 2 } : A; g.line(side * (w / 2 - 1), topY + 4, hx, hy, 3, o.mono || C.ink, o.top); g.line(side * (w / 2 - 1), topY + 4, hx, hy, 1, o.mono || (foe ? C.z1 : king ? C.p2 : C.s1), o.top); g.spr(kind.w, hx, hy, { ...ex, ax: kind.ax, ay: kind.ay, rot: swing, map: map || (king || !foe ? null : null) }); g.spr(foe ? 'hand_foe' : 'hand', hx, hy + 2, { ...ex, ax: 2 }); return kind })();
   // 身子
-  g.spr(back ? body(r, 0, 'k') : foe ? body(r, 0, 'f') : o.plain ? body(r, 0, 'p') : body(r, c.s, 'u'), 0, -L + dy, ex);
+  g.spr(back ? body(r, 0, 'k') : foe ? body(r, c.k === 1 || c.k === 2 ? c.k : 0, 'f') : o.plain ? body(r, c.s, 'p') : body(r, c.s, 'u'), 0, -L + dy, ex);
   const bx0 = -w / 2, tr = foe || back || o.mono ? 0 : c.t;
   // 伤：牌角一个个撕掉，越重越多；点数和花色要留着，凑顺子还得看
   if (o.hurt > .15 && !map && !o.mono) { const n = o.hurt > .7 ? 3 : o.hurt > .4 ? 2 : 1, red = foe ? C.r3 : C.he, q = z === 0 ? 4 : 5; for (let k = 0; k < n; k++) { const e = k === 2 ? -1 : 1, ex1 = e > 0 ? w / 2 - 1 : -w / 2, v = k === 1 ? 1 : -1, y0 = k === 1 ? topY : topY + h - 1; for (let j = 0; j <= q; j++) { const d = q - j - (j === 2 ? 1 : 0); if (d < 0) continue; g.line(ex1, y0 + v * j, ex1 - e * d, y0 + v * j, 1, C.ink, o.top); if (j > 0 && j < q) g.line(ex1 - e * (d + 1), y0 + v * j, ex1 - e * (d + 1), y0 + v * j, 1, red, o.top) } } }
