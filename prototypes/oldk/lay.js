@@ -27,12 +27,12 @@ function fit(pw, ph, dpr = 1) {
   } else {
     const lw = W < 464 ? 46 : cl(R(H / 6), 50, 58), side = Math.floor((W - lw * 5) / 2), ex = cl(H - 236, 0, 130);
     L.lw = lw; L.x0 = side; L.side = side; L.top = 0; L.horizon = R(22 + ex * .2); L.by0 = L.horizon + 3;
-    rows(L.horizon + R(16 + ex * .03), R(39 + ex * .07), R(44 + ex * .1), H >= 260); L.head = 0;
+    rows(L.horizon + R(16 + ex * .03), R(39 + ex * .07), R(44 + Math.min(14, ex * .17)), H >= 260); L.head = 0;
     L.handY = H - 5; L.talkH = 32; L.talkX = L.x0 - 3; L.talkW = lw * 5 + 6; L.talkY = L.by1 + R(1 + ex * .09); L.goH = 32;
-    if (side >= 182) { const w = Math.min(92, (side - 14) >> 1), x = W - R(side / 2) - w - 2; L.stay = [x, H - 42, w]; L.go = [x + w + 4, H - 42, w] } // 够宽就并排，不够就摞着：冲在底下，拇指够得着
-    else { const w = Math.min(104, side - 10), x = W - R(side / 2) - R(w / 2); L.go = [x, H - 38, w]; L.stay = [x, H - 74, w] }
+    if (side >= 182) { const w = Math.min(92, (side - 14) >> 1), x = W - R(side / 2) - w - 2; L.stay = [x, H - 39, w]; L.go = [x + w + 4, H - 39, w] } // 够宽就并排，不够就摞着：冲在底下，拇指够得着
+    else { const w = Math.min(104, side - 10), x = W - R(side / 2) - R(w / 2); L.go = [x, H - 39, w]; L.stay = [x, H - 75, w] }
     L.playX = W - R(side / 2); L.playY = L.stay[1] - 18;
-    L.deckX = 17; L.deckY = H - 8; L.deadX = L.deckX + 34; L.deadY = H - 8; // 左下角：牌堆、死人堆
+    L.deckX = 17; L.deckY = H - 5; L.deadX = L.deckX + 34; L.deadY = H - 3; // 左下角：牌堆、死人堆。这一排的底边都在一条线上
     L.handX = L.x0 - 14; L.handW = lw * 5 + 28; const by = side >= 182; L.sortX = by ? L.handX - 71 : 8; L.sortY = by ? H - 20 : H - 57; // 够宽，开关就挨着手牌
   }
   L.lx = [0, 1, 2, 3, 4].map(i => R(L.x0 + lw(L) * (i + .5)));

@@ -438,18 +438,18 @@ const SC = [
       if (T) { windowAt(L, u(104), 2, 52, hz - 13, 2, u(104) + 15, hz - 23, 9); stick('clock', x0 + lw * .55, hz + 1, { yb: hz - 2 }); stick('jar', x0 + lw * 1.35, hz + 1, { yb: hz - 2 }); catAt(x0 + lw * 3, hz + 3, hz - 2, -1) }
       else { windowAt(L, x0 + 6, -8, 60, hz + 2, 2, x0 + 24, wy - 1, 8); stick('clock', x0 + 92, hz + 1, { yb: hz - 2 }); catAt(x0 + lw * 4 + 1, hz + 2, hz - 2, -1); stick('bottle', x0 - 30, hz + 1, { yb: hz - 2 }); stick('thermos', x0 - 56, hz + 1, { yb: hz - 2 }) }
       table(L, 1);
-      const mug = T ? mugPic(20, 42, 'xi') : mugPic(26, 54, 'xiB'), mx = T ? W - 27 : x1 + 40, my = T ? hz + 15 : hz + 59, ml = T ? mugLip(20, 42) : mugLip(26, 54), lip = S.lip = [R(mx - mug.w / 2 + ml[0]) - 2, my + ml[1]];
+      const mug = T ? mugPic(20, 42, 'xi') : mugPic(26, 54, 'xiB'), dm = L.tall || S.bare ? 0 : Math.max(0, (L.side >= 182 ? 63 : L.side < 134 ? 69 : 56) - 2 - hz), mx = T ? W - 27 : x1 + 40, my = T ? hz + 15 : hz + 59 + dm, ml = T ? mugLip(20, 42) : mugLip(26, 54), lip = S.lip = [R(mx - mug.w / 2 + ml[0]) - 2, my + ml[1]];
       // 茶淌成的滩：几团叠起来，边上带点弯
       S.k = T ? 1 : 1.25; const e = T ? [[lip[0] + 6, my + 4, 30, 13], [u(150), hz + 32, u(74), 13], [u(70), hz + 27, u(46), 8], [W - 26, hz + 52, u(34), 16], [u(118), hz + 40, u(26), 7]]
-        : [[lip[0] + 2, my + 4, 46, 18], [x1 - 60, hz + 44, 92, 14], [x0 + 70, hz + 30, 80, 8], [x1 + 60, hz + 86, 74, 22], [x1 - 20, hz + 66, 52, 14]];
+        : [[lip[0] + 2, my + 4, 46, 18], [x1 - 60, hz + 44, 92, 14], [x0 + 70, hz + 30, 80, 8], [x1 + 60, hz + 86 + dm, 74, 22], [x1 - 20, hz + 66 + dm, 52, 14]];
       const f = (x, y) => { let v = 0; for (const [a, b, c, d] of e) v += Math.exp(-(((x - a) / c) ** 2 + ((y - b) / d) ** 2)); return v - .46 + (noise(x * .055, y * .13) - .5) * .34 };
       pool(L, f, l, hz + 6, T ? hz + 100 : H);
       for (const [a, b, r] of T ? [[u(42), hz + 44, 5], [u(30), hz + 40, 3], [u(98), hz + 60, 4], [u(150), hz + 66, 3]] : [[x0 - 18, hz + 42, 6], [x0 - 34, hz + 37, 3], [x0 + 92, hz + 58, 4], [x1 - 78, hz + 84, 4]]) { for (let j = -r; j <= r; j++) for (let i = -r * 2; i <= r * 2; i++) { const q = hyp(i / (r * 1.7), j / (r * .62)); if (q < 1) put(a + i, b + j, q > .72 ? (j > 0 ? C.te3 : C.te0) : i < 0 && j < 0 ? C.te3 : C.te2); else if (q < 1.35 && bay(a + i, b + j) < .5) remap(a + i, b + j, WET) } }
-      S.pool.leaf = T ? [] : [[x1 + 26, hz + 78], [x1 + 60, hz + 94], [x1 + 88, hz + 80]];
+      S.pool.leaf = T ? [] : [[x1 + 26, hz + 78 + dm], [x1 + 60, hz + 94 + dm], [x1 + 88, hz + 80 + dm]];
       on(candlePic(12, 20, 2, [[-1, 9, 3], [7, 13, 4]]), l.x, l.y + 1, 11, 3, { yb: l.y }); S.fire = [l.x, l.y - 19];
       cast(l, mx + 6, my - 4, 40, 40, DN2); stick(mug, mx, my + 1, { yb: my - 4 });
       for (let j = 0; j < 13; j++) { const y = lip[1] - 6 + j, w = 2.5 + j * .3, c = lip[0] - 1 - j * .14; for (let x = Math.ceil(c - w); x <= c + w; x++) put(x, y, x < c - w + 1 ? C.te4 : x > c + w - 1 ? C.te1 : tone(TEA, 2.9 - (x - c) / w * .7, x, y, .4), my, .5) }
-      if (!T) { lie(lidPic(46), x1 + 78, hz + 130, { yb: hz + 124 }); on(tinPic(), x0 - 46, hz + 84, 20, 7); lie(tinLid(), x0 - 78, hz + 97); for (let k = 0; k < 13; k++) stick('leaf' + k % 3, x0 - 68 + hash(k * 9) * 52, hz + 95 + hash(k * 5 + 1) * 20, { flip: k & 1 }); if (x0 > 150) { cast(l, 52, hz + 96, 40, 44); on(potPic(), 50, hz + 104, 30, 9); on(cupPic(), 98, hz + 122, 14, 5); on(cupPic(), W - 44, hz + 146, 14, 5) } } else if (x0 > 40) { on(tinPic(), 28, hz + 88, 20, 7); lie(tinLid(), 34, hz + 104); lie(lidPic(40), W - 27, hz + 118, { yb: hz + 112 }) }
+      if (!T) { if (!dm || hz + dm + 136 < L.playY) lie(lidPic(46), x1 + 78, hz + 130 + dm, { yb: hz + 124 + dm }); on(tinPic(), x0 - 46, hz + 84, 20, 7); lie(tinLid(), x0 - 78, hz + 97); for (let k = 0; k < 13; k++) stick('leaf' + k % 3, x0 - 68 + hash(k * 9) * 52, hz + 95 + hash(k * 5 + 1) * 20, { flip: k & 1 }); if (x0 > 150) { cast(l, 52, hz + 96, 40, 44); on(potPic(), 50, hz + 104, 30, 9); on(cupPic(), 98, hz + 122, 14, 5); on(cupPic(), W - 44, hz + 146 + dm, 14, 5) } } else if (x0 > 40) { on(tinPic(), 28, hz + 88, 20, 7); lie(tinLid(), 34, hz + 104); lie(lidPic(40), W - 27, hz + 118, { yb: hz + 112 }) }
       board(L); poolTrim(); skyInit(); lamps(L, 1.9, .95, [l]);
     },
     back(t, L) { skyDraw(t); catLive(t); poolDraw(t); flame(S.fire[0], S.fire[1], 9, 16, t, { s: 2 }); const [x, y] = S.lip, k = S.k; wisp(x + 7, y - 30 * k, 38 * k, t, 1, { w: 1.9 * k }); wisp(x - 8, y - 14, 42 * k, t + 5, 5, { w: 1.5 * k, a: .9 }) },

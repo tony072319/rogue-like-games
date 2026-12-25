@@ -12,6 +12,8 @@ const PATCH = [
   ['double cut=(flush[2]>>l&1)?CL*KK:0;', 'static const double CLB[4]={2,3,4,6};double cut=(flush[2]>>l&1)?CLB[KF]:0;', '梅花同花少挨的写成整数'],
   ['{double F=(b.pool[j]+Av[j])*Mv[j];hurt(j,F,2*KK);if(!b.pool[j])fall(j);}', '{b.pool[j]=max(0,b.pool[j]-2);if(!b.pool[j])fall(j);}', '炸两边就是扣 2 点'],
   ['static int HEALN=99', 'static int HEALN=0', '回血只看打完老K 还站没站着'],
+  ['  if(HEALALL&&WAVE&&go){bool h=false;for(int l=0;l<L;l++)h|=ks[l]>=0&&OM[ks[l]]>>O_HEAL&1&&b.cn[l];if(h)for(int l=0;l<L;l++)if(b.cn[l])b.pool[l]=b.mx[l];}\n', '', '回血挪到炸完、红桃回完以后'],
+  ['b.pool[l]=min((int)b.mx[l],b.pool[l]+HE);\n', 'b.pool[l]=min((int)b.mx[l],b.pool[l]+HE);\n  if(go){bool h=false;for(int l=0;l<L;l++)h|=ks[l]>=0&&OM[ks[l]]>>O_HEAL&1&&b.cn[l];if(h)for(int l=0;l<L;l++)if(b.cn[l])b.pool[l]=b.mx[l];}\n', '同上'],
   ['if(cv>>O_TRAIN&1)b.up[b.c[l][i]]++;', 'if(cv>>O_TRAIN&1&&(KG[b.c[l][i]]||RK[b.c[l][i]]<12))b.up[b.c[l][i]]++;', '小兵最多 12，当场就不再长'],
   ['int tr=(ok&&(cv>>O_TRAIN&1))?n:0;', 'int tr=(ok&&(cv>>O_TRAIN&1)&&(king||RK[b.c[l][0]]<12))?n:0;', '同上，剩的点数也不长'],
 ];

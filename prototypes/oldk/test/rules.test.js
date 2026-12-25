@@ -113,7 +113,7 @@ part('咬到老K 的机会、输掉的机会：把老K 在牌堆里的位置全�
 });
 
 // 只看事件，把每一路、每张牌推一遍，要和 B 一样。画面就是照着事件演的
-const RANK = { run: 0, flush: 0, charge: 1, duel: 2, pass: 2, cut: 2, sweep: 2, jump: 2, mend: 3, drum: 3.5, flee: 4, splash: 5, heal: 6, tough: 7, die: 8, down: 8, bite: 9, save: 10, gone: 10, carry: 10, more: 11, won: 12, lost: 12 };
+const RANK = { run: 0, flush: 0, charge: 1, duel: 2, pass: 2, cut: 2, sweep: 2, jump: 2, drum: 3.5, flee: 4, splash: 5, heal: 6, mend: 6.5, tough: 7, die: 8, down: 8, bite: 9, save: 10, gone: 10, carry: 10, more: 11, won: 12, lost: 12 };
 function replay(B, ev, A) {
   const c = copy(B.c), lane = copy(B.lane), fallen = new Set(); let slain = false, hand = B.hand.slice(), deck = B.deck.slice(), last = 0, step = 0, phase = 'keep', more = 0, plays = 0, drum = B.drum;
   const tag = f => f.boss ? 0 : f.max; for (const a of lane) { a.fell = []; a.killer = null } // 死在几点的怪手里：写他来的时候几点，梅花A 是 0

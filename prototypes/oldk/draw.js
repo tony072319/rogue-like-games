@@ -85,7 +85,18 @@ const GC = new Map(), spans = (m, w, h) => { const o = []; for (let y = 0; y < h
 function glyph(ch, z, q) {
   const k = ch + z + '|' + q; let g = GC.get(k); if (g) return g;
   const a = GR[ch], p = q + 2, w = 16 * z + p * 2, h = 14 * z + p * 2 + 1, m = new Uint8Array(w * h), e = new Uint8Array(w * h);
-  for (let j = 0; j < 14; j++) for (let i = 0; i < 16; i++) if (a[j + 1] >> i & 1) for (let v = 0; v < z; v++) for (let u = 0; u < z; u++) m[(j * z + v + p) * w + i * z + u + p] = 1;
+  // 放大两倍、三倍的字：不是一格变四格，边角按左右上下的邻居磨圆，免得一大块一大块的
+  const at = (i, j) => i < 0 || j < 0 || i > 15 || j > 13 ? 0 : a[j + 1] >> i & 1;
+  for (let j = 0; j < 14; j++) for (let i = 0; i < 16; i++) {
+    const o = at(i, j), n = at(i, j - 1), e1 = at(i + 1, j), s1 = at(i, j + 1), w1 = at(i - 1, j), nw = w1 === n && n !== e1 && w1 !== s1, ne = n === e1 && n !== w1 && e1 !== s1, sw = w1 === s1 && w1 !== n && s1 !== e1, se = s1 === e1 && w1 !== s1 && n !== e1;
+    for (let v = 0; v < z; v++) for (let u = 0; u < z; u++) {
+      let b = o; if (z === 2 || z === 3) { const L0 = u === 0, R0 = u === z - 1, T0 = v === 0, B0 = v === z - 1;
+        if (T0 && L0) b = nw ? n : o; else if (T0 && R0) b = ne ? n : o; else if (B0 && L0) b = sw ? s1 : o; else if (B0 && R0) b = se ? s1 : o;
+        else if (T0) b = nw && o !== at(i + 1, j - 1) || ne && o !== at(i - 1, j - 1) ? n : o; else if (B0) b = sw && o !== at(i + 1, j + 1) || se && o !== at(i - 1, j + 1) ? s1 : o;
+        else if (L0) b = nw && o !== at(i - 1, j + 1) || sw && o !== at(i - 1, j - 1) ? w1 : o; else if (R0) b = ne && o !== at(i + 1, j + 1) || se && o !== at(i + 1, j - 1) ? e1 : o }
+      if (b) m[(j * z + v + p) * w + i * z + u + p] = 1;
+    }
+  }
   if (q) for (const [dx, dy] of [[-q, 0], [q, 0], [0, -q], [0, q], [-q, -q], [q, -q], [-q, q], [q, q], ...(z > 2 ? [[0, q + 1]] : [])]) for (let y = p; y < h - p; y++) for (let x = p; x < w - p; x++) if (m[y * w + x]) e[(y + dy) * w + x + dx] = 1;
   g = { p, a: a[0] * z, m: spans(m, w, h), e: q ? spans(e, w, h) : null }; GC.set(k, g); return g;
 }

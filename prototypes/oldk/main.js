@@ -4,7 +4,8 @@
 const D = root.Draw, C = D.C, UI = root.UI, F = root.Fx;
 const cv = document.getElementById('cv'), KEY = 'oldk2.';
 // 存档：浏览器不让存就只记在内存里
-const mem = {}; const Store = root.Store = { get(k, d) { try { const v = localStorage.getItem(KEY + k); if (v != null) return JSON.parse(v) } catch (e) {} return k in mem ? mem[k] : d }, set(k, v) { mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(KEY + k) } catch (e) {} } };
+const mem = {}; let keeps = true; try { localStorage.setItem(KEY + 'try', '1'); localStorage.removeItem(KEY + 'try') } catch (e) { keeps = false }
+const Store = root.Store = { get ok() { return keeps }, get(k, d) { try { const v = localStorage.getItem(KEY + k); if (v != null) return JSON.parse(v) } catch (e) {} return k in mem ? mem[k] : d }, set(k, v) { mem[k] = v; try { localStorage.setItem(KEY + k, JSON.stringify(v)) } catch (e) {} }, del(k) { delete mem[k]; try { localStorage.removeItem(KEY + k) } catch (e) {} } };
 // 页面换成新版本时，把存档交给下一页：浏览器不让存的时候就靠它
 if (root.claude && root.claude.hot && root.claude.hot.snapshot) root.claude.hot.snapshot(() => ({ mem }));
 let cur = null, over = null, fade = 0, fadeTo = null, last = 0, hidden = false, ptr = null, sceneI = 0, blown = 0, bare = 1, manual = false, quiet = 0, ready = null;
@@ -14,7 +15,7 @@ const Main = root.Main = {
   go(scr, ...a) { fadeTo = () => { over = null; cur = scr; quiet = scr.hold || .45; try { bare = scr === root.Screens.fight ? 0 : 1; Main.scene(scr.scene ? scr.scene(...a) : sceneI, scr.blown ? scr.blown(...a) : 0); scr.start && scr.start(...a) } catch (e) { if (scr === root.Screens.title) throw e; console.error(e); Main.run = null; Main.drop(); Main.go(root.Screens.title) } } }, get cur() { return cur }, // 存档坏了进不去：丢掉它回开头，别留个黑屏
   // 眼下搭好的是哪张牌桌（0–3 四场，4 营地，5 龙椅）；画面一律照这个画，别照场次
   get si() { return sceneI }, get blown() { return blown },
-  scene(i, b = 0) { sceneI = i; blown = b; const L = Main.L; if (i < 4) { root.Scene.palette(i, { blown }); Main.bg = root.Scene.build(i, L, bare) } else { root.Scene.palette(0, { blown: 0 }); Main.bg = i === 4 ? root.Giants.campBuild(L) : root.Giants.throneBuild(L) } },
+  scene(i, b = 0) { sceneI = i; blown = b; const L = Main.L; if (i < 4) { root.Scene.palette(i, { blown }); Main.bg = root.Scene.build(i, bare ? Main.F : L, bare) } else { root.Scene.palette(0, { blown: 0 }); Main.bg = i === 4 ? root.Giants.campBuild(L) : root.Giants.throneBuild(L) } },
   wall() { over = root.Screens.wall; over.start() }, help() { over = root.Screens.help; over.start() }, close() { over = null; UI.press(null) },
   mute() { Main.muted = !Main.muted; root.Snd && root.Snd.mute(Main.muted); Store.set('mute', Main.muted) },
   save(stage) { if (Main.run) { Main.run.stage = stage; Store.set('run', Main.run) } }, drop() { Store.del('run') },
@@ -26,7 +27,9 @@ const mash = () => quiet > 0 && (cur === root.Screens.fight && root.Battle.busy 
 function fit() {
   const dpr = Math.max(1, root.devicePixelRatio || 1), w = document.documentElement.clientWidth || innerWidth, h = innerHeight; if (w < 60 || h < 60) return; // 还没露出来的框里：等它露出来
   const L = root.Lay.fit(Math.round(w * dpr), Math.round(h * dpr), dpr);
-  if (Main.L && Main.L.W === L.W && Main.L.H === L.H && Main.L.s === L.s) return; Main.L = L; D.size(cv, L.W, L.H); cv.style.width = L.W * L.s / dpr + 'px'; cv.style.height = L.H * L.s / dpr + 'px'; Main.scene(sceneI, blown); if (cur && cur.fit) cur.fit(); if (over && over.fit) over.fit(); if (ready) { const f = ready; ready = null; f() }
+  cv.style.width = L.W * L.s / dpr + 'px'; cv.style.height = L.H * L.s / dpr + 'px'; // 网页放大缩小时，画布多大没变，摆在页面上的尺寸却变了：每回都重设
+  if (Main.L && Main.L.W === L.W && Main.L.H === L.H && Main.L.s === L.s) return; Main.L = L; const d = L.tall ? 0 : Math.max(0, L.ourY + 112 - L.H); Main.F = d ? { ...L, ourY: L.ourY - d, barU: L.barU - d, plateY: L.plateY - d } : L; D.size(cv, L.W, L.H); // F：不打仗的画面用。横屏太矮时，咱们往上站一点，脚下腾出地方写字
+  Main.scene(sceneI, blown); if (cur && cur.fit) cur.fit(); if (over && over.fit) over.fit(); if (ready) { const f = ready; ready = null; f() }
 }
 const xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * Main.L.W / r.width, (e.clientY - r.top) * Main.L.H / r.height] };
 const scr = () => over || cur;

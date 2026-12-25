@@ -5,7 +5,7 @@
 const LANES = 5, KING = 13, QUEEN = 12, LAST = 3; // 老K 都是 13 点起，会一直长；小兵最大到 Q。LAST：第一章最后一场的 f
 const T = { // 可以调的数
   HAND: 8, HMAX: 10, FIRST: 5, PLAYS: 3, STACK: 4, // 每回合手里补到几张、最多几张、头回合派几个、以后每回合派几个、一路最多叠几张
-  FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], K: [1, 1.6, 2.2, 3], SPECIAL: 8, BOSS: 30, // 每场几个怪（四更另有梅花A）、平均点数、点数再乘几、百分之几带“先出手”或“炸两边”、梅花A 乘之前几点
+  FOES: [12, 13, 14, 11], MEAN: [6, 6.6, 7.2, 7.8], K: [1, 1.6, 2.2, 3], SPECIAL: 8, BOSS: 30, // 每场几个怪（第四场另有梅花A）、平均点数、点数再乘几、百分之几带“先出手”或“炸两边”、梅花A 乘之前几点
   BITE: [5, 8, 11, 15], CLUB: [2, 3, 4, 6], // 没挡的怪每几点咬一张、梅花同花少挨几点：都跟着怪一起涨。改：原来是 2×K，有零头
   SPADE: 3, HEART: 3, DIAMOND: 1, SPLASH: 2, // 同花：多砍、回血、多摸；炸两边各掉几点（改：原来跟着怪涨、还按力气打折，算不清）
   NEED: 2, DRUMS: 3, DRUM: 2, // 小兵砍倒几个才升点；鼓最多攒几通、一通鼓让 ×几 多几
@@ -24,22 +24,22 @@ const ABILITY = [
   ['哀兵', '这场每死一个，每路 +1，最多 +8'],
   ['横扫', '多出来的力气，接着砍隔壁'],
   ['亲征', '老K 自己那刀，×1.5', 1],
-  ['铁索', '后面有人没砍死，劲头也不断'],
+  ['铁索', '后面的人没砍死，也接着往外传'],
   ['猛冲', '隔壁就有 ×3，再往外 ×4', 1],
-  ['点兵', '砍死几个，下回合就多派几个、多摸几张'],
-  ['飞传', '没人挡的路也能传，那个怪还咬不着牌'],
-  ['练兵', '砍死一个，自己就永远 +1 点'],
+  ['点兵', '砍死几个，下回合就多派几个，多摸几张'],
+  ['飞传', '没人挡的路也能传，还不挨咬'],
+  ['练兵', '砍死一个，自己永远 +1 点'],
   ['换命', '倒下的时候，还能再砍半刀'],
   ['回血', '冲完老K 还站着，场上的人全回满'],
   ['连环', '几路连号，就 ×几。两路也算', 1],
   ['花团', '挨着三路同花的，×2', 1],
-  ['空城', '有怪没人挡，每路都 ×1.5'],
+  ['空城', '留一路怪不挡，冲到谁谁 ×1.5'],
 ].map(([name, text, easy], id) => ({ id, name, text, easy: !!easy }));
 // 小兵的本事：只管自己，冲不冲都管用
 const [, 快手, 硬皮, 双刀, 花脸, 爆竹, 命硬] = Array(7).keys();
 const TRAIT = [
   { name: '', text: '' },
-  { name: '快手', text: '先出手，砍死了就不挨打' },
+  { name: '快手', text: '先出手，砍死了就不挨打', more: '。碰上拿针的，一块儿砍' },
   { name: '硬皮', text: '挨打只挨一半' },
   { name: '双刀', text: '多砍一份自己的点数' },
   { name: '花脸', text: '四种花色都算' },
@@ -278,10 +278,6 @@ function clash(B, go = true) {
     }
   }
   N.forEach((a, l) => { if (!done[l] && a.foe && a.us.length) duel(l, 0, 1, 8) }); // 没冲到的，各打各的
-  if (go && king.some((i, l) => i >= 0 && has(l) && know(B, i).includes(回血))) { // 改：只看老K 自己打完还站没站着
-    const lanes = N.flatMap((a, lane) => a.us.length && a.pool < a.max ? [{ lane, from: a.pool, to: a.max }] : []); for (const x of lanes) N[x.lane].pool = x.to;
-    if (lanes.length) ev.push({ t: 'mend', lanes });
-  }
   const drum = go ? 0 : Math.min(T.DRUMS, B.drum + 1); if (drum !== B.drum) ev.push({ t: 'drum', from: B.drum, to: drum }); B.drum = drum;
 
   if (slain) { // 梅花A 一倒，别的怪全跑，当场就赢
@@ -302,6 +298,10 @@ function clash(B, go = true) {
     const from = a.pool, to = Math.min(a.max, from + T.HEART); if (!on[lane].suit[1] || !a.us.length || to === from) return;
     a.pool = to; ev.push({ t: 'heal', lane, from, to });
   });
+  if (go && king.some((i, l) => i >= 0 && has(l) && know(B, i).includes(回血))) { // 改：炸完、回完，老K 还站着，全场回满
+    const lanes = N.flatMap((a, lane) => a.us.length && a.pool < a.max ? [{ lane, from: a.pool, to: a.max }] : []); for (const x of lanes) N[x.lane].pool = x.to;
+    if (lanes.length) ev.push({ t: 'mend', lanes });
+  }
 
   // 倒下的各有下场：命硬的头一回不死，回手里；剩下的，老K 躺着，别人死
   for (const x of fell) {
@@ -324,7 +324,7 @@ function clash(B, go = true) {
   };
   N.forEach((a, lane) => {
     const e = a.foe, cards = []; if (!e || held[lane]) return;
-    const n = Math.ceil(e.hp / T.BITE[f]);
+    const n = mouth(B, e.hp);
     for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, tag(e), 'bite', x.from); cards.push(x) }
     if (!e.boss) a.foe = null;
     else if (cards.length < n && N.some(b => b.us.length)) {
@@ -363,6 +363,8 @@ function tally(st, ev) {
   }
   if (kill) add('kill', kill); st.most = Math.max(st.most || 0, kill);
 }
+
+const mouth = (B, hp) => Math.ceil(hp / T.BITE[B.f]); // 没人挡，他一口咬几张
 
 // ── 预览 ── 拿一份副本真打一遍，再把玩家不该知道的（牌堆顺序）换成机会
 // 每一路：us、foe 打完剩几点、死不死；w 劲头 ×几（没人站的路也写：谁站这儿谁吃），x 连本事一共 ×几，force 力气一共几点；cut 劲头在这儿断了，why 为什么
@@ -509,6 +511,6 @@ function crown(run, id) {
   return true;
 }
 
-const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, canPull, pull, preview, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, crowd, sit, heirs, crown };
+const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, canPull, pull, preview, mouth, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, crowd, sit, heirs, crown };
 root.Rules = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

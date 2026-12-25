@@ -3,13 +3,14 @@
 //   拖上去的牌真站在那条路上；点暗着的那个只是换过来看；开打前写的预览和打出来的一样；没有报错；没有卡住；
 //   切到后台再回来、随便在哪一屏刷新网页，都能接着打，要挑的东西不变。
 // 名字带“键盘”的那一种只按键盘，不碰鼠标，也得能从头打到尾。
-// “专挑刺”那一项不从头打，专门试几种容易卡住的局面。
+// “专挑刺”那几项不从头打，专门试容易卡住的局面，和别人挑出来过的毛病。
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
 const OUT = process.env.OUT || path.join(require('os').tmpdir(), 'oldk-play'), PAGE = process.env.PAGE || 'file://' + path.join(__dirname, '..', 'index.html'), BOT = path.join(__dirname, '..', 'bot.js');
 const SIZES = [
   { n: '320x568', w: 320, h: 568, q: 2, touch: 1, seed: 11, level: 3, at: 'learn' }, { n: '360x640', w: 360, h: 640, q: 3, touch: 1, seed: 12, level: 3, at: 'loot' }, { n: '390x700-头一回', w: 390, h: 700, q: 3, touch: 1, seed: 13, level: 3, first: 1, at: 'learn' },
   { n: '844x390', w: 844, h: 390, q: 3, touch: 1, seed: 14, level: 3, at: 'table' }, { n: '1280x720', w: 1280, h: 720, q: 1, touch: 0, seed: 15, level: 3, at: 'raid' }, { n: '390x844-瞎摆', w: 390, h: 844, q: 2, touch: 1, seed: 16, level: 1, at: 'fight' }, { n: '700x600', w: 700, h: 600, q: 1, touch: 0, seed: 17, level: 3, at: 'after' },
   { n: '1024x640-键盘', w: 1024, h: 640, q: 1, touch: 0, seed: 18, level: 3, keys: 1, at: 'raid' }, { n: '专挑刺', w: 390, h: 700, q: 2, touch: 1, seed: 5, level: 3, odd: 1 },
+  { n: '专挑刺二', w: 390, h: 700, q: 2, touch: 1, seed: 5, level: 3, odd: 2 }, { n: '专挑刺三-电脑', w: 1280, h: 720, q: 1, touch: 0, seed: 5, level: 3, odd: 3 },
 ].filter(s => process.argv.length < 3 || process.argv.slice(2).some(a => s.n.includes(a)));
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -35,7 +36,9 @@ async function run(b, S) {
   const reload = async () => { await ready(); const a = await sees(); await boot(); if (!await where('cont')) fail('刷新之后没有“接着打”'); await shot('刷新后'); if (S.keys) await key('Enter'); else await btn('cont'); await step(60); await ready('刷新后接着打'); const z = await sees(); if (a !== z) fail('刷新之后不是原来那一屏 ' + a + ' → ' + z); log.push('在 ' + JSON.parse(a)[0] + ' 刷新能接着打') };
   const drag = async (i, l, from) => { from = await at(from || await ev(i => Battle.where(i), i)); const to = await at(l < 0 ? await ev(() => [Main.L.W / 2, Main.L.handY - 10]) : await ev(l => [Main.L.lx[l], Main.L.ourY - 6], l)); await press(from); await step(1); for (let k = 1; k <= 5; k++) { await glide([from[0] + (to[0] - from[0]) * k / 5, from[1] + (to[1] - from[1]) * k / 5]); await step(1) } await lift(); await step(14) };
   await boot(); await shot('开头');
-  if (S.odd) { await odd(); if (errs.length) fail('报错 ' + errs[0]); await ctx.close(); return S.n + '：' + log.join('；') }
+  const say = s => log.push(s), open = async (scr, f) => { await ev(([scr, f]) => { localStorage.clear(); const r = Rules.newRun(5); (0, eval)('(' + f + ')')(r); Main.run = r; Main.go(Screens[scr], r); Main.step(60) }, [scr, f.toString()]); await ready(scr) };
+  const fight = f => open('fight', `r => { r.stage = 'fight'; r.table = { kind: 0, prize: '', gold: [] }; (${f || (r => 0)})(r) }`);
+  if (S.odd) { await [odd, odd2, odd3][S.odd - 1](); if (errs.length) fail('报错 ' + errs[0]); await ctx.close(); return S.n + '：' + log.join('；') }
   await ev(S => { localStorage.clear(); const f = Rules.newRun; Rules.newRun = (s, o) => f(S.seed, { first: !!S.first }) }, S); if (S.keys) await key('Enter'); else await btn('new'); await until(() => Main.cur !== Screens.title && !Main.fading, '开局');
   let asked = 0, rounds = 0, tapPlace = 0, pulls = 0, swaps = 0, loaded = 0, mashed = 0; const seen = {}, go = [0, 0];
   for (let guard = 0; guard < 600; guard++) {
@@ -103,8 +106,6 @@ async function run(b, S) {
 
   // ==================== 专挑刺 ====================
   async function odd() {
-    const open = async (scr, f) => { await ev(([scr, f]) => { localStorage.clear(); const r = Rules.newRun(5); (0, eval)('(' + f + ')')(r); Main.run = r; Main.go(Screens[scr], r); Main.step(60) }, [scr, f.toString()]); await ready(scr) }, say = s => log.push(s);
-    const fight = f => open('fight', `r => { r.stage = 'fight'; r.table = { kind: 0, prize: '', gold: [] }; (${f || (r => 0)})(r) }`);
     // 1. 场上只有一个老K：收回来，“冲”就灰了，条子换成稳的；点灰的要说为什么
     await fight(); const k = await ev(() => Battle.B.hand.find(i => Rules.isK(Battle.B.c[i]))); await drag(k, 2); if (!await ev(() => Battle.act && Battle.P1.go)) fail('老K 上场了，还不能冲');
     await drag(k, -1, await ev(() => [Main.L.lx[2], Main.L.ourY - 8])); if (await ev(() => Battle.B.lane[2].us.length || Battle.act || Battle.P1.go || JSON.stringify(Battle.pv) !== JSON.stringify(Rules.preview(Battle.B, false)))) fail('收回老K，还显示着冲'); await btn('nogo'); if (!await ev(() => Battle.info && Battle.info.s)) fail('点灰的“冲”没说为什么'); await shot('没老K'); if (S.touch) await btn('stay'); say('收回老K 就不能冲');
@@ -122,6 +123,50 @@ async function run(b, S) {
     await open('table', r => { r.cards = r.cards.filter((c, i, a) => !Rules.isK(c) || c === a.find(Rules.isK)); r.f = 1; r.stage = 'table'; r.table = { kind: 0, prize: '', gold: [] } }); await btn('t1'); await shot('只剩一个老K'); await btn('go'); await until(() => Main.cur === Screens.fight && Battle.phase === 'place', '一个老K 开打'); say('一个老K 也打得下去');
     // 6. 多抓两个又人少：一回抓六个，写得下
     await open('loot', r => { const ks = r.cards.filter(Rules.isK); r.cards = [...ks, ...r.cards.filter(c => !Rules.isK(c)).slice(0, 3)]; r.f = 2; r.table = { kind: 1, prize: 'men', gold: [] }; r.stage = 'fight'; const B = Rules.openBattle(r); B.lane.forEach(a => { a.foe = null; a.q = [] }); Rules.clash(B, false); Rules.finish(r, B) }); const np = await ev(() => Rules.picks(Main.run)); await shot('多抓' + np + '个'); for (let q = 0; q < np; q++) { await until(() => Main.cur !== Screens.loot || Main.cur.ok && !Main.cur.got, '洗俘虏'); if (await ev(() => Main.cur !== Screens.loot)) break; await btn('p0'); await step(8); if (q === np - 1) await shot('最后一个'); await btn('take'); await step(120) } await until(() => Main.cur !== Screens.loot && !Main.fading, '抓完'); say('一回抓 ' + np + ' 个');
+  }
+
+  // ==================== 专挑刺二：手机上，别人挑出来过的毛病，每条走一遍 ====================
+  async function odd2() {
+    const stage = () => ev(() => { const v = localStorage.getItem('oldk2.run'); return v ? JSON.parse(v).stage : '没存' }), scr = async () => (await now()).k, lanes = () => ev(() => Battle.B.lane.map(a => a.us.length).join(''));
+    // 1. 点前排、后排的怪：条子写清楚，画面不冻住
+    await fight(); for (const [y, t] of [['foeY', '前排'], ['backY', '后排']]) { await tap(await ev(y => [Main.L.lx[1], Main.L[y] - 8], y)); await step(12); if (!await ev(() => Battle.info && Battle.info.f != null)) fail('点了' + t + '的怪，没出条子'); await shot('点' + t + '的怪'); await step(420) } say('点怪不冻住');
+    // 2. 挑好牌，按住一条路又滑走：不能放下去
+    const man = await ev(() => Battle.B.hand.find(i => !Rules.isK(Battle.B.c[i])));
+    for (const to of [[3, 0], [-1, 0]]) { await tap(await ev(i => Battle.where(i), man)); await step(6); const a = await at(await ev(() => [Main.L.lx[0], Main.L.ourY - 6])), z = to[0] < 0 ? [2, 2] : await at(await ev(l => [Main.L.lx[l], Main.L.ourY - 6], to[0])); await press(a); await step(1); for (let q = 1; q <= 5; q++) { await glide([a[0] + (z[0] - a[0]) * q / 5, a[1] + (z[1] - a[1]) * q / 5]); await step(1) } await lift(); await step(16); if (await lanes() !== '00000') fail('手指滑走了，还是放下去了 ' + await lanes()); await ev(() => { Battle.B && 0 }) } say('滑走不算');
+    // 3. 站过一回合的人：条子上的“撤下来”不会自己没了
+    await fight(); await ev(() => { const B = Battle.B, i = B.hand.find(i => !Rules.isK(B.c[i])); Rules.place(B, i, 2); B.lane[2].fresh = []; Battle.fit(); Main.step(5) }); await tap(await ev(() => [Main.L.lx[2], Main.L.ourY - 6])); await step(900); if (!await where('pull')) fail('“撤下来”自己没了'); await btn('pull'); await step(20); if (await lanes() !== '00000') fail('点了撤下来没撤'); say('撤下来一直在');
+    // 4. 刚打赢，动画还在放就刷新：这一场不用重打，死了的也还是死了
+    await fight(); await ev(() => { const B = Battle.B, k = B.hand.find(i => Rules.isK(B.c[i])); B.lane.forEach((a, l) => { a.q = []; if (l !== 2) a.foe = null }); B.lane[2].foe.hp = 1; Rules.place(B, k, 2); Battle.fit(); Main.step(5) }); await btn('go'); if (await ev(() => Battle.phase === 'place')) { await step(30); await btn('go') } await step(12);
+    if (await scr() !== 'fight' || await ev(() => Battle.B.phase) !== 'won') fail('没摆出“刚打赢”'); if (await stage() === 'fight') fail('打赢了还没存'); await boot(); await btn('cont'); await step(60); if (await scr() !== 'after') fail('刷新之后没接着往下走，在 ' + await scr()); say('刚打赢就刷新，不用重打');
+    // 5. 收拾那一屏：连点两下只是快进，不会一下跳过去
+    await open('after', r => { r.f = 0; r.stage = 'loot'; r.table = { kind: 0, prize: 'men', gold: [] }; r.loot = Rules.openBattle({ ...r, stage: 'fight' }).loot; const ks = r.cards.filter(c => c.r >= 5).slice(0, 4); r.after = { ups: ks.map(c => ({ id: c.id, from: c.r, to: c.r + 3 })), dead: r.cards.slice(8, 13).map(c => ({ ...c, f: 0, by: 5, how: 'cut' })) } }).catch(() => 0);
+    await ev(() => { Main.go(Screens.after, Main.run); Main.step(45) }); if (await ev(() => Main.cur.ok)) fail('升点的动画太快，没法试连点'); await btn('go'); await step(4); await btn('go'); await step(40); if (await scr() !== 'after') fail('连点两下就跳过了收拾'); await btn('go'); await step(60); if (await scr() === 'after') fail('收拾完走不掉'); say('收拾那屏连点不跳过');
+    // 6. 抢到金本事就刷新：还是“抢到了”；下一回输了，不能还写着抢到了
+    const raid = async (g, f) => { await open('raid', `r => { r.f = ${f}; r.table = { kind: 1, prize: 'gold', gold: [3, 6] }; r.cards.forEach(c => { if (!Rules.isK(c)) c.r = 6 }); ${g > 6 ? 'r.cards = r.cards.filter((c, i, a) => Rules.isK(c) || c === a.find(c => !Rules.isK(c)));' : ''} r.stage = 'raid'; r.raid = { at: -1, won: false, over: false, sent: [], gold: [{ ab: 3, lo: 3, hi: 9, g: ${g} }, { ab: 6, lo: 3, hi: 9, g: ${g} }] } }`); await btn('g0'); await step(16); await btn('c', await ev(() => Main.cur.men()[0].id)); await step(10); await btn('send'); await until(() => !Main.cur.busy, '比完'); await step(20) };
+    await raid(4, 0); if (!await ev(() => Main.cur.won && Main.run.gold.length === 1)) fail('该抢到却没抢到'); await shot('抢到了'); await boot(); await btn('cont'); await step(60); await ready('接着看抢到'); if (!await ev(() => Main.cur === Screens.raid && Main.cur.won && Main.cur.end)) fail('抢到了，刷新之后不认账'); await btn('next'); await step(60); if (await scr() === 'raid') fail('抢到了却走不掉');
+    await raid(9, 1); if (await ev(() => Main.cur.won || Main.run.gold.length)) fail('输了还写着抢到了'); await shot('没抢到'); say('抢本事不说反话');
+    // 7. 加冕完刷新：还能看到结尾，看完才算完
+    await open('crown', r => { r.f = 3; r.won = true; r.stage = 'end'; r.table = { kind: 0, prize: '', gold: [] } }); await btn('q0'); await btn('crown'); await until(() => Main.cur.got === 2, '加冕完'); await boot(); await shot('加冕后刷新'); await btn('cont'); await step(80); if (await scr() !== 'end') fail('加冕完刷新，看不到结尾，在 ' + await scr()); await step(240); await btn('home'); await step(60); if (await scr() !== 'title' || await where('cont')) fail('看过结尾，这一局还没算完'); say('加冕后刷新还能看结尾');
+    // 8. 转屏：老K 被拖回来的一瞬间把手机横过来，皇冠不能掉在半空
+    await fight(); const K = await ev(() => { const B = Battle.B, K = B.hand.find(i => Rules.isK(B.c[i])), s = B.c[K].s; B.hand.splice(B.hand.indexOf(K), 1); B.c[K].w = 'lie'; B.c[K].by = 9; B.lane[2].lie = [K]; B.lane[2].foe.hp = 1; let m = B.hand.find(i => !Rules.isK(B.c[i])); B.c[m].s = s; B.c[m].r = 9; Battle.fit(); Main.step(4); Rules.place(B, m, 2); Battle.fit(); Main.step(4); const f = Snd.play; window.hit = 0; Snd.play = (n, o) => { if (n === 'save') hit = 1; return f(n, o) }; return K });
+    await btn('stay'); if (await ev(() => Battle.phase === 'place')) { await step(30); await btn('stay') } await until(() => hit, '老K 被拖回来'); await step(20); await pg.setViewportSize({ width: 700, height: 390 }); await pg.waitForTimeout(200); await step(5); await shot('拖回来时转屏'); await until(() => Battle.phase === 'place', '转屏后接着打'); await pg.setViewportSize({ width: 390, height: 700 }); await pg.waitForTimeout(200); await step(30); await shot('转回来'); if (!await ev(K => Battle.B.hand.includes(K), K)) fail('老K 没回到手里'); say('打到一半转屏不乱');
+    // 9. 浏览器不让存东西（无痕模式、关了 Cookie）：照样能玩，开头说一声
+    await pg.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no', 'SecurityError') } })); await boot(); await step(60); if (await ev(() => Store.ok)) fail('没装出“不让存”'); await shot('不让存'); await btn('new'); await until(() => Main.cur !== Screens.title && !Main.fading, '不让存也能开局'); await ready('不让存也能打'); say('不让存也能玩');
+  }
+
+  // ==================== 专挑刺三：电脑上 ====================
+  async function odd3() {
+    // 1. 按 Ctrl 加减号放大、缩小网页：画面一直塞得进窗口，按钮不会掉到外面
+    const fits = async what => { const r = await ev(() => { const r = document.getElementById('cv').getBoundingClientRect(), k = r.width / Main.L.W; return { w: innerWidth, h: innerHeight, l: r.left, t: r.top, r: r.right, b: r.bottom, out: UI.hits.filter(h => ['go', 'stay', 'nogo', 'new', 'help', 'mute'].includes(h.id) && (r.left + (h.x + h.w) * k > innerWidth + 1 || r.top + (h.y + h.h) * k > innerHeight + 1)).map(h => h.id) } }); if (r.l < -1 || r.t < -1 || r.r > r.w + 1 || r.b > r.h + 1 || r.out.length) { await shot('装不下'); fail(what + ' 画面跑到窗口外面 ' + JSON.stringify(r)) } };
+    for (const z of [1.1, 1.25, 1.5, 2, .9, .8, .67, .5, 1]) { await cdp.send('Emulation.setDeviceMetricsOverride', { width: Math.round(1280 / z), height: Math.round(720 / z), deviceScaleFactor: z, mobile: false }); await pg.waitForTimeout(200); await step(3); await fits('网页放大到 ' + z * 100 + '%') } say('放大缩小网页都装得下');
+    // 2. 名册开着时按 Shift、Tab：不会被关掉；按 Esc 才关
+    await fight(); await ev(() => { Main.wall(); Main.step(3) }); for (const k of ['Shift', 'Tab', 'a']) { await key(k); if (!await where('x')) fail('按 ' + k + ' 把名册关了') } await key('Escape'); await step(4); if (await where('x')) fail('按 Esc 关不掉名册'); say('只有 Esc、空格、回车能关名册');
+    // 3. 各种怪尺寸的窗口，每一屏的按钮都在画面里，也没被别的盖住
+    const bad = []; for (const [w, h] of [[320, 480], [375, 553], [412, 915], [480, 320], [568, 320], [640, 360], [667, 375], [740, 300], [932, 430], [500, 500], [768, 1024], [900, 500], [1366, 650], [1920, 950], [2560, 1080]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await pg.waitForTimeout(120); const r = await ev(() => {
+        const res = [], mk = { learn: r => { r.stage = 'learn' }, raid: r => { r.f = 2; for (let i = 0; i < 8; i++) r.cards.push({ id: 900 + i, r: 5 + i % 5, s: i % 4, t: i % 7, up: 0, kills: 0 }); r.stage = 'raid'; r.raid = { at: -1, won: false, over: false, sent: [], gold: [{ ab: 3, lo: 3, hi: 9, g: 9 }, { ab: 6, lo: 3, hi: 9, g: 9 }] } }, table: r => { r.stage = 'table'; r.f = 1 }, fight: r => { r.stage = 'fight'; r.gold = [1, 2] }, loot: r => { r.f = 2; r.stage = 'loot'; r.loot = Rules.openBattle({ ...r, f: 2 }).loot }, crown: r => { r.f = 3; r.won = true; r.stage = 'end' }, end: r => { r.f = 3; r.won = true; r.crowned = true; r.stage = 'end' }, lose: r => { r.f = 2; r.stage = 'end'; r.where = 4 } };
+        for (const k in mk) { localStorage.clear(); const r = Rules.newRun(5); r.table = { kind: 1, prize: 'men', gold: [] }; mk[k](r); Main.run = r; Main.go(Screens[k], r); Main.step(k === 'fight' ? 500 : 300); const W = Main.L.W, H = Main.L.H; for (const h of UI.hits) { if (h.x < -6 || h.y < -6 || h.x + h.w > W + 6 || h.y + h.h > H + 6) res.push(k + ' ' + h.id + ' 出界'); if (!['go', 'stay', 'send', 'no', 'learn', 'take', 'next', 'again', 'crown', 'home', 'wall', 'all', 'sort', 'help', 'mute'].includes(h.id)) continue; const a = UI.at(h.x + h.w / 2, h.y + h.h / 2); if (a && a.id !== h.id) res.push(k + ' ' + h.id + ' 被 ' + a.id + ' 盖住') } } return res });
+      if (r.length) bad.push(w + 'x' + h + '：' + [...new Set(r)].join('，')) } if (bad.length) fail(bad.join('；')); say('十五种窗口按钮都点得到');
   }
 }
 (async () => {
