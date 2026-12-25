@@ -1,5 +1,5 @@
 'use strict';
-// 大个子：梅花A、小丑、黑桃A 的影子。两个小场景：换规矩的火堆边（camp）、桌子最远那头（throne）。
+// 大个子：梅花A、小丑、黑桃A 的影子。两个小场景：场和场之间的火堆边（camp）、桌子最远那头（throne）。
 (function (root) {
 const D = root.Draw, C = D.C, S = root.Soldier, hash = S.hash, TAU = 6.2832, sin = Math.sin, cos = Math.cos, abs = Math.abs, rd = Math.round;
 const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, mix = (a, b, u) => a + (b - a) * u, ss = u => { u = cl(u); return u * u * (3 - 2 * u) };
@@ -352,8 +352,8 @@ function mug(P, x, y, warm, cold) {
   P.ell(x, y - h, r, 6, (i, j, q) => q > .84 ? (j < 0 ? C.n3 : i * (cold || 1) > 2 ? C.n4 : C.b1) : j < -1 ? C.blk : C.n1, C.ink);
 }
 
-// ===== 换规矩的地方：火堆边 =====
-// 游戏里竖屏下半边是规矩和手牌，横屏右半边是规矩：小丑一伙让开，竖屏靠上、横屏靠左
+// ===== 场和场之间：火堆边 =====
+// 游戏里竖屏下半边是本事牌和老K，横屏右半边也是：小丑一伙让开，竖屏靠上、横屏靠左
 function campPos(L) {
   const W = L.W, H = L.H, tall = L.tall, fx = rd(W * (tall ? .46 : .235)), fy = rd(H * (tall ? .385 : .59));
   return { fire: [fx, fy], joker: [fx - 3, fy - 13], hz: Math.max(18, fy - 92), flag: [fx - 50, fy - 14], lamp: [fx + 71, fy - 36], seats: [[fx - 52, fy + 9], [fx + 57, fy + 11], [fx - 34, fy + 30], [fx + 39, fy + 32]] };
