@@ -23,7 +23,7 @@ static bool fightR(Bt&b){for(int g=0;g<18&&!b.lost&&foeLeft(b);g++){
     pl[min(7,p.n)]++;applyP(b,p);int on=0;for(int l=0;l<L;l++)on+=kingAt(b,l)>=0;kon[on]++;turns++;hold+=!p.go;if(p.go)dr[min(3,(int)b.drum)]++;clash(b,p.go);}
   return !b.lost&&!foeLeft(b);}
 int main(int c,char**v){initVal();RULE=v[1];int n=atoi(v[2]);uint64_t s0=atoll(v[3]);for(int i=4;i<c;i++)setv(v[i]);int w=0,at[5]={0};
-  for(int i=0;i<n;i++){uint64_t seed=s0+i;Rng r=seeded(seed);DICE=seeded(seed*7919);Run R=fresh();
+  for(int i=0;i<n;i++){uint64_t seed=s0+i;Rng r=seeded(seed);DICE=seeded(seed*7919);Run R=fresh();quirks(R,seed);
     auto pick=[&](int f){auto v=orderOptions(R,dealOrders(R,r));if(!v.empty())R=v[r.n(v.size())];(void)f;};
     for(int j=0;j<START;j++)pick(0);int f=0;for(;f<4;f++){auto fo=makeFoes(f,r);enter(R,f);Bt b;openB(b,R,fo,r,leadKing(R));if(!fightR(b))break;settle(R,b);if(f==3){f=4;break;}capture(R,fo,f,r,0);for(int j=0;j<PICKN;j++)pick(f+1);for(int j=0;j<PAYN;j++){Run q=R;if(!paySome(q,COST[min(3,j)]))break;auto v=orderOptions(q,dealOrders(q,r));if(v.empty())break;if(r.n(2))R=v[r.n(v.size())];}}
     at[f]++;w+=f==4;}

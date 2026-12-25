@@ -6,7 +6,7 @@ struct Val{double win,alive;};
 static Val value(const Bt&b,const Plan&p,int n,uint64_t s0){Val v{0,0};for(int k=0;k<n;k++){Rng r=seeded(s0+k);Bt q=b;hide(q,r);applyP(q,p);clash(q,p.go);double x=playOut(q,r);if(x>-399){v.win++;v.alive+=q.n-q.dead;}}v.win/=n;v.alive/=n;return v;}
 int main(int c,char**v){initVal();int want=atoi(v[1]);uint64_t s0=atoll(v[2]);int N=160,build=1;for(int i=3;i<c;i++){string a=v[i];if(a.rfind("N=",0)==0)N=atoi(a.c_str()+2);else if(a=="nobuild")build=0;else setv(a);}
   PICK=seeded(s0);WATCH=grab;Pol P{4,0};SAMP=200;ROLL=6;
-  for(uint64_t i=0;(int)SV.size()<want;i++){Rng r=seeded(s0+i);DICE=seeded((s0+i)*7919);Run R=fresh();if(TEMPER)tempers(R,r);for(int j=0;j<START;j++)giveOrder(R,0,r,build&&0);
+  for(uint64_t i=0;(int)SV.size()<want;i++){Rng r=seeded(s0+i);DICE=seeded((s0+i)*7919);Run R=fresh();quirks(R,s0+i);if(TEMPER)tempers(R,r);for(int j=0;j<START;j++)giveOrder(R,0,r,build&&0);
     for(int f=0;f<4&&(int)SV.size()<want;f++){auto fo=makeFoes(f,r);enter(R,f);CUR=R;Bt b;openB(b,R,fo,r,leadKing(R));if(!fightOn(b,P))break;settle(R,b);if(f<3){capture(R,fo,f,r,0);for(int j=0;j<PICKN;j++)giveOrder(R,f+1,r,0);}}}
   WATCH=nullptr;SAMP=300;ROLL=120;CAND=14;double dw=0,da=0;int big=0,same=0,b10=0,cardd=0;double nplace=0,full=0;int gd=0;
   for(size_t t=0;t<SV.size();t++){Sn&x=SV[t];enter(x.R,x.f);Plan g;DICE=seeded(t*131+5);greedy(x.b,DICE,SAMP,FAR,g);DICE=seeded(t*131+9);Plan T=think(x.b);
