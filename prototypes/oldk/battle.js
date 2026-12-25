@@ -506,7 +506,7 @@ function flow(l, w) {
   for (const [s, c] of l) { if (X && X + D.tw(s) > w) nl(); if (D.tw(s) <= w) { put(X ? s : s.trimStart(), c); continue } D.wrap(s, w).forEach((q, i) => { if (i) nl(); put(q, c) }) }
   return out;
 }
-const strip = (head, ls, btn) => { const w = btn ? 48 : 0, a = ls.flatMap(l => flow(l, UI.stripW(L.talkW) - w)).slice(0, 3), up = a.length > 2 ? 13 : 0; UI.strip(head || ((x, y) => UI.kface(speaker(), x, y)), a, L.talkX, L.talkY - up, L.talkW, L.talkH + up); if (btn) UI.button(btn[0], L.talkX + L.talkW - 48, L.talkY + 4, 43, 21, btn[1], { kind: 'dark', data: btn[2], pad: 2 }) };
+const strip = (head, ls, btn) => { const w = btn ? 48 : 0, a = ls.flatMap(l => flow(l, UI.stripW(L.talkW) - w)).slice(0, 3), more = a.length > 2 ? 13 : 0, up = Math.max(0, more - Math.max(0, (L.tall ? L.sortY - 3 : L.handY - 45) - L.talkY - L.talkH)); UI.strip(head || ((x, y) => UI.kface(speaker(), x, y)), a, L.talkX, L.talkY - up, L.talkW, L.talkH + more); /* 三行：底下有空就往下长，不够才往上顶 */ if (btn) UI.button(btn[0], L.talkX + L.talkW - 48, L.talkY + 4, 43, 21, btn[1], { kind: 'dark', data: btn[2], pad: 2 }) };
 const foeHead = f => (x, y, h) => { if (!f.boss) return UI.bust({ foe: 1, r: f.r, k: f.k }, x, y, h); if (!D.has('bossbust' + h)) D.snap('bossbust' + h, 24, h, () => root.Giants.club(12, 46, { t: 0, pose: 'idle', u: 0, dir: 1, hp: 1 })); D.spr('bossbust' + h, x - 12, y + 3 - h, { ax: 0, ay: 0, top: 1 }) };
 // 点了谁就说谁：头像是他，最多两行字
 function infoBox() {
