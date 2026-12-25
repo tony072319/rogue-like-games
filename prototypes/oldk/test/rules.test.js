@@ -116,7 +116,7 @@ part('咬到老K 的机会、输掉的机会：把老K 在牌堆里的位置全�
 const RANK = { run: 0, flush: 0, charge: 1, duel: 2, pass: 2, cut: 2, sweep: 2, jump: 2, mend: 3, drum: 3.5, flee: 4, splash: 5, heal: 6, tough: 7, die: 8, down: 8, bite: 9, save: 10, gone: 10, carry: 10, more: 11, won: 12, lost: 12 };
 function replay(B, ev, A) {
   const c = copy(B.c), lane = copy(B.lane), fallen = new Set(); let slain = false, hand = B.hand.slice(), deck = B.deck.slice(), last = 0, step = 0, phase = 'keep', more = 0, plays = 0, drum = B.drum;
-  for (const a of lane) { a.fell = []; a.killer = null }
+  const tag = f => f.boss ? 0 : f.max; for (const a of lane) { a.fell = []; a.killer = null } // 死在几点的怪手里：写他来的时候几点，梅花A 是 0
   const leave = (a, killer) => { a.us.forEach(i => fallen.add(i)); a.us = []; a.pool = 0; a.killer = killer }, end = (i, w) => { ok(fallen.delete(i), '没倒下就有了下场', i); c[i].w = w };
   const lose = (i, by, how) => { Object.assign(c[i], { w: 'dead', by, how }); hand = hand.filter(x => x !== i); deck = deck.filter(x => x !== i) }, kill = a => { slain = slain || a.foe.boss; a.foe = null };
   const on = {
@@ -125,18 +125,18 @@ function replay(B, ev, A) {
     duel(e, a) {
       ok(e.step >= step, '一步一步往外砍'); step = e.step; same([e.us.from, e.foe.from, e.cards], [a.pool, a.foe.hp, a.us], '砍之前的力气'); same([e.usDie, e.foeDie], [!e.us.to, !e.foe.to], '谁死了'); same(e.wave, e.step < 8, '冲到没有');
       for (const i of e.train) { c[i].r++; c[i].up++ } if (e.train.length && !e.usDie) a.max += e.train.length; ok(e.us.to <= a.max, '不超过上限');
-      a.pool = e.us.to; a.foe.hp = e.foe.to; const by = a.foe.r; if (e.foeDie) { kill(a); for (const i of e.cards) c[i].kc++ } if (e.usDie) leave(a, by);
+      a.pool = e.us.to; a.foe.hp = e.foe.to; const by = tag(a.foe); if (e.foeDie) { kill(a); for (const i of e.cards) c[i].kc++ } if (e.usDie) leave(a, by);
     },
     sweep(e, a) { same([e.from, e.pool], [a.foe.hp, a.pool], '横扫之前'); a.foe.hp = e.to; if (e.die) kill(a) },
     mend(e) { for (const q of e.lanes) { same([q.from, q.to], [lane[q.lane].pool, lane[q.lane].max], '回满'); lane[q.lane].pool = q.to } }, drum(e) { same(e.from, drum, '鼓'); drum = e.to },
     flee(e) { ok(slain, '梅花A 倒了才跑'); same(e.foes, lane.flatMap(a => [...a.foe ? [a.foe] : [], ...a.q].map(x => x.id)), '跑的是剩下的所有怪'); for (const a of lane) { a.foe = null; a.q = [] } },
-    splash(e, a) { const b = lane[e.to]; ok(a.foe && a.foe.k === 2 && Math.abs(e.to - e.lane) === 1, '谁在炸'); same([e.from, e.left, e.die], [b.pool, Math.max(0, b.pool - e.dmg), b.pool <= e.dmg], '炸了几点'); b.pool = e.left; if (e.die) leave(b, a.foe.r) },
+    splash(e, a) { const b = lane[e.to]; ok(a.foe && a.foe.k === 2 && Math.abs(e.to - e.lane) === 1, '谁在炸'); same([e.from, e.left, e.die], [b.pool, Math.max(0, b.pool - e.dmg), b.pool <= e.dmg], '炸了几点'); b.pool = e.left; if (e.die) leave(b, tag(a.foe)) },
     heal(e, a) { same(e.from, a.pool, '回血之前'); ok(e.to > e.from && e.to <= a.max, '回血'); a.pool = e.to },
     tough(e) { ok(c[e.i].t === 6 && !c[e.i].used, '命硬只算头一回'); c[e.i].used = true; end(e.i, 'hand'); hand.push(e.i) }, die(e, a) { same(e.by, a.killer, '死在谁手里'); end(e.i, 'dead'); Object.assign(c[e.i], { by: a.killer, how: 'cut' }) }, down(e, a) { end(e.i, 'lie'); c[e.i].by = a.killer; a.fell.push(e.i) },
     bite(e, a) {
-      ok(!B.lane[e.lane].us.length, '有人挡就咬不着'); same([e.foe.hp, e.foe.r], [a.foe.hp, a.foe.r], '咬人的是谁'); const gulp = e.cards.filter(x => x.from === 'lane'); ok(e.cards.length - gulp.length <= e.n, '咬几张');
+      ok(!B.lane[e.lane].us.length, '有人挡就咬不着'); same([e.foe.hp, e.foe.r, e.foe.max], [a.foe.hp, a.foe.r, a.foe.max], '咬人的是谁'); const gulp = e.cards.filter(x => x.from === 'lane'); ok(e.cards.length - gulp.length <= e.n, '咬几张');
       if (gulp.length) { const b = lane[gulp[0].lane]; ok(e.foe.boss && e.cards.length - gulp.length < e.n, '谁在吞'); same(gulp.map(x => x.i), b.us, '吞的是一整路'); ok(lane.every(q => q.pool <= b.pool), '剩得最多的那一路'); b.us = []; b.pool = 0 }
-      for (const x of e.cards) { same(c[x.i].w, x.from, '从哪儿咬的'); lose(x.i, e.foe.r, 'bite') } if (!e.foe.boss) a.foe = null;
+      for (const x of e.cards) { same(c[x.i].w, x.from, '从哪儿咬的'); lose(x.i, tag(e.foe), 'bite') } if (!e.foe.boss) a.foe = null;
     },
     save(e, a) { ok(a.lie.includes(e.i) && a.us.includes(e.by), '拖他回来的人站在那条路上'); c[e.i].w = 'hand'; hand.push(e.i) }, gone(e, a) { ok(a.lie.includes(e.i), '本来就躺着'); lose(e.i, c[e.i].by, 'gone') }, carry(e, a) { c[e.i].w = 'rest'; a.fell = a.fell.filter(i => i !== e.i) },
     more(e) { more = e.n; plays = e.plays }, won() { phase = 'won' }, lost() { phase = 'lost' },
@@ -192,6 +192,19 @@ part('怎么摆：叠、收回、撤、还能派几个', () => {
   same(R.unplace(B, a), true, '收回'); same([lane.us, lane.pool, B.c[a].w, B.hand.includes(a), R.canPlace(B, f, 2)], [[b, d, e], 15, 'hand', true, ''], '收回之后又能派一个'); lane.fresh = [e]; same(R.unplace(B, b), false, '以前放的收不回来');
   B.phase = 'keep'; same([R.canPlace(B, c, 3), R.unplace(B, e)], ['phase', false], '不是摆牌的时候'); same(R.clash(B), [], '没翻牌不能开打'); same([R.retreat(B, 3), B.back], [false, -1], '没人的路撤不了');
   R.retreat(B, 1); same(B.back, 1, '定了撤这路'); R.retreat(B, -1); same(B.back, -1, '又改主意'); R.retreat(B, 1); const A = R.ahead(B); same([A.lane[1].us, A.hand.length, A.phase, B.back, lane.us.length], [[], B.hand.length, 'place', 1, 3], '先看看都留下会怎样，不动真的'); R.advance(B); same([lane.us, lane.pool, B.c[b].w, B.back], [[], 0, 'rest', -1], '撤下来歇着');
+});
+
+part('摆牌的时候撤：和打完就撤一个样；一回合一路；刚放的先回手里；预览里一共死几张', () => {
+  const r = R.rng(77); let n = 0, back = 0;
+  for (let q = 0; q < 3000 && bad() < 30; q++) {
+    const B = rndB(r, 'keep'), l = r.n(5), A = copy(B), C = copy(B), can = B.lane[l].us.length > 0; for (const a of [...A.lane, ...C.lane]) a.fresh = [];
+    R.retreat(A, l); R.advance(A); R.advance(C); same(R.canPull(C, l), can, '撤不撤得了'); same(R.canPull(C, 7), false, '没这一路');
+    const hand = C.hand.slice(); rndPlace(C, r); const mine = C.lane[l].fresh.length; same(R.pull(C, l), can, '撤下来');
+    if (can) { n++; if (mine) back++; same([R.canPull(C, l), R.pull(C, r.n(5))], [false, false], '一回合只能撤一路'); same([C.lane[l].us, C.lane[l].pool, C.lane[l].max, C.lane[l].fresh], [[], 0, 0, []], '那一路空出来了') }
+    for (const a of C.lane) for (const i of a.fresh.slice()) R.unplace(C, i); same([...C.hand].sort((a, b) => a - b), hand.sort((a, b) => a - b), '刚放的都回到手里');
+    C.hand = A.hand.slice(); same(C, A, '撤的结果一样'); const p = R.preview(A), D = copy(A); R.clash(D); same(p.lost, D.c.filter(c => c.w === 'dead').length - A.c.filter(c => c.w === 'dead').length, '一共死几张'); if (D.phase === 'keep') same(D.off, false, '下回合又能撤');
+  }
+  ok(n > 1500 && back > 200, '样本不够', [n, back]); return `撤了 ${n} 回，其中 ${back} 回那一路上还有刚放的`;
 });
 
 part('打完长几点', () => {

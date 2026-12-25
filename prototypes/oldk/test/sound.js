@@ -9,13 +9,13 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), cp = requi
 const SRC = path.join(__dirname, '..', 'sound.js'), argv = process.argv.slice(2), opt = k => { const i = argv.indexOf('--' + k); return i < 0 ? null : argv.splice(i, 2)[1] };
 const OUT = opt('out'), SR = +(opt('sr') || 44100), ONLY = (opt('only') || '').split(',').filter(Boolean), PARTS = argv.length ? argv : ['none', 'raw', 'sfx', 'music', 'turns', 'crowd', 'warm', 'live'];
 
-const NAMES = 'pick drop stand back no sel ok go flip march draw hit big block kill rip run flush stack heal boom splash bite turn phew doom down beat save gone up wash take fire rule crown watch blow roar win lose one'.split(' ');
+const NAMES = 'pick drop stand back no sel ok go flip march draw hit big block kill rip run flush stack heal boom splash bite turn phew doom down beat save gone up wash take fire rule crown watch blow roar win lose one drum charge times add sweep cut bank'.split(' ');
 const TUNES = 'off title think fight boss camp win lose'.split(' ');
 // 响度分五档，越重的动作越响（K 计权，最响的那 0.125 秒）；上下容 2 分贝
-const TIER = [[-26, 'sel march draw back pick'], [-22.5, 'drop no ok flip heal'], [-19, 'stand hit block stack up take wash fire one beat kill turn phew'], [-15.8, 'big rip run flush splash bite go watch save rule blow'], [-13.5, 'boom doom down gone crown roar win lose']];
+const TIER = [[-26, 'sel march draw back pick'], [-22.5, 'drop no ok flip heal'], [-19, 'stand hit block stack up take wash fire one beat kill turn phew times add bank cut'], [-15.8, 'big rip run flush splash bite go watch save rule blow drum charge sweep'], [-13.5, 'boom doom down gone crown roar win lose']];
 const tierOf = n => TIER.find(t => t[1].split(' ').includes(n))[0];
 const MAXLEN = { gone: 3.4, doom: 3.4, down: 3.2, crown: 3.4, win: 3.2, lose: 3.6, roar: 3, rule: 2.8, watch: 2.6, blow: 2.8, boom: 1.6 }; // 别的音效不许超过 1.9 秒
-const STEPS = { flush: [0, 1, 2, 3], watch: [1, 2, 3, 4], draw: [0, 4, 9], flip: [0, 4], hit: [0, 4, 9, 14], kill: [0, 4, 9], turn: [0, 3, 9], march: [0, 1], fire: [0, 4] }; // 认 i 的，各试几个
+const STEPS = { drum: [0, 1, 2], charge: [0, 3], times: [0, 4, 9, 14], add: [0, 4, 9, 14], bank: [0, 1, 2], flush: [0, 1, 2, 3], watch: [1, 2, 3, 4], draw: [0, 4, 9], flip: [0, 4], hit: [0, 4, 9, 14], kill: [0, 4, 9], turn: [0, 3, 9], march: [0, 1], fire: [0, 4] }; // 认 i 的，各试几个
 // 曲子：整段平均响度该在哪（上下容 2.5）；最静的空当最多几秒（没写的 2.6）
 const TUNE = { title: -28.5, think: -32, fight: -25.5, boss: -25, camp: -30, win: -26.5, lose: -27 };
 const HOLE = { think: 5, camp: 5, lose: 99 };

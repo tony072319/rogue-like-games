@@ -3,7 +3,7 @@
 (function (root) {
 const D = root.Draw, C = D.C, TAU = 6.2832;
 const cl = (v, a, b) => v < a ? a : v > b ? b : v, hash = n => { let x = Math.imul(n + 7, 0x9E3779B1); x ^= x >>> 15; return (Math.imul(x, 0x85EBCA6B) >>> 0) / 4294967296 };
-const NAME = { 11: 'J', 12: 'Q', 13: 'K' }, str = r => NAME[r] || String(r);
+const NAME = { 11: 'J', 12: 'Q' }, str = r => r >= 13 ? 'K' : NAME[r] || String(r); // 老K 会一直长，13 往上都写 K
 // 个头：2–3 小，4–6 中，7–10 大，J Q 更高，K 最大
 const size = r => r <= 3 ? 0 : r <= 6 ? 1 : r <= 10 ? 2 : r <= 12 ? 3 : 4;
 const BW = [15, 17, 19, 19, 23], BH = [13, 15, 19, 21, 22], LEG = [3, 4, 4, 5, 5];
@@ -19,7 +19,7 @@ function digits(p, g, t, x, y, c) { const m = D.mas(t === '10' ? 'nT' : 'n' + t)
 function stamp(p, n, x, y, c) { const m = D.mas(n); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const e = m.d[j * m.w + i]; if (e) p(x + i, y + j, c || e) } }
 function frame(p, w, h, edge, base, hi, sh) { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const cx = Math.min(x, w - 1 - x), cy = Math.min(y, h - 1 - y); if (cx + cy === 0) continue; p(x, y, cx === 0 || cy === 0 || (cx === 1 && cy === 1 && 0) ? edge : (x === 1 || y === 1) ? hi : (x === w - 2 || y === h - 2) ? sh : base) } }
 function body(r, s, kind) {
-  const z = size(r), w = BW[z], h = BH[z], n = 'b' + kind + r + '_' + s;
+  r = Math.min(13, r); const z = size(r), w = BW[z], h = BH[z], n = 'b' + kind + r + '_' + s;
   return D.make(n, w, h, p => {
     const t = str(r), dw = digitsW(t);
     if (kind === 'p') { frame(p, w, h, C.ink, C.p1, C.p2, C.p0); if (z === 4) { for (let x = 3; x < w - 3; x++) { p(x, 2, C.g1); p(x, h - 3, C.g1) } for (let y = 3; y < h - 3; y++) { p(2, y, C.g1); p(w - 3, y, C.g1) } } stamp(p, 'pip' + s, (w - 7) >> 1, Math.round((h - 7) / 2)) } // 牌面上用：点数让给牌角，胸口只留花色
@@ -52,7 +52,7 @@ const FARM = [{ w: 'pick', ax: 2, ay: 14 }, { w: 'fork', ax: 3, ay: 14 }, { w: '
 
 // c＝{r,s,t,foe,k,id}；o＝{t 时间, pose, u 进度, face, rot, sx, sy, map, mono, melt, arm 兵器角度, up 抬多高, walk 走路快慢, look -1..1, back 背对}
 function draw(c, x, y, o = {}) {
-  const r = c.r, z = size(r), w = BW[z], h = BH[z], king = r === 13 && !c.foe, foe = !!c.foe, t = o.t || 0, ph = hash(c.id || r * 5 + c.s) * TAU;
+  const r = c.r, z = size(r), w = BW[z], h = BH[z], king = r >= 13 && !c.foe, foe = !!c.foe, t = o.t || 0, ph = hash(c.id || r * 5 + c.s) * TAU;
   const map = o.map || null, melt = o.melt || 0, ex = { map, melt, mono: o.mono, top: o.top };
   const air = o.up || 0, wk = o.walk || 0, step = wk ? Math.sin(t * wk + ph) : 0;
   const br = wk ? Math.abs(step) > .55 ? 1 : 0 : (o.still ? 0 : Math.sin(t * 3.1 + ph) > .25 ? 1 : 0); // 喘气：上半身沉一个像素
@@ -99,6 +99,6 @@ function draw(c, x, y, o = {}) {
 }
 // 火苗：一团抖动的火，返回后由外面打光
 function flame(x, y, t, sc = 1) { const k = Math.floor(t * 11) % 3; D.spr('flame', x + (k === 1 ? 1 : 0), y + 1, { top: 1, sc: sc * [1, .9, 1.1][k], flip: k === 2 }) }
-root.Soldier = { draw, flame, shadow, body, size, str, BW, BH, LEG, SUIT, FLASH, DARK, LITE, TINT, group, hash, digits: (t, x, y, c, ol) => { t = String(t); let X = x; if (ol) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) num(t, x + a, y + b, ol); num(t, X, y, c) }, numW: t => { let w = 0; for (const ch of String(t)) w += (ch === '1' ? 5 : 5) + 1; return w - 1 } };
-function num(t, x, y, c) { for (const ch of t) { if (D.has('n' + ch)) D.spr('n' + ch, x, y, { ax: 0, ay: 0, top: 1, mono: c }); x += 6 } }
+root.Soldier = { draw, flame, shadow, body, size, str, BW, BH, LEG, SUIT, FLASH, DARK, LITE, TINT, group, hash, digits: (t, x, y, c, ol) => { t = String(t); let X = x; if (ol) for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) num(t, x + a, y + b, ol); num(t, X, y, c) }, numW: t => { let w = 0; for (const ch of String(t)) w += ch === '.' ? 3 : 6; return w - 1 } };
+function num(t, x, y, c) { for (const ch of t) { if (ch === '×') { for (let k = 0; k < 5; k++) { D.px(x + k, y + 2 + k, c, 1); D.px(x + 4 - k, y + 2 + k, c, 1) } } else if (ch === '.') { D.rect(x, y + 7, 2, 2, c, 1); x -= 3 } else if (D.has('n' + ch)) D.spr('n' + ch, x, y, { ax: 0, ay: 0, top: 1, mono: c }); x += 6 } } // × 和小数点是现点的
 })(window);

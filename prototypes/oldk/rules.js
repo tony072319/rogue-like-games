@@ -102,7 +102,7 @@ function openBattle(run) {
   const c = run.cards.map(o => ({ ...copy(o), w: 'deck', kc: 0, used: false })), ids = c.map((_, i) => i);
   let lead = ids.find(i => c[i].id === run.lead && isK(c[i])); if (lead === undefined) lead = leader(run, c); // 打头阵的一定在手里
   const deck = (fixed ? FIRST.deck.map(x => ids.find(i => c[i].r === x.r && c[i].s === x.s)).reverse() : shuffle(dice(run, D.DECK), ids)).filter(i => i !== lead);
-  const B = { f: run.f, rnd: 0, phase: 'place', gold: run.gold.slice(), c, hand: [], deck, more: 0, plays: T.FIRST, drum: 0, deadN: 0, foeN: list.length, back: -1, stat: {},
+  const B = { f: run.f, rnd: 0, phase: 'place', gold: run.gold.slice(), c, hand: [], deck, more: 0, off: false, plays: T.FIRST, drum: 0, deadN: 0, foeN: list.length, back: -1, stat: {},
     lane: Array.from({ length: LANES }, (_, l) => ({ us: [], pool: 0, max: 0, fresh: [], foe: null, q: list.filter((_, k) => k % LANES === l), lie: [] })),
     loot: prize.map(e => ({ id: e.id, r: Math.min(QUEEN, e.r), s: e.s, t: e.t, up: 0, kills: 0, caught: true })) };
   if (lead >= 0) { c[lead].w = 'hand'; B.hand.push(lead) }
@@ -154,7 +154,14 @@ function advance(B) {
     a.us = []; a.pool = a.max = 0;
   }
   flip(B, ev); draw(B, ev);
-  B.back = -1; B.phase = 'place'; return ev;
+  B.off = !!a; B.back = -1; B.phase = 'place'; return ev;
+}
+// 摆牌的时候也能撤：一回合一路，下来就歇到这场打完。画面上用的是这个：后面的怪上来了、牌也摸到了，看清楚再决定。这回合刚放上去的不算撤，先回手里
+const canPull = (B, lane) => { const a = B.lane[lane]; return B.phase === 'place' && !B.off && !!a && a.us.length > a.fresh.length };
+function pull(B, lane) {
+  if (!canPull(B, lane)) return false; const a = B.lane[lane];
+  for (const i of a.fresh.slice()) unplace(B, i); for (const i of a.us) B.c[i].w = 'rest';
+  a.us = []; a.pool = a.max = 0; B.off = true; return true;
 }
 
 // ── 摆 ── 一路里最先放的那张（us[0]）定点数：能不能叠、算不算顺子都看它
@@ -182,11 +189,12 @@ const EPS = 1e-9, up = x => Math.ceil(x - EPS), down = x => Math.floor(x + EPS);
 function clash(B, go = true) {
   if (B.phase !== 'place') return [];
   const N = B.lane, c = B.c, f = B.f, ev = [];
-  const dead = (i, by, how, from = '') => { Object.assign(c[i], { w: 'dead', by, how, from, at: B.deadN++ }) }; // by 死在几点的怪手里（0 是梅花A），how 怎么死的，from 被咬的时候在哪儿（boom 是旁边炸的），at 第几个死的
+  const dead = (i, by, how, from = '') => { Object.assign(c[i], { w: 'dead', by, how, from, at: B.deadN++ }) }; // by 死在来的时候几点的怪手里（0 是梅花A），how 怎么死的，from 被咬的时候在哪儿（boom 是旁边炸的），at 第几个死的
+  const tag = e => e.boss ? 0 : e.max;
   const best = (list, better) => list.reduce((b, x, k) => better(c[x].r, c[list[b]].r) ? k : b, 0); // 一样大的取排在前面的
   const pull = k => { const i = B.hand[k]; B.hand[k] = B.hand[B.hand.length - 1]; B.hand.pop(); return i }; // 拿末尾那张补空位
   const old = N.map(a => a.lie); for (const a of N) { a.lie = []; a.fresh = [] } // 上回合就躺着的老K 先记下来，这一轮新倒下的另算
-  B.plays = T.PLAYS; B.more = 0;
+  B.plays = T.PLAYS; B.more = 0; B.off = false;
 
   // 凑阵：相邻三路的顺子、同花；还有几路连着号（连环用，两路也算）
   const has = l => N[l] && N[l].us.length > 0, face = l => c[N[l].us[0]].r;
@@ -227,7 +235,7 @@ function clash(B, go = true) {
     e.hp = kill ? 0 : Math.max(1, up(E)); a.pool = die ? 0 : Math.max(1, Math.min(from, up(from * left / F)));
     for (const i of train) { c[i].r++; c[i].up++; if (!die) { a.pool++; a.max++ } } // 改：牌面当场就长，不等打完
     ev.push({ t: 'duel', lane, step, wave: step < 8, first: quick === sharp ? 'both' : quick ? 'us' : 'foe', us: { from, to: a.pool }, foe: { from: hp, to: e.hp }, w, x: M, by, add, force: down(F), exact: F, hit: down(hit), boom: down(boom), usDie: die, foeDie: kill, train, cards: a.us.slice() });
-    held[lane] = true; if (kill) slay(lane, cv); if (die) fall(lane, e.r);
+    held[lane] = true; if (kill) slay(lane, cv); if (die) fall(lane, tag(e));
     return kill ? Math.max(0, F - hp) : -1;
   };
 
@@ -286,7 +294,7 @@ function clash(B, go = true) {
       if (!has(to)) continue;
       const from = N[to].pool, left = Math.max(0, from - T.SPLASH);
       N[to].pool = left; ev.push({ t: 'splash', lane, to, dmg: T.SPLASH, from, left, die: !left });
-      if (!left) fall(to, a.foe.r, 'boom');
+      if (!left) fall(to, tag(a.foe), 'boom');
     }
   });
   // 红桃同花回血，不超过上限
@@ -317,14 +325,14 @@ function clash(B, go = true) {
   N.forEach((a, lane) => {
     const e = a.foe, cards = []; if (!e || held[lane]) return;
     const n = Math.ceil(e.hp / T.BITE[f]);
-    for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, e.r, 'bite', x.from); cards.push(x) }
+    for (let k = 0, x; k < n && (x = prey()); k++) { dead(x.i, tag(e), 'bite', x.from); cards.push(x) }
     if (!e.boss) a.foe = null;
     else if (cards.length < n && N.some(b => b.us.length)) {
       const l = N.reduce((m, b, j) => b.us.length && (m < 0 || b.pool > N[m].pool) ? j : m, -1), b = N[l];
-      for (const i of b.us) { dead(i, e.r, 'bite', 'lane'); cards.push({ i, from: 'lane', lane: l }) }
+      for (const i of b.us) { dead(i, tag(e), 'bite', 'lane'); cards.push({ i, from: 'lane', lane: l }) }
       b.us = []; b.pool = b.max = 0;
     }
-    ev.push({ t: 'bite', lane, foe: { r: e.r, hp: e.hp, k: e.k, boss: e.boss }, n, cards });
+    ev.push({ t: 'bite', lane, foe: { r: e.r, hp: e.hp, max: e.max, k: e.k, boss: e.boss }, n, cards });
   });
 
   // 躺了一回合的老K：同花色的兄弟还站在那条路上就拖回来（回到手里）；这一仗赢了就抬回来；不然真没了
@@ -363,12 +371,12 @@ function preview(B, go = true) {
   const bites = of('bite').flatMap(e => e.cards), n = B.deck.length, m = bites.filter(x => x.from === 'deck').length, dies = []; // 牌堆 n 张，咬掉上面 m 张
   const lane = B.lane.map((b, l) => ({
     us: { hp: A.lane[l].pool, die: b.us.length > 0 && !A.lane[l].us.length }, foe: { hp: b.foe ? b.foe.hp : 0, die: false },
-    first: null, bite: 0, save: null, gone: [], splash: 0, heal: 0, w: 0, x: 1, by: [], add: [], force: 0, wave: false, sweep: 0,
+    first: null, bite: 0, save: null, gone: [], splash: 0, heal: 0, w: 0, x: 1, by: [], add: [], force: 0, exact: 0, wave: false, sweep: 0,
   }));
   const pass = [], cut = [];
   for (const e of ev) {
     const p = lane[e.lane];
-    if (e.t === 'duel') { p.first = e.first; p.foe = { hp: e.foe.to, die: e.foeDie }; Object.assign(p, { w: e.w, x: e.x, by: e.by, add: e.add, force: e.force, wave: e.wave }) }
+    if (e.t === 'duel') { p.first = e.first; p.foe = { hp: e.foe.to, die: e.foeDie }; Object.assign(p, { w: e.w, x: e.x, by: e.by, add: e.add, force: e.force, exact: e.exact, wave: e.wave }) }
     else if (e.t === 'sweep') { p.sweep = e.dmg; p.foe = { hp: e.to, die: e.die } }
     else if (e.t === 'pass') { pass.push([e.from, e.to]); if (e.foe) { const q = lane[e.to]; if (!B.lane[e.to].us.length) q.w = q.x = e.w } }
     else if (e.t === 'cut') cut.push([e.lane, e.dir, e.why]);
@@ -388,7 +396,7 @@ function preview(B, go = true) {
   const safe = A.c.some((x, i) => isK(x) && x.w !== 'dead' && !inDeck.includes(i)), lose = safe ? 0 : all; // 牌堆以外还有活着的老K 就输不了
   return {
     go: of('charge').length > 0, lane, pass, cut, runs: of('run').map(e => e.lanes), flush: of('flush').map(e => [...e.lanes, e.s]),
-    kills: lane.filter(p => p.foe.die).length, bites: bites.length, kingOdds, dies: dies.sort((a, b) => a - b), downs: of('down').map(e => e.i),
+    kills: lane.filter(p => p.foe.die).length, bites: bites.length, kingOdds, dies: dies.sort((a, b) => a - b), lost: A.deadN - B.deadN, downs: of('down').map(e => e.i),
     lose, win: !A.lane.some(a => a.foe || a.q.length) && !lose,
   };
 }
@@ -497,6 +505,6 @@ function crown(run, id) {
   return true;
 }
 
-const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, preview, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, sit, heirs, crown };
+const api = { T, LANES, KING, QUEEN, LAST, ABILITY, TRAIT, rng, isK, newRun, foes, openBattle, leader, unseen, queued, kin, know, ahead, retreat, advance, spare, canPlace, place, unplace, canPull, pull, preview, clash, grown, finish, next, picks, taken, offer, take, students, owned, choices, learn, odds, brave, send, tables, sit, heirs, crown };
 root.Rules = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
