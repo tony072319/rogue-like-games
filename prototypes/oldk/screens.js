@@ -60,16 +60,16 @@ Scr.title = screen({
   more: sv => sv.won ? R.heirs(sv).length ? '去加冕' : '看结尾' : '接着打·' + T.FIGHT[sv.stage === 'fight' || !sv.table ? sv.f : Math.min(3, sv.f + 1)].h, // 存着的那一局，接下来是什么
   act(id, d) { if (id === 'new') { if (this.sure > SURE) return; if (this.sv && !(this.sure > 0)) { this.sure = 2.6; play('sel'); return } play('go'); Flow.fresh() } else if (id === 'cont') { play('go'); M().run = this.sv; Flow.go() } else if (id === 'help') M().help(); else if (id === 'mute') M().mute(); else if (id.startsWith('k')) { const s = +id[1]; this.say = { s, t: 0 }; this.k[s].up = 12; F.to(this.k[s], { up: 0 }, .4, 'bounce'); play('stand', { p: 1 - s * .06 }) } },
   draw() {
-    const L = field(), W = L.W, H = L.H, tall = L.tall, y0 = L.ourY, kx = s => L.lx[[0, 1, 3, 4][s]], fy = L.backY + (tall ? 12 : 9), bw = tall ? Math.min(30, W / 9.4) : 32;
-    for (let i = 0; i < 9; i++) { const x = W / 2 + (i - 4) * bw + ((i * 37) % 7) - 3, r = [4, 8, 3, 10, 6, 9, 2, 7, 5][i], q = S.draw({ r, foe: 1, id: i * 3 + 1 }, rd(x), fy + (i % 3) * 5, { t, walk: 5 }); if (q.fire) { S.flame(q.fire[0], q.fire[1], t + i, 1); fires.push(q.fire) } }
-    for (let s = 0; s < 4; s++) { const x = kx(s), u = cl((t - .15 - s * .1) * 3, 0, 1), up = this.k[s].up + (1 - F.EASE.bounce(u)) * 60; if (u > 0) S.draw({ r: 13, s, id: s }, x, y0, { t, up, face: this.say && this.say.s === s ? 'fierce' : '' }); UI.area('k' + s, x - 20, y0 - 50, 40, 54) }
+    const L = field(), W = L.W, H = L.H, tall = L.tall, kx = s => L.lx[[0, 1, 3, 4][s]], fy = L.backY + (tall ? 12 : 9), bw = tall ? Math.min(30, W / 9.4) : 32;
     // 下半屏从上往下：标题、一句话、按钮、最好的一次。屏幕高就松快点，矮就用小一号的字
     const b = this.best, sv = this.sv, tip = b && (b.f || b.wins) ? (b.wins ? '打过第一章 ' + b.wins + ' 次，最少死 ' + b.dead + ' 张' : '最远打到' + T.FIGHT[Math.min(3, b.f)].h) : !Store().ok ? '这个浏览器记不住进度，关了就没了' : '';
     const rest = H - L.plateY, bigger = W >= 202 && rest >= (tall ? 152 : 138), k = bigger ? 'logo' : 'logos', lh = LOGO[k].h, two = tall && (rest >= 178 || W < 246), sh = two ? 34 : 14;
-    let ly, sy, by, bh;
+    let ly, sy, by, bh, y0 = L.ourY;
     if (tall) { bh = rest < 140 ? 28 : 30; const ex = Math.max(0, rest - 10 - lh - 5 - sh - 6 - bh - (tip ? 19 : 4)); ly = L.plateY + 10 + Math.min(24, ex * .34); sy = ly + lh + 5 + Math.min(9, ex * .14); by = sy + sh + 6 + Math.min(24, ex * .3) }
-    else { bh = H < 256 ? 24 : H < 300 ? 26 : 28; by = H - bh - 5; ly = L.plateY + (bigger ? cl(rest - 128, 8, 20) : cl(rest - 96, 5, 16)); sy = (ly + lh + by) / 2 - 6 }
-    ly = rd(ly); sy = rd(sy); by = rd(by);
+    else { bh = H < 256 ? 24 : H < 300 ? 26 : 28; by = H - bh - 5; ly = L.plateY + (bigger ? cl(rest - 128, 8, 20) : cl(rest - 96, 5, 16)); const up = Math.max(0, ly + lh + 21 - by); ly -= up; y0 -= up; sy = (ly + lh + by) / 2 - 6 } // 横屏矮：标题和四个老K 一起往上提，那行字上下都空得出来
+    ly = rd(ly); sy = rd(sy); by = rd(by); y0 = rd(y0);
+    for (let i = 0; i < 9; i++) { const x = W / 2 + (i - 4) * bw + ((i * 37) % 7) - 3, r = [4, 8, 3, 10, 6, 9, 2, 7, 5][i], q = S.draw({ r, foe: 1, id: i * 3 + 1 }, rd(x), fy + (i % 3) * 5, { t, walk: 5 }); if (q.fire) { S.flame(q.fire[0], q.fire[1], t + i, 1); fires.push(q.fire) } }
+    for (let s = 0; s < 4; s++) { const x = kx(s), u = cl((t - .15 - s * .1) * 3, 0, 1), up = this.k[s].up + (1 - F.EASE.bounce(u)) * 60; if (u > 0) S.draw({ r: 13, s, id: s }, x, y0, { t, up, face: this.say && this.say.s === s ? 'fierce' : '' }); UI.area('k' + s, x - 20, y0 - 50, 40, 54) }
     lamp(); for (const f of fires) D.glow(f[0], f[1], 26, 180); fires.length = 0; D.glow(W / 2, ly + lh / 2, 128, 120, .55);
     this.gem = logo(W / 2, ly, k);
     if (t > .75) { const a = '打出去的牌站起来当兵', z = '死了，就永远少一张'; if (two) { D.text(a, W / 2, sy, C.wht, C.blk, 1, .5); ribbon(z, W / 2, sy + 16) } else if (by - ly - lh > 25) ribbon(a + '，死了就永远少一张', W / 2, sy - 2); else D.text(a + '，死了就永远少一张', W / 2, sy, C.wht, C.blk, 1, .5) }
