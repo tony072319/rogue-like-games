@@ -17,7 +17,7 @@ function fit(pw, ph, dpr = 1) {
   if (tall) {
     const sq = cl((344 - H) / 28, 0, 1), ex = cl(H - 344, 0, 166), lw = Math.min(50, Math.floor((W - 8) / 5)); // sq＝挤一挤，ex＝多出来的高度分给各处
     L.lw = lw; L.x0 = R((W - lw * 5) / 2); L.top = 22; L.head = 38; L.horizon = R(L.head + 11 - 3 * sq + ex * .3); L.by0 = L.horizon + 3; // head＝顶上那两行有多高：老K 在哪、会什么
-    rows(L.horizon + R(20 - sq + ex * .02), R(41 - 4 * sq + ex * .05), R(45 - 4 * sq + Math.min(12, ex * .16)), H >= 344);
+    rows(L.horizon + R(20 - sq + ex * .02), R(41 - 4 * sq + ex * .05), R(45 - 4 * sq + Math.min(12, ex * .34)), H >= 344);
     L.goH = 32; L.barY = H - 36 - R(ex * .05); L.handY = L.barY - R(3 + ex * .05); L.sortY = L.handY - 38 - 17; // handY＝手牌底边
     const iw = Math.min(W, 300), ix = R((W - iw) / 2); L.ix = ix; L.talkX = ix + 4; L.talkW = iw - 8; L.talkH = 32; L.talkY = L.by1 + R(3 + ex * .06);
     const g = W < 232 ? 24 : 31, w = Math.min(104, Math.floor((W - g * 2 - 4) / 2)), x = R(W / 2) - w - 2; // 两个大按钮：左稳右冲。两头各留一小格：牌堆、死人堆

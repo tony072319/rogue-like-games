@@ -23,13 +23,13 @@ const ABILITY = [
   ['藏锋', '手里每留一张，每路 +1，最多 +3'],
   ['哀兵', '这场每死一个，每路 +1，最多 +8'],
   ['横扫', '多出来的力气，接着砍隔壁'],
-  ['亲征', '老K 自己那刀，×1.5', 1],
-  ['铁索', '后面的人没砍死，也接着往外传'],
-  ['猛冲', '隔壁就有 ×3，再往外 ×4', 1],
-  ['点兵', '砍死几个，下回合就多派几个，多摸几张'],
+  ['亲征', '老K 自己，×1.5', 1],
+  ['铁索', '后面的人没砍死，也往外传'],
+  ['猛冲', '隔壁 ×3，再往外 ×4', 1],
+  ['点兵', '砍死几个，下回合就多派、多摸几个'],
   ['飞传', '没人挡的路也能传，还不挨咬'],
   ['练兵', '砍死一个，自己永远 +1 点'],
-  ['换命', '倒下的时候，还能再砍半刀'],
+  ['换命', '倒下时，再砍半刀'],
   ['回血', '冲完老K 还站着，场上的人全回满'],
   ['连环', '几路连号，就 ×几。两路也算', 1],
   ['花团', '挨着三路同花的，×2', 1],
@@ -44,7 +44,7 @@ const TRAIT = [
   { name: '双刀', text: '多砍一份自己的点数' },
   { name: '花脸', text: '四种花色都算' },
   { name: '爆竹', text: '被砍死时炸对面 8 点，冲的时候也 ×几' },
-  { name: '命硬', text: '每场头一回倒下不死，回到手里' },
+  { name: '命硬', text: '每场头一次倒下，回到手里' },
 ];
 
 // 第一次玩的第一场。牌从上往下，老K 打头阵已经在手里，前七张跟着他
@@ -373,7 +373,7 @@ function preview(B, go = true) {
   const bites = of('bite').flatMap(e => e.cards), n = B.deck.length, m = bites.filter(x => x.from === 'deck').length, dies = []; // 牌堆 n 张，咬掉上面 m 张
   const lane = B.lane.map((b, l) => ({
     us: { hp: A.lane[l].pool, die: b.us.length > 0 && !A.lane[l].us.length }, foe: { hp: b.foe ? b.foe.hp : 0, die: false },
-    first: null, bite: 0, save: null, gone: [], splash: 0, heal: 0, w: 0, x: 1, by: [], add: [], force: 0, exact: 0, wave: false, sweep: 0,
+    first: null, bite: 0, save: null, gone: [], splash: 0, heal: 0, w: 0, x: 1, by: [], add: [], force: 0, exact: 0, wave: false, sweep: 0, from: '', out: !!b.foe && !A.lane[l].foe, // out：打完，这个怪已经不在这一路了（死了、跑了，或者冲过去了）；from：咬的都是哪儿的牌，lane 是吞了场上一路
   }));
   const pass = [], cut = [];
   for (const e of ev) {
@@ -388,7 +388,7 @@ function preview(B, go = true) {
     else if (e.t === 'die') dies.push(e.i);
     else if (e.t === 'gone') { p.gone.push(e.i); dies.push(e.i) }
     else if (e.t === 'save') p.save = p.save === null ? e.i : p.save;
-    else if (e.t === 'bite') { p.bite = e.cards.length; for (const x of e.cards) if (x.from !== 'deck' || m === n) dies.push(x.i) } // 牌堆里咬到谁不说，除非整堆都咬光
+    else if (e.t === 'bite') { const at = e.cards.map(x => x.from); p.bite = at.length; p.from = at.includes('lane') ? 'lane' : at.every(x => x === at[0]) ? at[0] || '' : ''; for (const x of e.cards) if (x.from !== 'deck' || m === n) dies.push(x.i) } // 牌堆里咬到谁不说，除非整堆都咬光
   }
   // 牌堆里有 k 个老K：none 一个都没咬到的机会，all 全咬光的机会
   const inDeck = B.deck.filter(king), k = inDeck.length; let none = 1, all = 1;

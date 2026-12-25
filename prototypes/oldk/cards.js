@@ -16,7 +16,7 @@ const TORN = UI.GRAY.slice(); for (const k of S.DARK) TORN[C[k]] = C.dgry;
 const torn = (c, x, y, vis = 28) => { UI.card(c, x, y, { map: TORN, vis }); if (c.t) { const nm = R.TRAIT[c.t].name, cut = vis < 27; D.rect(x - 12, y - 12, 24, 10, TORN[C.p1], 1); D.text(cut ? nm[0] : nm, cut ? x - 14 + (vis >> 1) : x, y - 13, C.dgry, 0, 1, .5) } }; // 本事名也用深灰重写一遍；vis＝露出来多宽，挤着排时只写头一个字
 
 // ---- 大字和大图标：小的放大一倍再把边角磨圆，一格还是一个像素，不跟别的东西打架 ----
-const smooth = (at, w, h, p) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = at(x, y), u = at(x, y - 1), r = at(x + 1, y), l = at(x - 1, y), d = at(x, y + 1); p(x * 2, y * 2, l === u && l !== d && u !== r ? u : o); p(x * 2 + 1, y * 2, u === r && u !== l && r !== d ? r : o); p(x * 2, y * 2 + 1, d === l && d !== r && l !== u ? l : o); p(x * 2 + 1, y * 2 + 1, r === d && r !== u && d !== l ? d : o) } };
+const { smooth } = UI;
 const twice = n => { const q = 'sc2_' + n; if (D.has(q)) return q; const m = D.mas(n), w = m.w * m.s, h = m.h * m.s; return D.make(q, w * 2, h * 2, p => smooth((x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : m.d[y * w + x], w, h, p)) };
 // 每种写法：脸、上沿、下半截、下沿、厚度、描边（纸上的字不要厚度和描边）
 const BIG = { red: ['c2', 'xr5', 'red', 'c1', 'c0', 'blk'], grn: ['grn', 'wht', 'cg', 'dgrn', 'tg0', 'blk'], gold: ['yel', 'l3', 'or2', 'g0', 'w0', 'blk'], ink: ['he', 'c2', 'c1', 'c0', 0, 0] };
@@ -31,7 +31,7 @@ function bigImg(s, st) {
 const big = (s, x, y, st) => { const n = bigImg(s, st), w = D.mas(n).w; pin(n, rd(x - w / 2), rd(y)); return w }; // 正中对准 x，上边对准 y，高 27 格
 
 // 折行：不把词拆开，标点跟着前面的字；行数最少，尽量断在标点后头，其次断在“就、也、都”前头。even＝几行尽量一样长（居中的短句用）。算过的记住
-const KEEP = '梅花A 黑桃A 花掉 传到 劲就 接着 往外传 后面的人 冲到谁 不挨咬 一路怪 带头冲 冲的兵 拿针的 一块儿 时候 没人挡 多派几个 多派 多摸 几个 几张 自己永远 永远 每路都 每路 一路 这路 蓝线 橙线 炮仗的 炮仗 名单上 拖回来 抬回来 加起来 放过去的 那么多点 那一路 那路 一张 一路 一条 一个数 一个 一点 一份 一样的 一样 一回合 一回 两点 两个 两路 几张 他的 替他死 最小的 更小的 多一点 升两点 升一点 多升一点 手里 自己的 自己 对面 死的时候 头一回 每有 每回合 当回合 下回合 回合 上场的 场上 最能打的 多摸一张 点数 花色的 花色 死不算 下去 歇着 不挨打 少挨 多砍 每次 砍死了 砍不死 砍倒 要砍倒才算 咬死 本事 身边 黑漆 皇冠 牌堆 单独 先出手 没人的 没人 力气 零头 也算 才算 都算 还活着 还站着 打赢了 打完 累掉 这场 没了 旁边 扔火里 谁也不服谁 吃完 吃牌 最多四张 最多 马上 别攥着 就拖回手里 就拖回来 也抬回来 他每回合 后上场的 颜色 连号 开头 小兵 永远 冲进 倒下不死 倒下不算死 倒下 不死 不算死 回到 回去 黑的当♠ 红的当♥ 黑的 红的 同花色的 同花色 同花 顺子 对砍 开局 左右都没人的 左右 活着 站着 只有 那么 名单 挨着的 差两点 差一点 先站的 那张 叠着的 叠在 多那么多 再砍 替他 站一路 去哪儿 叠几张 每留 每死 每路 三路 砍死 接着砍 隔壁 那刀 也不断 没砍死 劲头 就有 再往外 多派 传得过去 传 那个怪 咬不着牌 咬不着 咬 永远 半刀 全回满 回满 几路 连号 同花 挨着 有怪 冲完 多出来的 后面 有人'.split(' ').sort((a, b) => b.length - a.length).join('|');
+const KEEP = '梅花A 黑桃A 三个 五个 管用 头一次 倒下时 半刀 多派、多摸 也往外传 花掉 传到 劲就 接着 往外传 后面的人 冲到谁 不挨咬 一路怪 带头冲 冲的兵 拿针的 一块儿 时候 没人挡 多派几个 多派 多摸 几个 几张 自己永远 永远 每路都 每路 一路 这路 蓝线 橙线 炮仗的 炮仗 名单上 拖回来 抬回来 加起来 放过去的 那么多点 那一路 那路 一张 一路 一条 一个数 一个 一点 一份 一样的 一样 一回合 一回 两点 两个 两路 几张 他的 替他死 最小的 更小的 多一点 升两点 升一点 多升一点 手里 自己的 自己 对面 死的时候 头一回 每有 每回合 当回合 下回合 回合 上场的 场上 最能打的 多摸一张 点数 花色的 花色 死不算 下去 歇着 不挨打 少挨 多砍 每次 砍死了 砍不死 砍倒 要砍倒才算 咬死 本事 身边 黑漆 皇冠 牌堆 单独 先出手 没人的 没人 力气 零头 也算 才算 都算 还活着 还站着 打赢了 打完 累掉 这场 死了 旁边 扔火里 谁也不服谁 吃完 吃牌 最多四张 最多 马上 别攥着 就拖回手里 就拖回来 也抬回来 他每回合 后上场的 颜色 连号 开头 小兵 永远 冲进 倒下不死 倒下不算死 倒下 不死 不算死 回到 回去 黑的当♠ 红的当♥ 黑的 红的 同花色的 同花色 同花 顺子 对砍 开局 左右都没人的 左右 活着 站着 只有 那么 名单 挨着的 差两点 差一点 先站的 那张 叠着的 叠在 多那么多 再砍 替他 站一路 去哪儿 叠几张 每留 每死 每路 三路 砍死 接着砍 隔壁 那刀 也不断 没砍死 劲头 就有 再往外 多派 传得过去 传 那个怪 咬不着牌 咬不着 咬 永远 半刀 全回满 回满 几路 连号 同花 挨着 有怪 冲完 多出来的 后面 有人'.split(' ').sort((a, b) => b.length - a.length).join('|');
 const WORDS = new RegExp('(?:像 )?\\d(?:、\\d)+(?: 也算)?|\\+\\d+(?: 点)?|就? ?×[0-9.几]+|老K[♠♥♣♦]?|[♠♥♣♦]?(?:每|多砍|少挨|打完回|各挨|累掉|对面) \\d+ [点张]|\\d+ [点张路个次]|' + KEEP + '|[A-Za-z0-9]+|.', 'gu'), LN = new Map(), DOT = '，。！？、：；）”';
 const TAIL = '不没被把就也都才再还最每一两三四五几多少能会要先和在是替当同那这只各谁往对回救拿派砍咬去', HEAD = '了着的过里上下时们张点个路回次号死倒完来一', JOIN = '就也都才再还像'; // 一行别停在这些字上；下一行别拿这些字开头；没标点时最好断在这些字前头
 function lines(s, w, even) { // even：1 几行尽量一样长；2 再让行尾的标点伸出去一点
@@ -133,15 +133,15 @@ const abCard = (id, w, gold) => D.snap('scab' + id + '_' + w + (gold ? 'g' : '')
 const abBack = w => D.snap('scabback' + w, w, abH(w), () => { const h = abH(w); deal(w, h, 2); D.rect(4, 4, w - 8, h - 8, C.g0, 1); D.rect(5, 5, w - 10, h - 10, C.c0, 1); for (let y = 5; y < h - 5; y++) for (let x = 5; x < w - 5; x++) if ((x + y) % 8 === 0 || (x - y + 800) % 8 === 0) D.px(x, y, C.c2, 1); edge(7, 7, w - 14, h - 14, C.g1); D.disc(w / 2, h / 2, 17, C.g0, 1); D.disc(w / 2, h / 2, 15, C.c0, 1); D.spr(twice('crown'), w / 2, h / 2 + 8, { top: 1 }) });
 
 // ==================== 老K 一排 ====================
-// 四格：头像、几点、会什么。o.id 点了叫什么；o.sel 选中的是谁（牌的 id）；o.can(c) 能不能点；o.add 正要教给选中那个的本事，闪着
+// 四格：头像、几点、什么花色、会什么。o.id 点了叫什么；o.sel 选中的是谁（牌的 id）；o.can(c) 能不能点；o.add 正要教给选中那个的本事，闪着
 const KH = 47, ABW = 41;
 function kings(r, x, y, w, o = {}) {
   const g = Math.floor(w / 4), spots = []; x += (w - g * 4) >> 1;
   for (let s = 0; s < 4; s++) {
     const c = r.cards.find(c => R.isK(c) && c.s === s), X = x + s * g + 1, W = g - 2, can = c && (!o.can || o.can(c)), on = c && o.sel === c.id, bx = X + ((W - ABW) >> 1), by = y + 30;
     if (on) { D.rect(X - 1, y - 2, W + 2, KH + 4, C.yel, 1); D.rect(X - 2, y - 1, W + 4, KH + 2, C.yel, 1) } UI.panel(X, y, W, KH, { c: on ? C.r1 : C.dk, ln: on ? C.ink : C.ln });
-    if (!c) { UI.kface(s, bx + 6, y + 26, { map: UI.GRAY, face: 'dead' }); D.text('没了', bx + 16, y + 9, C.dgry, 0); continue }
-    const hop = on && o.hop ? rd(o.hop) : 0; UI.kface(s, bx + 6, y + 26 - hop, { face: on ? 'happy' : 'idle', map: can ? 0 : DIM }); S.digits(c.r, bx + 17, y + 11, can ? C.wht : C.gry, C.blk); D.text('点', bx + 18 + S.numW(c.r), y + 9, can ? C.gry : C.dgry, 0);
+    if (!c) { UI.kface(s, bx + 6, y + 26, { map: UI.GRAY, face: 'dead' }); D.text('死了', bx + 16, y + 9, C.dgry, 0); continue }
+    const hop = on && o.hop ? rd(o.hop) : 0; UI.kface(s, bx + 6, y + 26 - hop, { face: on ? 'happy' : 'idle', map: can ? 0 : DIM }); S.digits(c.r, bx + 17, y + 11, can ? C.wht : C.gry, C.blk); D.text(T.SU[s], bx + 18 + S.numW(c.r), y + 9, can ? C[S.TINT[s]] : C.dgry, 0);
     for (let j = 0; j < 3; j++) { const a = c.ab[j]; if (a != null) UI.badge(a, bx + j * 14, by, { dim: !can }); else if (on && o.add != null && j === c.ab.length) { if (UI.t * 2.4 % 1 < .7) UI.badge(o.add, bx + j * 14, by); else UI.slot(bx + j * 14, by) } else UI.slot(bx + j * 14, by) }
     spots[c.id] = [bx + Math.min(2, c.ab.length) * 14 + 6, by + 7]; if (can && o.id) UI.area(o.id, X, y, W, KH, 1, c.id);
   }

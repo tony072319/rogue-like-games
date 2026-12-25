@@ -103,8 +103,8 @@ const old = l => B.lane[l].us.filter(i => !B.lane[l].fresh.includes(i)); // 以�
 let told = 0;
 const novice = () => run.first && !run.f && !B.rnd; // 第一次玩的头一回合：手把手
 function lead() { // 摆到哪步说哪句。先往一头铺：隔壁、再隔壁……铺到头了再铺另一头
-  const kl = B.lane.findIndex(q => q.us.some(isK)), free = [1, 2, 3, 4, -1, -2, -3, -4].find(d => kl + d >= 0 && kl + d < 5 && !B.lane[kl + d].us.length), n = Math.abs(free || 0), boss = B.c[kl >= 0 ? B.lane[kl].us[0] : B.hand.find(isK)];
-  const [k, o] = kl < 0 ? ['king', { lane: 2 }] : act && pv.kills === 5 ? ['go', { at: 'go' }] : free == null || !R.spare(B) ? ['near', {}] : [n > 1 ? 'three' : B.lane.some((q, l) => l !== kl && q.us.length) ? 'side' : 'two', { lane: kl + free, up: 1 }], s = T.fill(T.LEAD[k], { n: n + 1 });
+  const kl = B.lane.findIndex(q => q.us.some(isK)), free = [1, 2, 3, 4, -1, -2, -3, -4].find(d => kl + d >= 0 && kl + d < 5 && !B.lane[kl + d].us.length), n = Math.abs(free || 0), boss = B.c[kl >= 0 ? B.lane[kl].us[0] : B.hand.find(isK)], cut = [...Array(Math.max(0, n - 1)).keys()].map(d => kl + (d + 1) * Math.sign(free)).find(l => !P1.lane[l].foe.die); // cut：中间哪一路没砍死，劲就到不了下一路
+  const [k, o] = kl < 0 ? ['king', { lane: 2 }] : act && pv.kills === 5 ? ['go', { at: 'go' }] : cut != null ? ['weak', { lane: cut, up: 1 }] : free == null || !R.spare(B) ? ['near', {}] : [n > 1 ? 'three' : B.lane.some((q, l) => l !== kl && q.us.length) ? 'side' : 'two', { lane: kl + free, up: 1 }], s = T.fill(T.LEAD[k], { n: n + 1 });
   if (talk && talk.key === 'L' + k) Object.assign(talk, { lane: null, at: null, up: 0, text: s }, o); else talk = { key: 'L' + k, text: s, t: 0, who: boss ? boss.s : speaker(), stay: 1, ...o };
 }
 function hints() {
@@ -120,7 +120,7 @@ function hints() {
   // 谁站不住了：先说老K
   const w = weak(); if (w >= 0) { const i = old(w)[0], k = isK(i); if (tell('pull', { c: T.name(B.c[i]), as: k ? 'pullK' : 'pull', who: k ? B.c[i].s : undefined, lane: w, up: 1 })) return }
   if (kl < 0 && !B.hand.some(isK) && tell('calm', { at: 'stay' })) return;
-  if (kl >= 0) { const ks = B.lane[kl].us.find(isK), n = R.know(B, ks).length; if (n && tell('ab', { s: '老K' + T.SU[B.c[ks].s], n })) return }
+  if (kl >= 0) { const ks = B.lane[kl].us.find(isK), n = B.c[ks].ab.length; if (n && tell('ab', { s: '老K' + T.SU[B.c[ks].s], n })) return }
   const no0 = !P1.pass.length && P1.cut.find(c => !c[1]); if (no0 && put && tell(no0[2] === 'idle' ? 'idle' : 'weak', { who: B.c[B.lane[no0[0]].us[0]].s, lane: no0[0], up: 1 })) return; // 老K 冲不起来：说清为什么
   if (act && pv.cut.some(c => c[2] === 'alive' && c[1]) && tell('cut') || act && pv.cut.some(c => c[2] === 'open') && tell('open')) return;
   if (put && !R.spare(B) && B.hand.length && tell('limit')) return;
@@ -174,8 +174,8 @@ function put(i, l, from = -1) {
   if (talk && !talk.stay && (['stack', 'run', 'limit', 'again', 'drum'].includes(talk.key) || talk.t > 2.5)) talk = null; if (!talk || talk.stay) hints(); if (!talk) info = { l, t: 0 }; // 没话说的时候，把刚放下的这一刀算给他看
 }
 // 凑成了什么：字条贴在脚底下那一条，不压着人和数字
-const labs = {}; // 每一路各一张，中间还有一张，互不顶掉
-function label(s, x, c, k = 'mid') { const o = labs[k]; if (o && o.t < 1.3) o.d = Math.min(o.d, o.t); const w = D.tw(s) / 2 + 6; labs[k] = F.text(s, cl(x, w, L.W - w), L.bonY + 14, c, { d: 1.2, bg: 1, up: 2 }) }
+const labs = {}; // 每一路各一张，中间还有一张；挤到一块时，旧的让新的
+function label(s, x, c, k = 'mid') { const w = D.tw(s) / 2 + 6, X = cl(x, w, L.W - w); for (const j in labs) { const o = labs[j]; if (o.t < o.d && (j === k + '' || Math.abs(o.x - X) < o.lw + w - 3)) o.d = o.t } labs[k] = F.text(s, X, L.bonY + 14, c, { d: 1.2, bg: 1, up: 2 }); labs[k].lw = w }
 const royal = () => pv ? pv.flush.filter(f => pv.runs.some(r => r[0] === f[0])) : []; // 同花顺：同样三路，又连号又同花
 let sure = 0, calm = 0; const LATER = []; const setTimeoutF = (d, f) => LATER.push({ d, f });
 function button(id, data) {
@@ -235,10 +235,10 @@ function* nextRound() {
 // ---- 冲 ---- 先擂攒下的鼓，再喊“冲！”；老K 砍倒面前的，一步一步往两边传，越远 ×几 越大、越响、越震
 function* charge(e) {
   for (let d = 0; d < e.drum; d++) { play('drum', { i: d }); V.drum = Math.max(0, V.drum - 1); mood.beat = .2; F.shake(2 + d * 1.5); for (const l of e.kings) { plate(l, 1 + R.T.DRUM * (d + 1)); F.ring(L.lx[l], L.ourY - 18, 18 + d * 7, C.g2, .3) } yield .24 }
-  big = { s: '冲！', c: C.yel, t: 0, x: L.W / 2, y: Math.round((L.foeY + L.ourY) / 2) - 34, z: 3 }; play('charge', { i: e.drum }); F.shake(4 + e.drum); F.flash(40);
+  big = { go: 1, t: 0, x: L.W / 2, y: Math.round((L.foeY + L.ourY) / 2) - 40 }; play('charge', { i: e.drum }); F.shake(4 + e.drum); F.flash(40);
   for (const l of e.kings) V.lane[l].us.forEach(i => { const a = A[i]; a.face = 'fierce'; a.arm = -.9; a.up = 10; F.to(a, { up: 0 }, .32, 'bounce') }); yield .42; big = null;
 }
-const plate = (l, x) => { mood.w[l] = { x, t: 0 } }; // 演的时候那一路金牌子上写几
+const plate = (l, x, add = 0) => { mood.w[l] = { x, add, t: 0 } }, extra = a => a.reduce((n, q) => n + q[1], 0); // 演的时候那一路金牌子上写几
 function* waves(list) {
   for (let s = 0; s < 5; s++) {
     const now = list.filter(e => e.step === s), of = t => now.filter(e => e.t === t); if (!now.length) continue;
@@ -261,9 +261,9 @@ function* sweep(e) { // 横扫：隔壁多出来的力气，一刀横着过来
 const plus = k => k === 'spade' ? '♠' : k === 'two' ? '双刀' : R.ABILITY[k].name; // 多砍的几点是哪来的
 // 本事一样一样亮出来，金牌子跟着翻
 function* power(e) {
-  const l = e.lane, x = L.lx[l], n = e.add.length + e.by.length, d = n > 3 ? .1 : .15; let m = e.w; if (e.x > 1 || m > 1) plate(l, m);
-  for (const [k, v] of e.add) { label(plus(k) + '+' + v, x, C.b2, l); play('add', { i: mood.tick }); yield d }
-  for (const [k, v] of e.by) { m *= v; plate(l, m); label(R.ABILITY[k].name + UI.x(v), x, C.yel, l); play('times', { i: ++mood.tick }); yield d }
+  const l = e.lane, x = L.lx[l], n = e.add.length + e.by.length, d = n > 3 ? .1 : .15; let m = e.w, ad = 0; if (e.x > 1 || m > 1) plate(l, m);
+  for (const [k, v] of e.add) { ad += v; plate(l, m, ad); label(plus(k) + '+' + v, x, C.b2, l); play('add', { i: mood.tick }); yield d }
+  for (const [k, v] of e.by) { m *= v; plate(l, m, ad); label(R.ABILITY[k].name + UI.x(v), x, C.yel, l); play('times', { i: ++mood.tick }); yield d }
 }
 // 一路对砍。s 第几步：越远越狠
 function* duel(e, s) {
@@ -390,28 +390,26 @@ function bars() {
     if (us.length) { const out = p && p.us.die, die = out && doomed(us); if (out && !die) UI.cell(x, L.barU, w, h, '回手里', C.grn, C.dgrn); else UI.bar(x, L.barU, w, h, { kind: 'us', n: lane.pool, max: lane.max, was: lag[l].u, to: p && (a || p.us.hp !== lane.pool) ? p.us.hp : null, die, red: 1, tc: p && p.us.hp > lane.pool ? C.grn : C.yel, bolt: runs.some(r => r.includes(l)) || us.some(i => B.c[i].t === 1), ln: die && Math.sin(t * 8) > 0 ? C.red : 0 }) }
     else if (vis && !(p && (p.foe.flee || p.foe.die))) { const n = p ? p.bite : bites(q.hp); if (n) UI.cell(x, L.barU, w, h, '咬' + n + '张', C.yel, C.c0); else UI.cell(x, L.barU, w, h, '咬不着', C.gry) }
   });
-  // 凑成顺子的三条，外头连成一圈
-  for (const r of runs) { const y = L.barU, x0 = Math.round(L.lx[r[0]] - w / 2), x1 = Math.round(L.lx[r[2]] - w / 2) + w; D.rect(x0, y, x1 - x0, 1, C.yel, 1); D.rect(x0, y + h - 1, x1 - x0, 1, C.yel, 1); D.rect(x0, y, 1, h, C.yel, 1); D.rect(x1 - 1, y, 1, h, C.yel, 1) }
   // 带炮仗的这回合砍不死：火星从他那条崩到旁边那条
   if (on) b.lane.forEach((q, s) => { if (!q.foe || q.foe.k !== 2 || pv.lane[s].foe.die) return; for (const l of [s - 1, s + 1]) if (pv.lane[l] && pv.lane[l].splash) D.spr('boom', Math.round((L.lx[s] + L.lx[l]) / 2) + (Math.sin(t * 9) > 0 ? 0 : 1), L.barU, { ax: 3, ay: 3, top: 1 }) });
 }
-// 冲：每一路吃到 ×几（金牌子）、劲头往哪边传（金箭头）、断在哪（红叉）。空着的路写大字：谁站这儿谁吃
+// 冲：每一路多几点（蓝）、吃到 ×几（金牌子）、劲头往哪边传（金箭头）、断在哪（红字）。空着的路写大字：谁站这儿谁吃
 function marks() {
   const on = phase === 'place', b = ghost ? ghost.b : B, y = L.ourY - 17, pass = on ? pv.pass : phase === 'play' ? mood.pass || [] : [], cut = on ? act || !P1.pass.length ? P1.cut : [] : phase === 'play' ? mood.cuts || [] : [], mid = (p, q) => Math.round((L.lx[p] + L.lx[q]) / 2);
   for (const [p, q] of pass) UI.arrow(mid(p, q), y, q > p ? 1 : -1, t);
   for (const [l, dir] of cut) for (const d of dir ? [dir] : [-1, 1]) if (l + d >= 0 && l + d < 5) UI.cross(mid(l, l + d), y);
-  const under = L.barU + L.bar, top = us => us.length && R.isK(B.c[us[0]]) && L.ourY - 42 < under + 8 ? L.ourY - 13 : under; // 屏幕太矮、牌子会挡住老K 的脸，就挂到他脚边
+  const under = L.barU + L.bar, wide = (m, add) => (add ? S.numW('+' + add) + 5 : 0) + (m === 1 ? 0 : UI.plateW(m)), top = (us, m, add) => us.length && R.isK(B.c[us[0]]) && L.ourY - 42 < under + 8 && wide(m, add) > (L.lw >> 1) - 5 ? Math.min(L.ourY, L.bonY) - 13 : under; // 屏幕太矮、牌子又宽得挡住老K 的脸，才挂到他脚边
   V.lane.forEach((q, l) => {
     const x = L.lx[l] - (L.lw >> 1) + 2, w = on ? null : phase === 'play' && mood.w ? mood.w[l] : null, p = on ? pv.lane[l] : null;
-    if (w && w.x !== 1) UI.plate(x, top(q.us) - (w.t < .05 ? -3 : w.t < .1 ? 1 : 0), w.x); if (!p) return;
-    if (b.lane[l].us.length) { if (p.x !== 1) UI.plate(x, top(b.lane[l].us), p.x) } else if (p.w > 1 && !(drag && drag.on && ghost && ghost.l === l)) { const k = Math.sin(t * 4 + l) > 0 ? 1 : 0; D.text(UI.x(p.w), L.lx[l], y - 14 - k, C.yel, C.ink, 2, .5) }
+    if (w && (w.x !== 1 || w.add)) UI.plate(x, top(q.us, w.x, w.add) - (w.t < .05 ? -3 : w.t < .1 ? 1 : 0), w.x, { add: w.add, w: L.lw }); if (!p) return;
+    if (b.lane[l].us.length) { const add = extra(p.add); if (p.x !== 1 || add) UI.plate(x, top(b.lane[l].us, p.x, add), p.x, { add, w: L.lw }) } else if (p.w > 1 && !(drag && drag.on && ghost && ghost.l === l)) { const k = Math.sin(t * 4 + l) > 0 ? 1 : 0; D.text(UI.x(p.w), L.lx[l], y - 14 - k, C.yel, C.ink, 2, .5) }
   });
 }
 // 后一排：下一个是几点，写在他胸口；再后面还排着几个，画个小怪头写在旁边
 function nextUp() {
   V.lane.forEach((q, l) => {
-    const a = q.q.length ? Q[q.q[0]] : null; if (!a || a.back || a.walk || a.sx < .9 || !a.vis) return; const r = a.f.r, z = S.size(r), y = a.f.boss ? L.backY - 24 : L.backY - S.LEG[z] - S.BH[z] + 2, x = Math.round(a.x); UI.tag(a.f, x, y);
-    if (q.q.length > 1) { const n = q.q.length - 1, X = Math.min(x + 9, L.W - 16); D.spr('foeh', X, L.backY - 8, { ax: 0, ay: 0, top: 1 }); S.digits(n, X + 10, L.backY - 9, C.wht, C.ink) }
+    const a = q.q.length ? Q[q.q[0]] : null; if (!a || a.back || a.walk || a.sx < .9 || !a.vis) return; const x = Math.round(a.x); UI.tag(a.f, x, L.backY - (a.f.boss ? 24 : 17));
+    if (q.q.length > 1) { const n = q.q.length - 1, X = x + (L.lw >> 1) - 11 - S.numW(n); D.spr('foeh', X, L.backY - 5, { ax: 0, ay: 0, top: 1 }); S.digits(n, X + 10, L.backY - 6, C.wht, C.ink) }
   });
 }
 // 脚底下那一条：三路连号、三路同花都写在这儿，一道线连着三路，中间写好处。打完能升点的，脚边写个“升”
@@ -432,7 +430,7 @@ function dim(k) {
 }
 function laneMarks() { // 手指底下那一格描一圈亮边；选中牌时能放的格子都描
   const box = (l, c) => { const x = L.lx[l] - (L.lw >> 1) + 3, y = L.barU + L.bar + 3, w = L.lw - 6, h = L.ourY + 5 - y; for (const [a, b, u, v] of [[x + 1, y, w - 2, 1], [x + 1, y + h - 1, w - 2, 1], [x, y + 1, 1, h - 2], [x + w - 1, y + 1, 1, h - 2]]) D.rect(a, b, u, v, c) };
-  const g = ghost ? ghost.l : -1; if (g >= 0) box(g, ghost.why ? C.red : C.yel); else if (sel != null && phase === 'place') for (let l = 0; l < 5; l++) box(l, Math.sin(t * 6) > 0 ? C.g2 : C.g1);
+  const g = ghost ? ghost.l : -1; if (g >= 0) box(g, ghost.why ? C.red : C.yel); else if (phase === 'place' && !info && talk && talk.up && talk.lane != null && sel == null) box(talk.lane, Math.sin(t * 6) > 0 ? C.g2 : C.g1); else if (phase === 'place' && info && info.l != null && info.f == null && sel == null) box(info.l, C.g1); else if (sel != null && phase === 'place') for (let l = 0; l < 5; l++) box(l, Math.sin(t * 6) > 0 ? C.g2 : C.g1);
 }
 function draw() {
   if (root.Main.si === 3 && Math.abs(st.blown - st.pal) > .04 || st.blown !== st.pal && (st.blown === 0 || st.blown === 1)) { st.pal = st.blown; root.Scene.palette(root.Main.si, st) } // 蜡烛灭、蜡烛亮，颜色跟着走
@@ -443,16 +441,19 @@ function draw() {
   for (const r of rips) if (!r.z) drawRip(r); root.Scene.front(root.Main.si, t, L, st); F.draw(); root.Scene.light(root.Main.si, t, L, st); for (const f of fires) D.glow(f[0], f[1], 30 + Math.sin(t * 13 + f[0]) * 2, 190); if (mood.dark > .05) dim(mood.dark * .55);
   if (phase === 'place' || phase === 'play' || phase === 'intro') nextUp(); bars(); marks(); bonus(); hud(); hand(); pointers(); for (const id in Q) if (Q[id].run && Q[id].vis) drawFoe(Q[id]); if (reveal) UI.card(reveal.c, Math.round(reveal.x), Math.round(reveal.y), { sx: reveal.sx, back: reveal.back, sc: reveal.z }); for (const r of rips) if (r.z) drawRip(r);
   if (drag && drag.on) { const a = A[drag.i], y = drag.y + (drag.touch ? -18 : 8); a.x += (drag.x - a.x) * .5; a.y += (y - a.y) * .5; if (ghost && !ghost.why && ghost.l >= 0) { const n = ghost.b.lane[ghost.l].us.length, p = laneSpot(ghost.l, n - 1, n); S.draw(a.c, p[0], p[1], { t, mono: C.f3, still: 1 }) } drawUs(drag.i, -1, { dangle: 1, noshadow: 1, top: 1 }) }
-  F.drawText(); if (big) { const z = big.z || 1, k = big.t < .08 ? 1 : 0, w = D.tw(big.s, z), h = big.bg ? 8 : 4, x = cl(big.x, w / 2 + h, L.W - w / 2 - h), y = big.y - k * 3; if (big.bg) { const X = Math.round(x - w / 2) - 4; D.rect(X, y - 2, w + 8, 17, C.blk, 1); D.rect(X + 1, y - 1, w + 6, 15, big.c, 1); D.rect(X + 2, y, w + 4, 13, C.blk, 1) } D.text(big.s, x, y, big.c, C.blk, z, .5, 0) } if (banner) drawBanner(); if (mood.won) drawWon();
+  F.drawText(); if (big && big.go) UI.stamp(big.x, big.y - (big.t < .05 ? 6 : big.t < .1 ? 2 : 0)); else if (big) { const z = big.z || 1, k = big.t < .08 ? 1 : 0, w = D.tw(big.s, z), h = big.bg ? 8 : 4, x = cl(big.x, w / 2 + h, L.W - w / 2 - h), y = big.y - k * 3; if (big.bg) { const X = Math.round(x - w / 2) - 4; D.rect(X, y - 2, w + 8, 17, C.blk, 1); D.rect(X + 1, y - 1, w + 6, 15, big.c, 1); D.rect(X + 2, y, w + 4, 13, C.blk, 1) } D.text(big.s, x, y, big.c, C.blk, z, .5, 0) } if (banner) drawBanner(); if (mood.won) drawWon();
 }
 function drawRip(r) { const z = r.z || 1, u = r.t / .8, m = r.t * r.t * 70 * z, x = r.x, y = r.y; for (const k of [-1, 1]) UI.half(r.c, x + k * (3 + u * 16) * z, y + m - (1 - u) * 24 * u * z, k, k * u * 1.5, u, r.z) }
 function drawBanner() { const u = Math.min(1, banner.t * 5), o = banner.t > 1.2 ? (banner.t - 1.2) / .25 : 0, h = Math.round(46 * u * (1 - Math.min(1, o))), y = Math.round(L.foeY + 8); D.rect(0, y - h / 2, L.W, h, C.blk, 1); D.rect(0, y - h / 2 - 2, L.W, 1, C.g0, 1); D.rect(0, y + h / 2 + 1, L.W, 1, C.g0, 1); if (u >= 1 && !o) { D.text(banner.a, L.W / 2, y - 20, C.g2, 0, 1, .5); D.text(banner.b, L.W / 2, y - 6, C.wht, 0, 2, .5) } }
 const tallOf = r => S.LEG[S.size(r)] + S.BH[S.size(r)] + (r >= 13 ? 22 : r > 10 ? 18 : 16);
 function point(x, y, up) { const j = y + (Math.sin(t * 8) > 0 ? 1 : 0), Y = up ? k => j + 4 - k : k => j + k; for (let k = -1; k < 5; k++) D.rect(x - 5 + k, Y(k), 11 - k * 2, 1, C.blk, 1); for (let k = 0; k < 4; k++) D.rect(x - 4 + k, Y(k), 9 - k * 2, 1, C.yel, 1) } // 小黄箭头：朝下指，up 朝上指
+const lined = l => !!pv && [...pv.runs, ...pv.flush].some(r => l >= r[0] && l <= r[2]); // 这一路脚底下写着顺子、同花没有
 // 正说着谁，就指着谁
 function pointers() {
-  if (phase !== 'place' || !talk || drag && drag.on || info) return; const l = talk.lane;
-  if (l != null) { const f = B.lane[l].foe; if (talk.up) point(L.lx[l], L.ourY + 5, 1); else if (f) point(L.lx[l], L.foeY - (f.boss ? 66 : tallOf(f.r) + 8)) }
+  if (phase !== 'place' || drag && drag.on) return;
+  if (info) { const l = info.l; if (l == null) return; if (info.f != null) { const f = Q[info.f].f; if (info.next) point(L.lx[l], L.backY - tallOf(f.r) - 8); else point(L.lx[l], L.foeY - (f.boss ? 66 : tallOf(f.r) + 8)) } else if (B.lane[l].us.length && !lined(l)) point(L.lx[l], L.ourY + 5, 1); return } // 点了谁，条子上说谁，就指着谁
+  if (!talk) return; const l = talk.lane;
+  if (l != null) { const f = B.lane[l].foe; if (talk.up) { if (!lined(l)) point(L.lx[l], L.ourY + 5, 1) } else if (f) point(L.lx[l], L.foeY - (f.boss ? 66 : tallOf(f.r) + 8)) }
   if (talk.at) { const b = L[talk.at]; point(Math.round(b[0] + b[2] / 2), b[1] - 7) }
 }
 function hand() {
@@ -464,13 +465,13 @@ function hud() {
   const ks = [0, 1, 2, 3].flatMap(s => { const a = Object.keys(V.kst).map(Number).filter(i => B.c[i].s === s); return a.length ? a : [-1 - s] }), left = V.lane.reduce((n, q) => n + q.q.length, 0), gold = B.gold;
   if (L.tall) {
     D.rect(0, 0, L.W, L.head, C.blk, 1); D.rect(0, L.head, L.W, 1, C.ln, 1); const iw = L.W - L.ix * 2, ng = gold.length, lab = ng < 3 || iw > 224 ? 13 : 0, w = Math.min(54, Math.floor((iw - Math.max(40, 7 + lab + ng * 13)) / ks.length)), x0 = L.ix; ks.forEach((i, k) => { kingBox(i, x0 + 3 + k * w, 0, w); D.rect(x0 + 1 + (k + 1) * w, 4, 1, L.head - 8, C.dk2, 1) }); UI.icons(L.W - x0 - 36, 3);
-    if (ng) { const gx = L.W - x0 - 3 - lab - ng * 13; if (lab) D.text('金', gx, 24, C.g2, 0); gold.forEach((id, k) => UI.badge(id, gx + lab + k * 13, 23, { gold: 1 })); UI.area('king', gx - 2, 22, 4 + lab + ng * 13, 16, 0, -9) }
+    if (ng) { const gx = L.W - x0 - 3 - lab - ng * 13; if (lab) goldCap(gx + 5, 30); gold.forEach((id, k) => UI.badge(id, gx + lab + k * 13, 23, { gold: 1 })); UI.area('king', gx - 2, 22, 4 + lab + ng * 13, 16, 0, -9) }
   } else {
     const w = L.side - 10, per = w >= 172 ? 4 : 2, cw = Math.floor((w - 4) / per), h = 38 * Math.ceil(ks.length / per) + 21, cx = Math.round((cw - 42) / 2); UI.panel(5, 4, w, h); D.text(T.FIGHT[run.f].h + '·' + T.FIGHT[run.f].n, 5 + w / 2, 7, C.g2, 0, 1, .5); ks.forEach((i, k) => kingBox(i, 7 + cx + (k % per) * cw, 19 + Math.floor(k / per) * 38, cw));
-    const rx = L.W - L.side + 5, un = V.lane.flatMap(q => q.q.slice(1)).map(id => Q[id].f).sort((a, b) => a.hp - b.hp || a.k - b.k); let x = rx + 6, y = 23; const at = []; for (const f of un) { const W = S.numW(f.hp) + 4; if (x + W > rx + w - 4) { if (y + 28 > 4 + h - (gold.length ? 18 : 2)) break; x = rx + 6; y += 15 } at.push([f, x, y]); x += W + 1 }
-    tallRow = Math.max(tallRow, at.length ? (y - 8) / 15 : 0); const same = per === 4 ? h : 0, gy = Math.max(tallRow ? 24 + tallRow * 15 : 22, same - 14), rh = Math.max(same, (gold.length ? gy + 17 : gy) - 3); UI.panel(rx, 4, w, rh); // 宽的和左边一样高；窄的有几行字就多高，这一场里不变
-    D.text(left ? (w < 124 ? '后面 ' : '后面还有 ') + left + ' 个' : '后面没了', rx + 6, 7, C.gry, 0); UI.icons(rx + w - 37, 7); for (const a of at) UI.chip(...a);
-    if (gold.length) { D.text('金', rx + 6, gy + 1, C.g2, 0); gold.forEach((id, k) => UI.badge(id, rx + 21 + k * 14, gy, { gold: 1 })); UI.area('king', rx + 4, gy - 1, w - 8, 16, 0, -9) }
+    const rx = L.W - L.side + 5, un = V.lane.flatMap(q => q.q.slice(1)).map(id => Q[id].f).sort((a, b) => a.hp - b.hp || a.k - b.k); const y0 = w < 124 ? 38 : 23; let x = rx + 6, y = y0; const at = []; for (const f of un) { const W = S.numW(f.hp) + 4; if (x + W > rx + w - 4) { if (y + 28 > 4 + h - (gold.length ? 18 : 2)) break; x = rx + 6; y += 15 } at.push([f, x, y]); x += W + 1 }
+    tallRow = Math.max(tallRow, at.length ? (y - 8) / 15 : 0); const same = per === 4 ? h : 0, gy = Math.max(tallRow ? 24 + tallRow * 15 : y0 - 1, same - 14), rh = Math.max(same, (gold.length ? gy + 17 : gy) - 3); UI.panel(rx, 4, w, rh); // 宽的和左边一样高；窄的有几行字就多高，这一场里不变
+    D.text(left ? '后面 ' + left + ' 个' : '后面没了', rx + 6, y0 - 16, C.gry, 0); UI.icons(rx + w - 37, 7); for (const a of at) UI.chip(...a);
+    if (gold.length) { goldCap(rx + 11, gy + 7); gold.forEach((id, k) => UI.badge(id, rx + 21 + k * 14, gy, { gold: 1 })); UI.area('king', rx + 4, gy - 1, w - 8, 16, 0, -9) }
   }
   // 牌堆、死人堆：图上写着几张
   const dy = L.deckY, k = Math.min(4, Math.ceil(V.deck / 5)), pop = mood.deadPop ? Math.round(mood.deadPop * 4) : 0, n = String(V.deck), m = String(V.dead); if (!k) { D.rect(L.deckX - 8, dy - 24, 17, 24, C.blk, 1); D.rect(L.deckX - 7, dy - 23, 15, 22, C.dk2, 1) }
@@ -483,12 +484,14 @@ function hud() {
   if (V.hand.length > 1) UI.flip('sort', L.sortX - (L.tall ? fw : 0), L.sortY, '花色', '大小', order);
   // 两个大按钮：各写着这样打砍倒几个、死几张。亮着的再点就真打；演的时候合成一条，点一下快放
   const [sx, sy, sw] = L.stay, [gx, gy, gw] = L.go, h = L.goH; if (!on) { const busy = phase !== 'over'; UI.button('fast', Math.min(sx, gx), sy, sy === gy ? gx + gw - sx : sw, sy === gy ? h : gy + h - sy, busy ? fast ? '快放中' : '点一下快放' : '', { off: 1 }); return speech() }
-  const sum = P => P.lose > .995 ? [['要输！', C.red]] : P.win ? [['就赢！', C.yel], ...(P.lost ? [['死' + P.lost, C.hl]] : [])] : [['砍' + P.kills, C.wht], P.downs.length ? ['K倒', C.red] : ['死' + P.lost, P.lost ? C.hl : C.grn]], ask = sure > 0 ? [['真打？', C.yel]] : null, glow = !sp || !B.hand.length || b.lane.every(q => !q.foe || q.us.length);
-  UI.duo('stay', sx, sy, sw, h, { word: '稳', lit: !act, top: !act && ask || (B.drum < R.T.DRUMS ? [[sw < 80 ? '鼓' : '攒鼓', C.g2, 0], ['+1', C.g2]] : [[sw < 80 ? '满了' : '鼓满了', C.gry]]), sub: sum(P0), glow });
+  const sum = P => P.lose > .995 ? [['要输！', C.red]] : P.win ? [['就赢！', C.yel], ...(P.lost ? [['死' + P.lost, C.hl]] : [])] : P.downs.length ? [P.lost ? ['死' + P.lost, C.hl] : ['砍' + P.kills, C.wht], ['K倒', C.red]] : [['砍' + P.kills, C.wht], ['死' + P.lost, P.lost ? C.hl : C.grn]], ask = sure > 0 ? [['真打？', C.yel]] : null, glow = !sp || !B.hand.length || b.lane.every(q => !q.foe || q.us.length);
+  UI.duo('stay', sx, sy, sw, h, { word: '稳', lit: !act, top: !act && ask || (B.drum < R.T.DRUMS ? [['鼓', C.g2, 2], ['+1', C.g2]] : [[sw < 80 ? '满了' : '鼓满了', C.gry]]), sub: sum(P0), glow });
   UI.duo('go', gx, gy, gw, h, { word: '冲', lit: act, off: !P1.go, top: act && ask || [...(gw < 80 ? [] : [['鼓', V.drum ? C.g2 : C.gry, 2]]), ...[0, 1, 2].map(k => ({ drum: k < V.drum }))], sub: P1.go ? sum(P1) : [['没老K', C.gry]], glow }); if (!P1.go) UI.area('nogo', gx, gy, gw, h);
   speech();
 }
 const SKG = D.swap({ wht: 'gry', ink: 'blk' }), SKR = D.swap({ wht: 'hl', ink: 'blk' });
+// 金本事前头放一顶皇冠：四个老K 都会
+const goldCap = (x, y) => { const m = D.mas('crown'); D.spr('crown', x, y, { top: 1, ax: m.w >> 1, ay: m.h >> 1 }) };
 // 一个老K 一格：头像，他在哪；底下三个小格是他的本事
 function kingBox(i, x, y, w) {
   const s = i < 0 ? 'dead' : V.kst[i], dead = s === 'dead', lie = s === 'lie', col = dead ? C.dgry : lie ? (Math.sin(t * 8) > 0 ? C.red : C.wht) : s === 'lane' ? C.yel : s === 'hand' ? C.grn : s === 'rest' ? C.ice : C.gry, gap = w < 42 ? 12 : 13;
@@ -509,27 +512,35 @@ function flow(l, w) {
 const strip = (head, ls, btn) => { const w = btn ? 48 : 0, a = ls.flatMap(l => flow(l, UI.stripW(L.talkW) - w)).slice(0, 3), more = a.length > 2 ? 13 : 0, up = Math.max(0, more - Math.max(0, (L.tall ? L.sortY - 3 : L.handY - 45) - L.talkY - L.talkH)); UI.strip(head || ((x, y) => UI.kface(speaker(), x, y)), a, L.talkX, L.talkY - up, L.talkW, L.talkH + more); /* 三行：底下有空就往下长，不够才往上顶 */ if (btn) UI.button(btn[0], L.talkX + L.talkW - 48, L.talkY + 4, 43, 21, btn[1], { kind: 'dark', data: btn[2], pad: 2 }) };
 const foeHead = f => (x, y, h) => { if (!f.boss) return UI.bust({ foe: 1, r: f.r, k: f.k }, x, y, h); if (!D.has('bossbust' + h)) D.snap('bossbust' + h, 24, h, () => root.Giants.club(12, 46, { t: 0, pose: 'idle', u: 0, dir: 1, hp: 1 })); D.spr('bossbust' + h, x - 12, y + 3 - h, { ax: 0, ay: 0, top: 1 }) };
 // 点了谁就说谁：头像是他，最多两行字
+const fits = (w, ...c) => c.find(a => D.tw([].concat(a).join('')) <= w) || c[c.length - 1]; // 几种说法里，挑第一个一行放得下的
 function infoBox() {
   if (info.s) { strip(null, info.s.map(s => [[s]])); return } if (info.k != null) { abBox(info.k); return }
   if (info.l != null && info.f == null) { if (B.lane[info.l].us.length) laneBox(info.l); else info = null; return }
   if (info.f != null) {
     // 点怪：他几点、不挡会怎样、有什么花样，再说这样打下去两边各剩多少
-    const l = info.l, f = Q[info.f].f, now = info.next ? f.hp : V.lane[l].hp, p = pv.lane[l], us = B.lane[l].us.length, more = V.lane[l].q.length - 1, a = (info.next ? '下一个 ' : f.boss ? '梅花A ' : '') + now + ' 点，', b = '不挡就咬 ' + R.mouth(B, now) + ' 张';
-    const how = f.boss ? '砍倒他，这一章就过了' : f.k === 1 ? '拿针：他先出手' : f.k === 2 ? '拿炮仗：砍不死就炸两边 2 点' : '';
-    const end = info.next ? more ? '他后面还有 ' + more + ' 个' : '他后面没人了' : p.foe.flee ? '梅花A 一倒，他就吓跑' : '这样打：' + (p.foe.die ? '他死' : p.bite && !us ? '咬走 ' + p.bite + ' 张' : '他剩 ' + p.foe.hp) + (us ? p.us.die ? '，咱们倒下' : '，咱们剩 ' + p.us.hp : '');
-    strip(foeHead(f), [[[a, C.ink], [b, C.c1]], ...how ? [[[how, C.cb]]] : [], [[end]]]); return
+    const l = info.l, w = UI.stripW(L.talkW), f = Q[info.f].f, now = info.next ? f.hp : V.lane[l].hp, p = pv.lane[l], us = B.lane[l].us.length, more = V.lane[l].q.length - 1, a = (info.next ? '下一个 ' : f.boss ? '梅花A ' : '') + now + ' 点，', X = info.next ? { bite: R.mouth(B, now) } : us ? missed(l) : p, bite = s => !X.bite ? '咬不着牌' : X.from === 'lane' ? '不挡就吞咱们一路' : '不挡就咬' + s + X.bite + ' 张', b0 = bite(' '), b = bite({ deck: '牌堆 ', hand: '手里 ' }[X.from] || ' ');
+    const how = f.boss ? '砍倒他，这一章就过了' : f.k === 1 ? '拿针：他先出手' : f.k === 2 ? fits(w, '拿炮仗：砍不死就炸两边 2 点', '炮仗：砍不死就炸两边2点') : '', no = s => s.replace(/ /g, '');
+    const end = info.next ? more ? '他后面还有 ' + more + ' 个' : '他后面没人了' : p.foe.flee ? '梅花A 一倒，他就吓跑' : fits(w, ...['这样打：', ''].map(h => h + (p.foe.die ? '他死' : us ? '他剩 ' + p.foe.hp : p.bite ? '咬走 ' + p.bite + ' 张' : p.out ? '没牌可咬，他走了' : '他过不来') + (us ? '，' + fate(l, '咱们') : '')));
+    if (!L.tall && L.handY - 45 - L.talkY - L.talkH < 13 && how) { const s = end.replace('这样打：', '').replace('他后面', '后面'); strip(foeHead(f), [[[fits(w, a + b, a + b0, no(a) + no(b0)), X.bite ? C.c1 : C.ink]], [[(f.boss ? '砍倒就过关，' : f.k === 1 ? '拿针先出手，' : '砍不死就炸，') + s]]]); return }
+    const [a1, b1] = fits(w, [a, b], [a, b0], [no(a), no(b0)]); strip(foeHead(f), [[[a1, C.ink], [b1, X.bite ? C.c1 : C.cb]], ...how ? [[[how, C.cb]]] : [], [[end]]]); return
   }
   const c = info.c, i = B.c.indexOf(c), gr = c.r < 12 ? R.grown(B, i) : 0, head = (x, y, h) => UI.bust(c, x, y, h, { face: c.w === 'lie' ? 'hurt' : 'idle' });
   if (c.w === 'lie') { strip(head, [[[T.name(c) + ' 倒下了！', C.c1]], [[`派张${T.SU[c.s]}站这路，就能救他。`]]]); return } if (R.isK(c)) { abBox(i); return }
   strip(head, [[[T.full(c)], [c.t ? '·' + R.TRAIT[c.t].name : '', C.c1], [c.kc ? `　砍倒 ${c.kc} 个` : '', C.cb]], [[c.used ? '捡回过一条命，再倒就真死了。' : c.t ? R.TRAIT[c.t].text + (R.TRAIT[c.t].more || '') + '。' : gr > c.r ? `活到打完，升到 ${T.r(gr)} 点。` : c.kc === 1 && c.r < 12 ? '再砍倒一个，就升一点。' : c.up ? `老兵，升过 ${c.up} 点。` : '拖到路上，或者点一条路。']]]);
 }
 const num = x => String(Math.round(x * 100) / 100);
+// 这一路要是没人挡会怎样：把人收回手里，当真再打一遍。画一帧算一次太费，条子没换就用上回的
+function missed(l) {
+  if (info.pv === pv) return info.miss; const c = JSON.parse(JSON.stringify(B)), q = c.lane[l]; for (const i of q.us) { c.c[i].w = 'hand'; c.hand.push(i) } Object.assign(q, { us: [], fresh: [], pool: 0, max: 0 }); info.pv = pv; return info.miss = R.preview(c, act).lane[l];
+}
+// 这一路打完，咱们会怎样
+const fate = (l, who) => { const us = B.lane[l].us, h = pv.lane[l].us; return !h.die ? who + '剩 ' + h.hp : !doomed(us) ? (who === '自己' ? '' : who) + '回手里' : R.isK(B.c[us[0]]) ? '老K 倒下' : who + '死' };
 // 这一路这一刀怎么算的：(几点＋多砍几点) ×几 = 一共砍多少；打完怎样
 function laneBox(l) {
   const q = B.lane[l], p = pv.lane[l], n = q.us.length, c = B.c[q.us[0]], k = R.isK(c), plus1 = p.add.length > 0, times = p.x !== 1, a = [[(plus1 && times ? '(' : '') + q.pool + (plus1 ? '' : ' 点'), C.ink]], can = R.canPull(B, l), w = UI.stripW(L.talkW) - (can ? 48 : 0);
   for (const [w, v] of p.add) a.push(['+' + v + (w === 'spade' ? '♠' : plus(w)), C.b1]); if (plus1) a.push([times ? ')' : ' 点', C.ink]); if (p.w > 1) a.push([' ' + UI.x(p.w), C.c1]); for (const [w, v] of p.by) a.push([' ' + R.ABILITY[w].name + UI.x(v), C.c1]); if (times || plus1) a.push([' = ' + num(p.exact), C.ink]);
-  const swept = p.sweep && p.foe.die && !p.first, me = p.us.die ? !doomed(q.us) ? '回手里' : k ? '老K 倒下' : '自己死' : '自己剩 ' + p.us.hp, it = p.foe.die ? '砍倒 ' + (q.foe && q.foe.hp) + ' 点的' : (q.foe && q.foe.hp) + ' 点的还剩 ' + p.foe.hp, e = p.foe.flee ? '砍倒梅花A，他就吓跑' : !q.foe ? '面前没怪' : swept ? '隔壁一刀扫过来，替他砍倒了' : D.tw(it + '，' + me) <= w ? it + '，' + me : me + (p.foe.die ? '，砍倒他' : '，他剩 ' + p.foe.hp);
-  if (a.reduce((x, s) => x + D.tw(s[0]), 0) > w) a.splice(0, a.length, [q.pool + ' 点，砍 ' + num(p.exact), C.ink]); if (swept) a.splice(0, a.length, [q.pool + ' 点，这回合不用动手', C.ink]);
+  const swept = p.sweep && p.foe.die && !p.first, me = fate(l, '自己'), it = p.foe.die ? '砍倒 ' + (q.foe && q.foe.hp) + ' 点的' : (q.foe && q.foe.hp) + ' 点的还剩 ' + p.foe.hp, e = p.foe.flee ? '砍倒梅花A，他就吓跑' : !q.foe ? p.splash ? fits(w, '面前没怪，旁边炸 ' + p.splash + ' 点，' + me, '旁边炸 ' + p.splash + ' 点，' + me, '挨炸，' + me) : '面前没怪' : swept ? p.splash ? fits(w, '隔壁替他砍倒了，挨炸，' + me, '挨炸，' + me) : fits(w, '隔壁一刀扫过来，替他砍倒了', '隔壁替他砍倒了') : D.tw(it + '，' + me) <= w ? it + '，' + me : me + (p.foe.die ? '，砍倒他' : '，他剩 ' + p.foe.hp);
+  if (a.reduce((x, s) => x + D.tw(s[0]), 0) > w) a.splice(0, a.length, [q.pool + ' 点，砍 ' + num(p.exact), C.ink]); if (swept) a.splice(0, a.length, [fits(w, q.pool + ' 点，这回合不用动手', '这回合不用动手'), C.ink]);
   strip((x, y, h) => UI.bust(c, x, y, h, { face: p.us.die ? 'scared' : 'idle' }), [a, [[e, p.us.die && doomed(q.us) ? C.c1 : C.ink]]], can ? ['pull', '撤下来', l] : null);
 }
 // 老K 会什么：一样一行。-9 是看金本事

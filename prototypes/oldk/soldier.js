@@ -45,6 +45,7 @@ function group(x, y, rot, sx, sy) {
 // 影子：椭圆网点
 function shadow(x, y, w, u = .7) { for (let j = -2; j <= 2; j++) { const k = Math.round(w * Math.sqrt(1 - j * j / 6.5)); D.dith(x - k, y + j, k * 2, 1, C.f0, u) } }
 
+const WORN = D.swap({ p2: 'p0', p1: 'p0', p0: 'pe' });
 const FACE = { idle: 1, blink: 1, fierce: 1, scared: 1, hurt: 1, dead: 1, happy: 1 };
 const ARM = [{ w: 'spear', ax: 3, ay: 17, b: 0 }, { w: 'sword', ax: 3, ay: 13, b: 0 }, { w: 'mace', ax: 3, ay: 11, b: 'shield' }, { w: 'dagger', ax: 3, ay: 10, b: 'bag' }];
 const KARM = [{ w: 'bigsword', ax: 4, ay: 17 }, { w: 'sword', ax: 3, ay: 13 }, { w: 'scepter', ax: 4, ay: 14 }, { w: 'axe', ax: 6, ay: 15 }];
@@ -70,7 +71,9 @@ function draw(c, x, y, o = {}) {
   // 身子
   g.spr(back ? body(r, 0, 'k') : foe ? body(r, c.k === 1 || c.k === 2 ? c.k : 0, 'f') : o.plain ? body(r, c.s, 'p') : body(r, c.s, 'u'), 0, -L + dy, ex);
   const bx0 = -w / 2, tr = foe || back || o.mono ? 0 : c.t;
-  // 伤：牌角一个个撕掉，越重越多；点数和花色要留着，凑顺子还得看
+  // 伤了几成，牌面就从上往下暗几成
+  if (o.hurt > .04 && !foe && !back && !map && !o.mono) g.spr(body(r, c.s, 'u'), 0, -L + dy, { ...ex, map: WORN, cut: [1, 1, w - 1, 1 + Math.max(1, Math.min(h - 3, Math.round((h - 2) * o.hurt)))] });
+  // 牌角一个个撕掉，越重越多；点数和花色要留着，凑顺子还得看
   if (o.hurt > .15 && !map && !o.mono) { const n = o.hurt > .7 ? 3 : o.hurt > .4 ? 2 : 1, red = foe ? C.r3 : C.he, q = z === 0 ? 4 : 5; for (let k = 0; k < n; k++) { const e = k === 2 ? -1 : 1, ex1 = e > 0 ? w / 2 - 1 : -w / 2, v = k === 1 ? 1 : -1, y0 = k === 1 ? topY : topY + h - 1; for (let j = 0; j <= q; j++) { const d = q - j - (j === 2 ? 1 : 0); if (d < 0) continue; g.line(ex1, y0 + v * j, ex1 - e * d, y0 + v * j, 1, C.ink, o.top); if (j > 0 && j < q) g.line(ex1 - e * (d + 1), y0 + v * j, ex1 - e * (d + 1), y0 + v * j, 1, red, o.top) } } }
   // 老兵：升过几点就别几颗金扣子
   if (c.up && !foe && !king && !map && !o.mono) for (let k = 0; k < Math.min(3, c.up); k++) { const p = g.at(w / 2 - 3 - k * 3, topY + 2); D.px(p[0], p[1], C.g1, o.top); D.px(p[0], p[1] + 1, C.g0, o.top) }

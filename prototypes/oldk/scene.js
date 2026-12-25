@@ -61,7 +61,7 @@ function table(L, seed) {
   for (let x = 0; x < W; x++) { put(x, hz - 2, C.w3, hz); put(x, hz - 1, C.w1, hz); put(x, hz, C.ink, hz) } // 远边
 }
 // 牌桌正中的棋盘：五条一样宽的路，后排、前排、我们三行，中间一道黑槽放两排血条。最后才画，后头的东西一律压在它底下
-// 不打仗的画面（标题、收拾、俘虏、加冕、输了）S.bare：一整块平桌面，只留咱们站的那一排格子，没有黑槽
+// 不打仗的画面（标题、收拾、俘虏、加冕、输了）S.bare：一整块平桌面，没有格子，也没有黑槽
 function board(L) {
   const x0 = L.x0, lw = L.lw, X0 = x0 - 3, X1 = x0 + lw * 5 + 3, Y0 = L.by0, Y1 = L.by1 + 3, r0 = L.foeY + 3, r1 = L.barU + L.bar, qy = L.backY + 5, bare = S.bare;
   for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
@@ -75,7 +75,7 @@ function board(L) {
   }
   // 每一格一圈细边：脚都站在圈底下那条线上
   const cell = (k, y0, y1, m) => { const a = x0 + k * lw + 4, b = x0 + (k + 1) * lw - 4; for (let x = a + 2; x <= b - 2; x++) { remap(x, y0, m); remap(x, y1, m) } for (let y = y0 + 2; y <= y1 - 2; y++) { remap(a, y, m); remap(b, y, m) } for (const [i, j] of [[a + 1, y0 + 1], [b - 1, y0 + 1], [a + 1, y1 - 1], [b - 1, y1 - 1]]) remap(i, j, m) };
-  for (let k = 0; k < 5; k++) { if (!bare) cell(k, qy + 4, L.foeY, UP); cell(k, r1 + 4, L.ourY + 3, UP2) }
+  for (let k = 0; k < 5; k++) { if (!bare) { cell(k, qy + 4, L.foeY, UP); cell(k, r1 + 4, L.ourY + 3, UP2) } }
 }
 
 // ---- 桌子那头的黑屋子 ----
