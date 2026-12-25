@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>老K别死 新打法效果图</title>
+<meta name="claude:search" content="像素小游戏《老K别死》新打法的效果图：扑克牌站起来当兵，打一副成了精的麻将。最上面是一段自动播放的像素动画，下面是九张画面和一份规则。只能看，不能玩。竖屏、割草、自走棋、肉鸽、牌型大小。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14101e;--box:#231a30;--line:#5c4468;--felt:#17513b;--felt2:#0f3a2b;--ink:#fff8e4;--dim:#cbbccf;--gold:#ffb62e;--red:#c9282c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+h2,h3,button,.big{font-family:"ZCOOL KuaiLe","PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-weight:400}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{background:radial-gradient(120% 70% at 50% 45%,#1f6a4c,var(--felt) 45%,var(--felt2));border-bottom:6px solid #6b341e;padding:14px 0 26px}
+.hero{display:grid;gap:14px;justify-items:center;text-align:center}
+h1{margin:0;line-height:0}
+h1 img{width:236px;height:74px}
+.hero p{margin:0 0 10px;max-width:32em}
+.stage{position:relative;line-height:0;cursor:pointer;border:0;padding:0;background:none;display:block}
+.stage canvas{display:block;border-radius:6px;box-shadow:0 0 0 4px #1a0f12,0 0 0 7px #a2602e,0 0 0 10px #1a0f12,0 18px 40px #0009}
+.stage i{position:absolute;inset:0;display:grid;place-items:center;font:normal 24px/1 "ZCOOL KuaiLe","PingFang SC",sans-serif;color:var(--ink);background:#14101e55;border-radius:6px;text-shadow:0 2px 0 #14101e,0 0 10px #14101e,0 0 18px #14101e}
+.stage i[hidden]{display:none}
+.parts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.parts button{min-height:44px;padding:0 14px;font-size:19px;color:var(--ink);background:var(--box);border:2px solid var(--line);border-radius:4px;cursor:pointer}
+.parts button[aria-current=true]{background:var(--red);border-color:var(--gold);color:#fff0a0}
+button:focus-visible,.shot:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+section{padding:34px 0 4px}
+h2{font-size:34px;line-height:1.15;margin:0 0 6px;color:var(--gold)}
+section>.wrap>p{margin:0 0 16px;color:var(--dim)}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,330px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 16px 16px;margin:0 -16px;scroll-padding:0 16px}
+figure{margin:0;scroll-snap-align:start}
+.shot{display:block;width:100%;padding:0;border:2px solid var(--line);border-radius:6px;background:var(--box);cursor:zoom-in;overflow:hidden}
+.shot img{display:block;width:100%;height:auto}
+h3{font-size:24px;line-height:1.2;margin:14px 0 4px}
+figcaption p{margin:0;font-size:16px;line-height:1.7;color:var(--dim)}
+ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px 28px}
+li{background:var(--box);border:2px solid var(--line);border-radius:6px;padding:14px 16px}
+li b{display:block;font:400 22px/1.25 "ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;color:var(--gold);margin-bottom:2px}
+footer{padding:26px 0 46px;color:var(--dim);font-size:15px}
+dialog{border:0;padding:0;background:none;max-width:none;max-height:none;margin:auto}
+dialog::backdrop{background:#0b0a18e6}
+dialog img{display:block;height:min(96dvh,calc(96vw*588/272));width:auto;cursor:zoom-out}
+@media(min-width:860px){
+ .hero{grid-template-columns:auto minmax(0,1fr);gap:22px 56px;align-items:center;justify-items:start;text-align:start;max-width:1040px}
+ .stage{grid-row:1/span 2;margin:14px 10px}
+ .hero>h1{align-self:end}h1 img{width:354px;height:111px}.say{align-self:start}
+ .hero p{font-size:19px}
+ .parts{justify-content:flex-start;margin-top:22px}
+ .row{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:0;padding:4px 0 16px;gap:22px}
+ ol{grid-template-columns:1fr 1fr}
+}
+@media(min-width:1080px){.row{grid-template-columns:repeat(4,minmax(0,1fr))}#one{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="wrap hero">
+<h1><img src="img/title.png" alt="老K别死" width="708" height="222"></h1>
+<button class="stage" id="stage" aria-label="停一下，或者接着放"><canvas id="show"></canvas><i id="hint" hidden>点一下接着放</i></button>
+<div class="say">
+<p>打出去的牌站起来当兵，死了就永远少一张。这回对面是一副成了精的麻将，它们也摸牌，也凑牌。</p>
+<p>这段是画好的动画，不是游戏，点不了牌。看看牌动得顺不顺，割怪解不解气。</p>
+<div class="parts" id="parts"></div>
+</div></div></header>
+<section><div class="wrap"><h2>每一把都得想</h2><p>还摸不摸，留哪两张，谁去挡哪一路。点图能放大。</p><div class="row" id="one"></div></div></section>
+<section><div class="wrap"><h2>牌、怪、奖励、换桌</h2><p>牌型从小到大一直亮在屏幕上，不用背。</p><div class="row" id="two"></div></div></section>
+<section><div class="wrap"><h2>规则</h2><ol id="rules"></ol></div></section>
+<footer><div class="wrap">画面全是现画的像素图。图里说的几成、死几个，是程序照这套规则算出来的，还没有真人玩过，做的时候还要调。游戏还没动，等你点头再改。</div></footer>
+<dialog id="zoom"><img id="zoomed" alt=""></dialog>
+<canvas id="cv" hidden></canvas>
+<script src="js/art.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/soldier.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/tiles.js"></script>
+<script src="js/army.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/bigcard.js"></script>
+<script src="js/word.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/pics.js"></script>
+<script src="js/art2.js"></script>
+<script src="js/clip.js"></script>
+<script src="js/pages2.js"></script>
+<script src="js/page.js"></script>
+</body></html>

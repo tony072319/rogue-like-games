@@ -1,0 +1,12 @@
+{
+  "name": "oldk-newplay-fonts",
+  "private": true,
+  "description": "画图时用的字体，都是 SIL OFL 1.1 开源许可",
+  "dependencies": {
+    "@fontsource/fusion-pixel-12px-proportional-sc": "5.3.1",
+    "@fontsource/ma-shan-zheng": "^5.3.2",
+    "@fontsource/zcool-kuaile": "^5.3.1",
+    "@fontsource/zcool-qingke-huangyou": "^5.3.1",
+    "@fontsource/zhi-mang-xing": "^5.3.1"
+  }
+}

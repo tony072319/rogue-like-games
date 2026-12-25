@@ -4,3 +4,5 @@ art/concepts/*/src/atlas.json
 art/concepts/*/src/out/
 art/concepts/*/src/mon.png
 art/concepts/*/src/*.ppm
+art/oldk-newplay/tools/font/node_modules/
+art/oldk-newplay/tools/font/package-lock.json
