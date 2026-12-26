@@ -6,3 +6,4 @@ art/concepts/*/src/mon.png
 art/concepts/*/src/*.ppm
 art/oldk-newplay/tools/font/node_modules/
 art/oldk-newplay/tools/font/package-lock.json
+art/oldk-interactive/tools/out/

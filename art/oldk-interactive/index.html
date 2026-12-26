@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>老K别死 打怪的六种打法</title>
+<meta name="claude:search" content="像素小游戏《老K别死》打怪的六种打法：绕、叠、推、夹、转、砸。每种一段自动循环的像素动画：扑克牌站起来当兵，手指一直在动，凑成牌型清掉一大片怪。最后是六种怪怎么祸害牌，和六样能往里加的料。只能看，不能玩。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14101e;--ink:#fff8e4;--dim:#d8cbd8;--gold:#ffb62e;--red:#c9282c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:62px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1000px;margin:0 auto;padding:0 14px}
+header{padding:20px 0 14px;text-align:center}
+h1{margin:0 0 8px;line-height:0}h1 img{width:236px;height:74px}
+header p{margin:0 auto;max-width:26em}
+.pick{position:sticky;top:0;z-index:2;background:#14101ef2;border-block:2px solid #3b2d48}
+.pick .wrap{display:flex;justify-content:center;gap:4px;padding:6px 8px}
+.pick a{flex:0 1 58px;height:46px;display:grid;place-items:center;font:400 27px/1 "ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);text-decoration:none;border:2px solid transparent;border-radius:6px}
+.pick a[aria-current]{background:var(--red);border-color:var(--gold);color:#fff0a0}
+.play{background:linear-gradient(var(--f1),var(--f2));padding:22px 0 30px;border-bottom:2px solid #14101e}
+.play .wrap{display:grid;gap:14px;justify-items:center}
+.stage{position:relative;line-height:0;cursor:pointer;border:0;padding:0;background:none;display:block}
+.stage canvas{display:block;width:320px;height:auto;aspect-ratio:240/424;border-radius:6px;image-rendering:pixelated;background:#14101e;box-shadow:0 0 0 3px #14101e,0 14px 30px #0008}
+.stage i{position:absolute;inset:0;display:grid;place-items:center;font:normal 24px/1 "ZCOOL KuaiLe","PingFang SC",sans-serif;color:var(--ink);background:#14101e66;border-radius:6px;text-shadow:0 2px 0 #14101e,0 0 12px #14101e}
+.stage i[hidden]{display:none}
+.say{width:100%;max-width:27em}
+h2{display:flex;align-items:center;gap:12px;margin:0 0 6px;font:400 33px/1.1 "ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;color:var(--ink)}
+h2 img{height:58px;width:auto;margin:-4px 0}
+.say p{margin:0 0 12px}
+dl{margin:0;display:grid;gap:8px}
+dl div{display:grid;grid-template-columns:4.4em 1fr;gap:10px;align-items:baseline}
+dt{color:var(--gold);font-weight:600}
+dd{margin:0;color:var(--dim)}
+footer{padding:26px 0 50px}
+footer .wrap{max-width:30em}
+footer p{margin:0 0 10px}footer p:last-child{color:var(--dim);font-size:15px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(min-width:860px){
+ header{padding:26px 0 18px}h1 img{width:300px;height:94px}
+ .play{padding:44px 0}
+ .play .wrap{grid-template-columns:auto minmax(0,1fr);gap:56px;align-items:center;justify-items:start}
+ h2{font-size:40px;margin-bottom:14px}h2 img{height:84px}
+ .say{font-size:18px}
+ .play:nth-of-type(even) .stage{order:2}.play:nth-of-type(even) .wrap{grid-template-columns:minmax(0,1fr) auto;justify-items:end}
+ .play:nth-of-type(even) .say{justify-self:end}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><div class="wrap">
+<h1><img src="img/title.png" alt="老K别死" width="708" height="222"></h1>
+<p>麻将撤了，就打怪。想了六种打法，每种手上干的事都不一样。先看动画，挑一个最想上手的。</p>
+</div></header>
+<nav class="pick" aria-label="六种打法"><div class="wrap">
+<a href="#rao">绕</a><a href="#die">叠</a><a href="#tui">推</a><a href="#jia">夹</a><a href="#zhuan">转</a><a href="#za">砸</a>
+</div></nav>
+<main>
+<section class="play" id="rao" style="--f1:#17513b;--f2:#0f3a2b"><div class="wrap">
+<button class="stage" aria-label="绕：停一下，或者接着放"><canvas data-clip="loop" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-rao.png" alt="绕">咬尾巴</h2>
+<p>拖着老K 到处跑，后面跟着一串牌兵。老K 咬住自己队里的谁，圈就合到谁，圈里的怪全炸。</p>
+<dl><div><dt>动脑</dt><dd>圈上五张凑成什么牌型，炸得就有多狠。咬近的来得及，再跑远点牌更大，可尾巴正被啃。</dd></div>
+<div><dt>碰运气</dt><dd>有的怪背着一张扣着的牌。圈住它当场翻开，算进这一手，打完还归你。</dd></div></dl></div>
+</div></section>
+<section class="play" id="die" style="--f1:#3a1f52;--f2:#251238"><div class="wrap">
+<button class="stage" aria-label="叠：停一下，或者接着放"><canvas data-clip="stack" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-die.png" alt="叠">叠巨人</h2>
+<p>抓起一个兵，摞到另一个头上。摞够五张凑成牌型，就并成一个巨人，拿大脚踩怪。</p>
+<dl><div><dt>动脑</dt><dd>挨打从脚底那张先掉，谁垫底得想好。护着老K 的那个正好能凑上，拿不拿？</dd></div>
+<div><dt>碰运气</dt><dd>扣着的牌也能往头顶上拍。拍下去才知道是啥，凑不上就塌。</dd></div></dl></div>
+</div></section>
+<section class="play" id="tui" style="--f1:#1b2f68;--f2:#101c44"><div class="wrap">
+<button class="stage" aria-label="推：停一下，或者接着放"><canvas data-clip="push" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-tui.png" alt="推">推倒一片</h2>
+<p>牌一张张立好，推倒头一张，后面全跟着倒，一路压怪，最后一张砸得最狠。手一抹，又都站起来。</p>
+<dl><div><dt>动脑</dt><dd>最后那张立在哪儿：去砸大螃蟹，还是去救老K？</dd></div>
+<div><dt>碰运气</dt><dd>怪和大橘猫也会碰倒你的牌。歪打正着，白赚一次。</dd></div></dl></div>
+</div></section>
+<section class="play" id="jia" style="--f1:#5a2d18;--f2:#37190f"><div class="wrap">
+<button class="stage" aria-label="夹：停一下，或者接着放"><canvas data-clip="snap" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-jia.png" alt="夹">一合夹扁</h2>
+<p>手里的牌留着缝，怪往缝里钻。等挤满了，手指一抹，啪，全夹成纸片。</p>
+<dl><div><dt>动脑</dt><dd>合早了夹得少，合晚了牌被啃烂，还漏怪。挨着的五张还得理成牌型，老K 夹在里头要先抽走。</dd></div>
+<div><dt>碰运气</dt><dd>合完手里少了牌，得现摸。慢慢搓开一点看，差的那张来没来？（动画里没演这一下）</dd></div></dl></div>
+</div></section>
+<section class="play" id="zhuan" style="--f1:#0f4650;--f2:#092c34"><div class="wrap">
+<button class="stage" aria-label="转：停一下，或者接着放"><canvas data-clip="spin" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-zhuan.png" alt="转">转着打</h2>
+<p>老K 站中间，一圈兵围着他，手指拨着整圈转。转到前头的五个出手，也是他们挨咬。</p>
+<dl><div><dt>动脑</dt><dd>点数就是血，挨一口掉一点。快死的转到后头歇着，换谁顶上？怪从后面来，也得转过去接。</dd></div>
+<div><dt>碰运气</dt><dd>挨咬也不全是坏事。6 被咬成 5，正好凑成顺子。</dd></div></dl></div>
+</div></section>
+<section class="play" id="za" style="--f1:#35304e;--f2:#1f1c30"><div class="wrap">
+<button class="stage" aria-label="砸：停一下，或者接着放"><canvas data-clip="slam" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2><img src="img/v-za.png" alt="砸">不看就砸</h2>
+<p>抓起一张扣着的牌，往怪堆里砸。砸在谁旁边，就跟谁凑成一手。</p>
+<dl><div><dt>动脑</dt><dd>先掀一角看看，稳，可劲小一半。砸哪儿也要挑，旁边得有能凑上的。</dd></div>
+<div><dt>碰运气</dt><dd>不看就砸，凑上了翻倍，没凑上白砸。</dd></div></dl></div>
+</div></section>
+<section class="play" id="guai" style="--f1:#2b2740;--f2:#1b1829"><div class="wrap">
+<button class="stage" aria-label="六种怪：停一下，或者接着放"><canvas data-clip="foes" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2>怪也换了一批</h2>
+<p>都是专门祸害纸牌的，它们动你的牌，你的手得赶紧去救。头目是死人堆：你死了谁，它身上就多谁，伸手能把人拽回来。六种打法都用得上。</p></div>
+</div></section>
+<section class="play" id="liao" style="--f1:#1d5a44;--f2:#123829"><div class="wrap">
+<button class="stage" aria-label="还能加的料：停一下，或者接着放"><canvas data-clip="more" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
+<div class="say"><h2>还能加的料</h2>
+<p>兵打得多会长大，倒下几秒内能拉起来。两拨怪中间出去捡牌，鼓一响就得往回跑。挑哪种打法都能加。</p></div>
+</div></section>
+</main>
+<footer><div class="wrap">
+<p>看完回我一个字就行：绕、叠、推、夹、转、砸。两个拼在一起也行。</p>
+<p>这些是画好的动画，还不能玩。好不好玩、耐不耐玩也还没试过，等你挑了我再做。</p>
+</div></footer>
+<script src="js/art.js"></script><script src="js/draw.js"></script><script src="js/soldier.js"></script><script src="js/tiles.js"></script><script src="js/army.js"></script><script src="js/bigcard.js"></script><script src="js/word.js"></script><script src="js/foe.js"></script><script src="js/kit.js"></script>
+<script src="js/c_loop.js"></script><script src="js/c_stack.js"></script><script src="js/c_push.js"></script><script src="js/c_snap.js"></script><script src="js/c_spin.js"></script><script src="js/c_slam.js"></script><script src="js/c_foes.js"></script>
+<script src="js/page.js"></script>
+</body></html>
