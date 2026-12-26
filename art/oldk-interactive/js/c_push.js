@@ -1,20 +1,20 @@
 'use strict';
-// 推：牌在桌上站成一溜。推倒最下面一张，一张压一张倒上去，最后一张拍在怪王脸上；等怪爬满，一把全掀飞；猫脸上挨了砸，一爪子把整排又推回来，正好救了老K。
+// 推：牌在桌上站成一溜。推倒最下面一张，一张压一张倒上去，最后一张拍在剪刀蟹脸上；等怪爬满，一把全掀飞；猫脸上挨了砸，一爪子把整排又推回来，正好救了老K。
 (function (root) {
 const { VW, VH, TAU, H, R, cl, mix, seg, E, spring, pop, kick, tex, basis, guy, at, flush, mob, bits, paper, coins, wave, boom, road, swarm, record, felt, tag, finger, clock, GY } = root.Kit, D = root.Draw, C = D.C, F = root.Foe, T2 = root.Tile, W = root.Word;
-// ---- 这一溜牌：从老K 边上（下）排到怪王脚下（上）。最后五张是红桃 5 6 7 8 9 ----
+// ---- 这一溜牌：从老K 边上（下）排到剪刀蟹脚下（上）。最后五张是红桃 5 6 7 8 9 ----
 const CS = [[11, 2], [4, 3], [2, 0], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1]].map(([r, s]) => ({ r, s })), KING = { r: 13, s: 0 }, N9 = 7;
 const P = [[94, 350], [119, 334], [142, 312], [157, 285], [162, 256], [156, 227], [143, 199], [125, 173]], KP = [34, 354];
 const YAW = P.map((_, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N9, i + 1)]; return Math.atan2(a[0] - b[0], (a[1] - b[1]) / GY) }), CO = YAW.map(Math.cos), SI = YAW.map(Math.sin);
 // 牌边上的地：a＝沿着牌底边往右，b＝往后倒的方向走多远（负的＝往我们这边），h＝离地
 const pt = (i, a, b, h = 0) => [P[i][0] + a * CO[i] - b * SI[i], P[i][1] - GY * (a * SI[i] + b * CO[i]) - h], loc = (i, x, y) => { const dx = x - P[i][0], g = (P[i][1] - y) / GY; return [dx * CO[i] + g * SI[i], g * CO[i] - dx * SI[i]] };
-const SK = { x: 67, y: 368, yaw: -.78 }, SB = { x: P[N9][0], y: P[N9][1], yaw: YAW[N9] }; // 两个能立的地方：老K 边上、怪王脚下
+const SK = { x: 67, y: 368, yaw: -.78 }, SB = { x: P[N9][0], y: P[N9][1], yaw: YAW[N9] }; // 两个能立的地方：老K 边上、剪刀蟹脚下
 // ---- 时间表（画面里的时间）----
 // PICK：两块牌子亮着、手在比划，放慢。CLIMB：大字收了，怪才往牌上爬。CAT 猫露脸 → CHIT 脸上挨砸 → MAD 瞪眼 → PAWS 伸爪子 → STR 一把推回来
 const PICK = [1, 1.63], PLANT = 1.8, FA = [PLANT + .44], GA = [.21, .165, .14, .118, .102, .092, .086]; GA.forEach(g => FA.push(FA[FA.length - 1] + g));
-const SLAM = FA[N9] + .17, BOOM = SLAM + .07, CLIMB = BOOM + 1.17, UA = P.map((_, i) => CLIMB + 1.5 + i * .07), CAT = UA[N9] - .02, CHIT = CAT + .76, MAD = CHIT + .24, PAWS = CHIT + .43, STR = CHIT + .73, GB = [.2, .15, .125, .108, .096, .088, .082], RV = P.map(() => 0); RV[N9] = STR; GB.forEach((g, k) => RV[6 - k] = RV[7 - k] + g);
+const SLAM = FA[N9] + .17, BOOM = SLAM + .07, CLIMB = BOOM + 1.4, UA = P.map((_, i) => CLIMB + 1.5 + i * .07), CAT = UA[N9] - .02, CHIT = CAT + .76, MAD = CHIT + .24, PAWS = CHIT + .43, STR = CHIT + .73, GB = [.2, .15, .125, .108, .096, .088, .082], RV = P.map(() => 0); RV[N9] = STR; GB.forEach((g, k) => RV[6 - k] = RV[7 - k] + g);
 const SAVE = RV[0] + .2, UB = P.map((_, i) => SAVE + .98 + i * .06), GRAB = UB[N9] + .06, END = SAVE + 1.93, LEAD = 2.4, REST = 1.45;
-const LOSE = [PLANT + .26, BOOM + 1.12], PAT = [SAVE + .4, SAVE + .66], POKE = [[FA[0] + .8, 62, 362, [-.45, .35, 1.2, 2.1, 2.9]], [BOOM + .5, 61, 343, [1.1, -1.35, .6, 1.45, .2]]]; // 老K 掉心的两下；拍拍他，心长回来的两下；在他脚边戳开一圈的两下
+const LOSE = [PLANT + .26, BOOM + 1.12], PAT = [SAVE + .4, SAVE + .66], POKE = [[FA[0] + .8, 62, 362, [-.45, .35, 1.2, 2.1, 2.9]], [BOOM + .5, 61, 343, [1.1, -1.35, .6, 1.45, .2]], [UA[N9] + .5, 62, 362, [.35, 1.3, -.45, 2.2, .8]], [UA[N9] + 1.06, 61, 343, [.9, .2, 1.5, -1.2, .5]]]; // 老K 掉心的两下；拍拍他，心长回来的两下；在他脚边戳开一圈：大招前后各一下，等猫的时候又两下（手别闲着）
 const LA = P.map((_, i) => i < N9 ? FA[i] + GA[i] + .19 : BOOM), LB = P.map((_, i) => i ? RV[i] + GB[N9 - i] + .19 : SAVE); // 哪一刻拍到地上
 const clk = clock([[PLANT + .005, .05], [SLAM + .001, .22], [SAVE + .001, .13]], END, [[...PICK, .36], [FA[N9] + .02, SLAM, .42]]);
 const RT = q => { let a = 0, b = clk.len; for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (clk(m) < q) a = m; else b = m } return b }, RP = RT(PLANT), RSL = RT(SLAM), RSV = RT(SAVE), PK0 = 1.04, PK1 = RP - .16;
@@ -61,12 +61,12 @@ const life = t => 3 - LOSE.filter(a => t >= a).length + PAT.filter(a => t >= a +
 // ---- 怪 ----
 const kind = i => { const h = H(i * 7 + 5); return h < .42 ? 'worm' : h < .7 ? 'fire' : h < .93 ? 'ink' : 'moth' }, FEET = st => { const w = []; for (let i = 0; i < 8; i++) if (st(i)) for (const a of [-13, 0, 13]) { const q = pt(i, a, 0); w.push([q[0], q[1] - 3, 10]) } return w };
 const under = (i, x, y, s) => { const [a, b] = loc(i, x, y), q = b * s; return q > -3 && q < 55 && Math.abs(a) < 21 ? 'flat' : q > -10 && q < 62 && Math.abs(a) < 38 ? 'side' : 0 };
-// 怪王走到哪：猫走干净了才进场，一步步压到牌跟前
+// 剪刀蟹走到哪：猫走干净了才进场，一步步压到牌跟前
 const CK = [[SAVE + .6 - END, -8], [-.3, 74], [0, 82], [1, 89], [PLANT, 98], [SLAM, 150]], crabY = u => { const n = CK.length - 1; if (u <= CK[0][0]) return CK[0][1]; if (u >= CK[n][0]) return CK[n][1]; let i = 0; while (u >= CK[i + 1][0]) i++; const s = j => j < 1 || j >= n ? 0 : (CK[j + 1][1] - CK[j - 1][1]) / (CK[j + 1][0] - CK[j - 1][0]), h = CK[i + 1][0] - CK[i][0], q = (u - CK[i][0]) / h, a = q * q, b = a * q; return (2 * b - 3 * a + 1) * CK[i][1] + (b - 2 * a + q) * h * s(i) + (3 * a - 2 * b) * CK[i + 1][1] + (b - a) * h * s(i + 1) };
 const crabAt = u => [104 + Math.sin(u * 2.3) * 4, crabY(u)], HUB = [P[N9][0] - 15, 146], LAND = [66, 366];
 const near = (m, x, y, q, S, sg, tag) => { for (let k = 0; k < 8; k++) if (q >= S[k] - .07 && q < S[k] + .02 && (sg < 0 || k < N9)) { const w = under(k, x, y, sg); if (sg < 0 && !k && w !== 'flat') continue; if (w) { m.how = w === 'side' && sg < 0 && k < 4 && loc(k, x, y)[0] < 0 ? 'mash' : w; m.c = k; m.sg = sg; return 1 } } return 0 };
 const wob = (t, m, r) => [Math.cos(t * 1.9 + m.ph * 7) * r, Math.sin(t * 1.5 + m.ph * 11) * r * .7];
-// 第一拨：涌下来挤进牌缝里啃牌脚，一伙跟着怪王。推倒时压死一路，剩下的跟怪王一起炸飞
+// 第一拨：涌下来挤进牌缝里啃牌脚，一伙跟着剪刀蟹。推倒时压死一路，剩下的跟剪刀蟹一起炸飞
 const S1 = swarm({ n: 78, dur: LEAD + BOOM + .05, spawn: i => { const h = H(i * 11 + 2), m = { k: kind(i), ph: H(i * 3) }; if (i < 42) { if (m.k === 'moth') m.k = 'worm'; m.g = pt(i % 7, (H(i * 5) - .5) * 62, 10 + H(i * 9) * 30); m.x = cl(m.g[0] + (h - .5) * 120, 8, 232); m.y = -14 - H(i * 3) * 120; m.w = 2.9 } else if (i < 62) { const b = i > 51; m.g = b ? [150 + H(i * 5) * 78, 326 + H(i * 9) * 70] : [180 + H(i * 5) * 46, 215 + H(i * 9) * 110]; m.x = b ? 150 + h * 84 : 165 + h * 70; m.y = b ? 438 + H(i * 3) * 120 : -14 - H(i * 3) * 170; m.w = b ? 2.7 : 3.1 } else { const a = i * 2.4, r = 34 + H(i * 5) * 34; m.o = [Math.cos(a) * r * 1.25, Math.sin(a) * r * .8 - 14]; m.g = [104 + m.o[0], 94 + m.o[1]]; m.x = m.g[0]; m.y = -26 + m.o[1] - h * 30; m.w = 1.6 } m.sp = cl(Math.hypot(m.g[0] - m.x, m.g[1] - m.y) / m.w, 46, 175); return m },
   goal: (t, i, m) => { const w = wob(t, m, 7), q = t - LEAD; if (m.o) { const c = crabAt(q); return [cl(c[0] + m.o[0] + w[0], 8, 232), c[1] + m.o[1] + w[1]] } return [m.g[0] + w[0], m.g[1] + w[1] + (i > 51 ? -q * 5 : i > 41 ? q * 6 : 0)] }, speed: (t, i, m) => m.sp, walls: t => { const q = t - LEAD, c = crabAt(q); return [...FEET(() => 1), ...(q > -.4 && q < PLANT ? [[SB.x - 2, SB.y - 14, 20]] : []), [c[0], c[1] - 10, 30], [c[0] - 18, c[1] - 6, 20], [c[0] + 18, c[1] - 6, 20]] },
   kill: (t, i, x, y, m) => { const q = t - LEAD; if (near(m, x, y, q, LA, 1)) return 1; if (q >= BOOM) { m.how = 'boom'; return 1 } } });
@@ -86,11 +86,11 @@ const BONK = [['worm', 7, -20, -58, 0], ['ink', 6, 22, -44, 1], ['fire', 5, 2, -
 const now = (S, q) => { const a = S(q), b = S(Math.floor(q * 60 + 1e-4) / 60); for (let i = 0; i < a.length; i++) a[i].dead = b[i].dead; return a };
 // ---- 手指 ----
 const arc = (t, K) => { let i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++; const a = K[i], b = K[i + 1], u = seg(t, a[0], b[0]), e = (b[4] || E.io)(u), s = Math.sin(u * 3.14) * (b[3] || 0), dx = b[1] - a[1], dy = b[2] - a[2], l = Math.hypot(dx, dy) || 1; return [mix(a[1], b[1], e) - dy / l * s, mix(a[2], b[2], e) + dx / l * s] };
-// 听见喊就冲到老K 边上比一下，再回怪王边上比一下，就立下去。走右边空地，不从牌面上过
+// 听见喊就冲到老K 边上比一下，再回剪刀蟹边上比一下，就立下去。走右边空地，不从牌面上过
 const HOLD = [[0, 176, 146], [.22, 179, 150], [.96, 124, 390, -64], [1.6, 119, 386, 3], [2.02, 170, 142, 62], [PK1, 167, 139, -3], [RP - .07, 134, 130, 0, E.out], [RP, 125, 167, 0, E.in]];
-const ROW = road(P.map((_, i) => pt(i, 2, 16))), WAY = road(P.map((_, i) => pt(i, 5, 16))), swipe = (t, a, b) => ROW.at(mix(-14, ROW.len + 4, E.io(seg(t, a, b)))), S0 = pt(0, 2, 4), F0 = FA[0], [PA, PB] = POKE, WAIT = [BOOM + .98, UA[0] - .2]; // WAIT：按住头一张，憋着
+const ROW = road(P.map((_, i) => pt(i, 2, 16))), WAY = road(P.map((_, i) => pt(i, 5, 16))), swipe = (t, a, b) => ROW.at(mix(-14, ROW.len + 4, E.io(seg(t, a, b)))), S0 = pt(0, 2, 4), F0 = FA[0], [PA, PB, PC, PD] = POKE, WAIT = [BOOM + .98, UA[0] - .2]; // WAIT：按住头一张，憋着
 const GRIP = [-20, -13], AFT = [[PLANT, 125 + GRIP[0], 167 + GRIP[1]], [PLANT + .07, 125 + GRIP[0], 167 + GRIP[1]], [F0 - .17, 98, 334, 34], [F0 - .01, 95, 346, 0], [F0 + .035, 112, 280, 0, E.out], [F0 + .11, 98, 262, 5, E.out], [PA[0] - .3, 92, 330, 18], [PA[0] - .08, 82, 336, 4], [PA[0], PA[1], PA[2], 0, E.in], [PA[0] + .1, 74, 352, 0, E.out], [SLAM, 82, 370, -6], [BOOM + .02, 82, 370], [BOOM + .14, 104, 388, 0, E.out], [PB[0] - .07, 80, 334, 10], [PB[0], PB[1], PB[2], 0, E.in], [PB[0] + .1, 76, 348, 0, E.out], [WAIT[0] - .06, S0[0] + 4, S0[1] - 12, -8], [WAIT[0], ...S0, 0, E.in], [WAIT[1], ...S0], [UA[0] - .13, S0[0] - 6, S0[1] + 10, 2], [UA[0] - .1, ...S0, 0]];
-const PH = [50, 306], MIDK = [[UA[N9] + .1, ...ROW.at(ROW.len + 4)], [UA[N9] + .36, 180, 152, -32], [CHIT, 192, 138, 4], [CHIT + .1, 208, 158, 4, E.out], [CHIT + .32, 188, 142, -4], [STR - .02, 184, 140, 2], [STR + .08, 206, 172, 8, E.out], [STR + .34, 210, 214, 6], [SAVE - .05, 144, 388, -20], [SAVE + .12, 150, 372, 0, E.out], [PAT[0] - .07, 66, 292, -26], [PAT[0], ...PH, 0, E.in], [PAT[0] + .1, 62, 294, 0, E.out], [PAT[1] - .06, 62, 293], [PAT[1], ...PH, 0, E.in], [PAT[1] + .06, 56, 300, 0, E.out], [UB[0] - .08, ...S0, 8]];
+const PH = [50, 306], MIDK = [[UA[N9] + .1, ...ROW.at(ROW.len + 4)], [PC[0] - .08, 84, 336, 46], [PC[0], PC[1], PC[2], 0, E.in], [PC[0] + .1, 78, 350, 0, E.out], [PD[0] - .09, 82, 332, 8], [PD[0], PD[1], PD[2], 0, E.in], [PD[0] + .1, 76, 350, 0, E.out], [STR - .02, 84, 352, 3], [STR + .1, 104, 376, 0, E.out], [SAVE - .05, 144, 388, -6], [SAVE + .12, 150, 372, 0, E.out], [PAT[0] - .07, 66, 292, -26], [PAT[0], ...PH, 0, E.in], [PAT[0] + .1, 62, 294, 0, E.out], [PAT[1] - .06, 62, 293], [PAT[1], ...PH, 0, E.in], [PAT[1] + .06, 56, 300, 0, E.out], [UB[0] - .08, ...S0, 8]];
 const LIFT = [[GRAB, 125, 166], [GRAB + .32, 170, 132, 12, E.out], [END, 176, 146, 0]];
 function hand(rt) { const t = clk(rt); if (rt < RP) return arc(rt, HOLD); if (t < UA[0] - .1) return arc(t, AFT); if (t < UA[N9] + .1) return swipe(t, UA[0] - .1, UA[N9] + .1); if (t < UB[0] - .08) return arc(t, MIDK); if (t < GRAB) { const q = swipe(t, UB[0] - .08, UB[N9] + .02), w = E.io(seg(t, UB[N9] - .04, GRAB)); return [mix(q[0], 125, w), mix(q[1], 166, w)] } return arc(t, LIFT) }
 // 拎着的牌：手往哪甩，牌就往反方向歪，停下来还要晃几晃
@@ -98,11 +98,11 @@ let SW; const swing = () => SW || (SW = record(1.2 + RP, { a: 0, v: 0, b: 0, w: 
 // 震和闪都按真时间走，停顿的时候也还在抖
 const HIT = [[PLANT, 5], ...LOSE.map(a => [a, 2]), ...POKE.map(p => [p[0], 2.4]), ...LA.slice(0, N9).map((a, i) => [a, 1.6 + i * .35]), [SLAM, 7], [BOOM, 12], [CHIT, 2.4], [STR + .02, 3], ...LB.slice(1).map((a, i) => [a, 2.8 - i * .1]), [SAVE, 9], [GRAB, 1.5]].map(([a, k]) => [RT(a), k]);
 const LITE = [[PLANT, 50], [SLAM, 235], [BOOM, 255], [STR + .02, 40], [SAVE, 170]].map(([a, k]) => [RT(a), k]);
-const dash = (a, b, c, ph, on = 3.4, w = 2) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let i = 0; i <= n; i++) if (((i + ph) % 6 + 6) % 6 < on) { const x = mix(a[0], b[0], i / n), y = mix(a[1], b[1], i / n); if (Math.abs(x - KP[0]) > 19 || Math.abs(y - KP[1] + 24) > 27) D.rect(x, y, w, 1, c, 1) } }; // 虚线绕开老K 的牌面
+const dash = (a, b, c, ph, on = 3.4, w = 2) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])); for (let i = 0; i <= n; i++) if (((i + ph) % 6 + 6) % 6 < on) { const x = mix(a[0], b[0], i / n), y = mix(a[1], b[1], i / n); if (Math.abs(x - KP[0]) > 11 || Math.abs(y - KP[1] + 24) > 15) D.rect(x, y, w, 1, c, 1) } }; // 虚线绕开老K 的牌面
 // 能立牌的空位：只画虚线框，里头空着。手比到哪儿，哪儿的框就一遍一遍地倒给你看
 function frame(s, sg, col, rt, on) {
   const cx = Math.cos(s.yaw), sx = Math.sin(s.yaw), g = (a, l) => { const b = sg * 52 * Math.sin(l); return [s.x + a * cx - b * sx, s.y - GY * (a * sx + b * cx) - 52 * Math.cos(l)] }, box = (l, c, ph, k, w) => { const q = [[s.x - 20 * cx, s.y + GY * 20 * sx], [s.x + 20 * cx, s.y - GY * 20 * sx], g(20, l), g(-20, l)]; for (let i = 0; i < 4; i++) dash(q[i], q[(i + 1) % 4], c, ph, k, w) };
-  box(0, C[col], -rt * 26, 3.4, on ? 2 : 1); if (!on) return; box(1.57, C[col], -rt * 26, 1.6, 1); const u = (rt / .6) % 1; if (u < .8) box(1.57 * E.in(seg(u, .04, .5)), u > .5 && u < .62 ? C.wht : C[col], 0, 9, 1);
+  box(0, C[col], -rt * 26, 3.4, 2); if (!on) return; box(1.57, C[col], -rt * 26, 1.6, 1); const u = (rt / .6) % 1; if (u < .8) box(1.57 * E.in(seg(u, .04, .5)), u > .5 && u < .62 ? C.wht : C[col], 0, 9, 1);
 }
 // 牌倒在那儿的时候：从头一张一路抹到最后一张，画给你看
 function guide(t) { const u = t - CLIMB - .08; if (u < 0 || t > UA[0] - .1) return; const L = WAY.len + 6, q = 16 + (L - 16) * E.out(seg(u, 0, .45)), e = WAY.at(q), ca = Math.cos(e[2]), sa = Math.sin(e[2]); for (const [w, c] of [[6, C.ink], [3, C.wht]]) { for (let s = 16; s < q - 9; s++) if (((s - t * 54) % 14 + 14) % 14 < 8) { const p = WAY.at(s); D.rect(p[0] - w / 2, p[1] - w / 2, w, w, c, 1) } const k = w > 3 ? 2 : 0; for (let i = -k; i <= 13 + k; i += .5) { const h = (13 - i) * .72 + k; if (h < 0) continue; const x = e[0] + ca * (i - 9), y = e[1] + sa * (i - 9); D.line(x - sa * h, y + ca * h, x + sa * h, y - ca * h, 1, c, 1) } } }
@@ -121,7 +121,7 @@ function draw(rt) {
   { let v = 0; for (const [a, k] of HIT) if (rt >= a) v = Math.max(v, k * Math.exp(-9 * (rt - a))); D.shx = v > .4 ? R(Math.sin(rt * 91) * v) : 0; D.shy = v > .4 ? R(Math.cos(rt * 73) * v * .7) : 0 }
   const LN = P.map((_, i) => lean(i, t)), in9 = t >= PLANT && t < GRAB, up5 = i => i > 2 && t > LA[i] - .06 && t < UA[i], hd = hand(rt), fly = [], pickK = r0 > .8 && r0 < 1.72, pickB = r0 >= 1.86 && r0 < RP - .06, sh = LN.map((_, i) => spin(i, t));
   // 猫：先从右边露个耳朵；怪都掀跑了，整张脸探进来；脸上挨了砸，眼一瞪；爪子伸完往右缩回去
-  const cat = { on: t > UA[0] - .55 && t < SAVE + .62, x: t < CAT ? mix(346, 306, E.out(seg(t, UA[0] - .55, UA[0] - .3))) : mix(306, 172, E.out(seg(t, CAT, CAT + .28))) + 20 * E.io(seg(t, MAD, PAWS + .08)) + 150 * E.in(seg(t, SAVE + .26, SAVE + .6)), y: 104, rot: t < CAT + .28 ? mix(-.42 + Math.sin(t * 26) * .05 * (t < CAT ? 1 : 0), 0, E.io(seg(t, CAT, CAT + .28))) : Math.sin(t * 2.4) * .03, sy: 1 };
+  const cat = { on: t > UA[0] - .55 && t < SAVE + .62, x: t < CAT ? mix(346, 306, E.out(seg(t, UA[0] - .55, UA[0] - .3))) : mix(306, 172, E.out(seg(t, CAT, CAT + .28))) + 6 * E.io(seg(t, MAD, PAWS + .08)) + 150 * E.in(seg(t, SAVE + .26, SAVE + .6)), y: 104, rot: t < CAT + .28 ? mix(-.42 + Math.sin(t * 26) * .05 * (t < CAT ? 1 : 0), 0, E.io(seg(t, CAT, CAT + .28))) : Math.sin(t * 2.4) * .03, sy: 1 };
   for (const b of BONK) { const u = t - b.b; if (u > 0 && u < .2) { const k = Math.sin(u / .2 * 3.14); cat.sy = Math.min(cat.sy, 1 - .09 * k); cat.x -= Math.sign(b.x) * 2.4 * k; cat.rot -= Math.sign(b.x) * .035 * k } }
   if (t > STR && t < STR + .3) cat.x += Math.sin(t * 60) * 1.5;
   const mad = t > MAD && t < STR + .14; if (cat.on) at(100, () => { const o = { ax: 74, ay: 108, rot: cat.rot, sy: cat.sy }; D.spr(F.cat(t > SAVE - .02 ? 2 : t > STR + .14 || t > CHIT && t < MAD ? 1 : 0), cat.x, cat.y + 4, o); if (mad) D.spr(GLARE(), cat.x, cat.y + 4, { ...o, sc: 1 + .14 * kick(t - MAD, 9) }) });
@@ -154,7 +154,7 @@ function draw(rt) {
   for (const [a, x, y] of POKE) at(KP[1] - .4, () => { wave(x, y - 2, t - a, .36, 60, ['wht', 'fa4', 'fa3'], 7); wave(x, y - 2, t - a - .06, .3, 42, ['fa4', 'fa3'], 4) });
   // 啃老K 的那只：蹦上来一口，一颗心就没了
   for (const a of LOSE) { const u = t - a; if (u > -.2 && u < .42) { const q = seg(u, -.2, 0), w = Math.max(0, u - .2); fly.push(() => F.draw('worm', mix(82, 53, q) + w * 90, mix(356, 322, q) - Math.sin(q * 3.14) * 20 + (u > 0 && !w ? Math.sin(u * 50) * 1.6 : 0) - 60 * w + 700 * w * w, { t: t * 2.4, mad: 1, still: 1, noshadow: 1, flip: 1, sc: 1.2, rot: q < 1 ? .3 : w * 8 })) } }
-  // 怪王：一步步压下来；被牌拍在脸上，挤扁，眼冒金星；牌一站起来连它一块掀上天
+  // 剪刀蟹：一步步压下来；被牌拍在脸上，挤扁，眼冒金星；牌一站起来连它一块掀上天
   { const u = t - BOOM, uf = t - UA[N9] - .02, die = t > SLAM && t < UA[N9] + 1.1, [x, y] = crabAt(die ? SLAM : u0), q = { t: u0 * 1.3, sc: 1.28 }; if (!die && (t < SLAM + .5 || lp && u0 > CK[0][0])) at(y, () => { if (pickB) for (const [a, b] of [[-2, 0], [2, 0], [0, -2], [0, 2]]) F.draw('crab', x + a, y + b, { ...q, mono: C.fa3, top: 1, noshadow: 1 }); F.draw('crab', x, y, { ...q, up: jolt(x, y, t) * .5 }) });
     else if (die && uf < 0) { const s = seg(t, SLAM, BOOM), X = x - s * 5, Y = y - s * 13, k = t < BOOM ? mix(.66, .3, s) : .3 + kick(u, 9) * .12 * Math.sin(u * 50); at(P[N9][1] - 1, () => { F.draw('crab', X, Y + 3, { still: 1, noshadow: 1, sc: 1.28, sx: mix(1.22, 1.6, s), sy: k, mono: rt - RSL < .05 ? C.wht : 0 }); const ey = Y - mix(42, 15, s) + (t > BOOM ? Math.sin(u * 30) * kick(u, 5) * 3 : 0); for (const d of [-1, 1]) { const ex = X + d * mix(13, 17, s); D.disc(ex, ey, 7, C.ink); D.disc(ex, ey, 6, C.wht); if (t < BOOM) D.disc(ex, ey, 1.5, C.ink); else for (let i = -3; i <= 3; i++) { D.rect(ex + i, ey + i, 2, 1, C.cr1); D.rect(ex - i, ey + i, 2, 1, C.cr1) } } if (u > .25) for (let i = 0; i < 4; i++) { const a = t * 7 + i / 4 * TAU; D.spr('kcoin', X + Math.cos(a) * 24, Y - 30 + Math.sin(a) * 6, { ax: 3, ay: 3, sc: .8, top: 1 }) } }) }
     else if (die && uf < 1) fly.push(() => F.draw('crab', x - 5 - uf * 60, y - 20 - 470 * uf + 330 * uf * uf, { still: 1, noshadow: 1, sc: 1.28, sx: 1.4, sy: .5, rot: -uf * 13 }));
@@ -163,7 +163,7 @@ function draw(rt) {
   const put = i => { const z = hop(i, t), on = up5(i), u = t - LA[i] + .06, hint = pickB && i > 2 ? .5 + .5 * Math.sin(r0 * 14 - i) : 0, bit = !on && Math.abs(LN[i]) < .03 && t < FA[0] ? Math.sin(u0 * 23 + i * 2) * .02 : 0; slab(CS[i], P[i][0], P[i][1], { yaw: YAW[i] + sh[i], lean: LN[i] + bit, z, sc: on ? pop(u + .001, .1) : 1, glow: on ? u < .07 ? C.wht : C.fa3 : hint > .4 ? C.fa2 : 0, mono: on && u < .035 ? C.wht : 0, map: on ? GOLD : 0, top: on && t < CLIMB, gn: gnawn(i, t) ? i : null }) };
   for (let i = 0; i < 8; i++) if (i < N9 || in9) { if (LN[i] < -1.016) put(i); else at(P[i][1], () => { if (i < N9 && LN[i] > .9) shade(P[i][0] + 2, P[i][1] - 2, YAW[i], LN[i], 0, 1.04, .45); put(i) }) }
   { const u = t - PLANT; if (rt > RP && u < .42) at(P[N9][1] + .2, () => { const q = E.out(Math.min(1, u / .3)), z = (1 - u / .42) ** .8; for (let j = 0; j < 16; j++) { const h = H(j * 7 + 3), sd = j & 1 ? 1 : -1, e = pt(N9, sd * (14 + q * (6 + (j >> 1) * 5)), -4 + (H(j * 3) - .5) * 10); ball(e[0], e[1] - q * h * 7, (5.4 - (j >> 1) * .5) * z + .3, j % 3 ? C.p1 : C.p2) } if (u < .3) D.burst(...P[N9], seg(rt - RP, 0, .22), 12, 14, 42, C.wht, .2, 0); bits(P[N9][0], P[N9][1], u, 14, 3, [C.wht, C.p1, C.fa4], 120, .4) }) }
-  const open = r0 > PK0 && r0 < RP - .06; if (open) at(P[N9][1] - .3, () => frame(SB, 1, 'fa3', r0, pickB)); // 怪王脚下的空框画在 ♥8 后头，不盖它的点数
+  const open = r0 > PK0 && r0 < RP - .06; if (open) at(P[N9][1] - .3, () => frame(SB, 1, 'fa3', r0, pickB)); // 剪刀蟹脚下的空框画在 ♥8 后头，不盖它的点数
   // 猫爪子：从牌后头伸过来，往我们这边一扒拉
   { const pw = PAWS; if (t > pw && t < SAVE) { const hv = 116 + Math.sin(t * 10) * 3, y = t < pw + .15 ? mix(-24, hv, E.back(seg(t, pw, pw + .15))) : t < STR - .06 ? mix(hv, 84, E.out(seg(t, pw + .15, STR - .07))) : t < STR + .3 ? mix(84, 172, E.out(seg(t, STR - .06, STR + .07))) : mix(172, -40, E.in(seg(t, STR + .3, STR + .72))), hit = t > STR - .06 && t < STR + .08; at(P[N9][1] - .5, () => { if (hit) for (const d of [-33, -26, 26, 33]) D.line(P[N9][0] + 4 + d, y - 70, P[N9][0] + 4 + d, y - 30, 2, C.wht, 1); D.spr(PAW(), P[N9][0] + 4, y, { ax: 25, ay: 208, rot: -.07 + Math.sin(t * 8) * .035 * (t < pw + .15 ? 1 : 0), sc: 1.12, sy: hit ? 1.06 : 1 }) }) } }
   flush(); fly.forEach(f => f());
@@ -188,14 +188,14 @@ function draw(rt) {
   // 手里的 9：缩小一圈，拎在空地上，不盖别人的点数
   if (!in9) { const g = swing()(cl(r0 + 1.2, 0, 1.2 + RP)), a = g(0), k = lp ? E.io(seg(t, GRAB, GRAB + .22)) : 1 - E.io(seg(rt, RP - .14, RP)); slab(CS[N9], hd[0], hd[1], { ay: 45, roll: a * k, lean: g(1) * k, yaw: YAW[N9] * mix(1, .4, k) + a * .7 * k + sh[N9], sc: mix(1, .84, k), top: 1, glow: C.fa3 }) }
   // 大字
-  shout('同花顺', 'red', 62, 120, 82, t - BOOM - .1, 1.06); shout('歪打正着', 'gold', 46, 116, 128, t - SAVE - .16, .98);
+  shout('同花顺', 'red', 62, 120, 82, t - BOOM - .1, 1.34); if (t < CLIMB + .03) tag('5 到 9 连着，全是红桃', 120, 50, { u: t - BOOM - .04, c: 'fa4', edge: 'hl', notail: 1 }); shout('歪打正着', 'gold', 46, 116, 128, t - SAVE - .16, .98);
   // 手指
-  { const shoo = t > UA[N9] + .3 && t < STR, sw1 = t > UA[0] - .1 && t < UA[N9] + .1, sw2 = t > UB[0] - .08 && t < GRAB, fk = t > FA[0] - .01 && t < FA[0] + .14, pk = POKE.some(q => t > q[0] - .04 && t < q[0] + .08) || PAT.some(a => t > a - .03 && t < a + .05), hold = !in9, wait = t > WAIT[0] && t < WAIT[1], tr = []; if (sw1 || sw2 || fk) for (let i = 9; i >= 0; i--) tr.push(hand(Math.max(0, rt - i * .013)));
+  { const sw1 = t > UA[0] - .1 && t < UA[N9] + .1, sw2 = t > UB[0] - .08 && t < GRAB, fk = t > FA[0] - .01 && t < FA[0] + .14, pk = POKE.some(q => t > q[0] - .04 && t < q[0] + .08) || PAT.some(a => t > a - .03 && t < a + .05), hold = !in9, wait = t > WAIT[0] && t < WAIT[1], tr = []; if (sw1 || sw2 || fk) for (let i = 9; i >= 0; i--) tr.push(hand(Math.max(0, rt - i * .013)));
     let [x, y] = hd; if (rt < RP) { const g = E.io(seg(rt, PK1 - .1, RP - .05)); x += GRIP[0] * g; y += GRIP[1] * g } if (wait) { const w = seg(t, ...WAIT); x += Math.sin(rt * 67) * (.4 + w * 1.4); y += Math.cos(rt * 59) * (.3 + w); for (let i = 0; i < 2; i++) { const q = ((t - WAIT[0]) * 1.9 + i / 2) % 1; D.ring(hd[0], hd[1], 7 + 20 * (1 - q), q > .5 ? 2 : 1, q > .5 ? C.fa4 : C.fa3, 1, .8) } }
-    finger(x, y, { press: hold || sw1 || sw2 || pk || wait ? 1 : t > FA[0] - .17 && t < FA[0] ? seg(t, FA[0] - .17, FA[0] - .1) : 0, rot: shoo ? Math.sin(rt * 24) * .45 : t > STR && t < STR + .4 ? Math.sin(rt * 60) * .2 : fk ? .3 : 0, tr: tr.length ? tr : null }) }
+    finger(x, y, { press: hold || sw1 || sw2 || pk || wait ? 1 : t > FA[0] - .17 && t < FA[0] ? seg(t, FA[0] - .17, FA[0] - .1) : 0, rot: t > STR && t < STR + .4 ? Math.sin(rt * 60) * .2 : fk ? .3 : 0, tr: tr.length ? tr : null }) }
   // 牌子永远在最上头。同一刻只有一块；只有“立哪儿”才两块一起亮
   if (yell) tag('救我！', KP[0] + Math.sin(rt * 70) * Math.max(0, 1.6 - r0 * 3), KP[1] - 74, { u: r0, c: 'wht', edge: 'hl' });
-  if (r0 > PK0 && r0 < PK1) { tag('立这儿：救老K', 60, 392, { up: -1, u: r0 - PK0, c: 'cy3', edge: pickK ? 'wht' : 'cy2' }); tag('立这儿：砸大螃蟹', 106, 124, { dx: -50, u: r0 - PK0, c: 'fa4', edge: pickB ? 'wht' : 'fa3' }) }
+  if (r0 > PK0 && r0 < PK1) { tag('立这儿：救老K', 60, 392, { up: -1, u: r0 - PK0, c: 'cy3', edge: pickK ? 'wht' : 'cy2' }); tag('立这儿：砸剪刀蟹', 106, 124, { dx: -50, u: r0 - PK0, c: 'fa4', edge: pickB ? 'wht' : 'fa3' }) }
   if (t > CLIMB && t < UA[0] - .02) side('等怪爬满，一把掀翻', 128, 252, { u: t - CLIMB, c: 'fa4' });
   { let v = 0; for (const [a, k] of LITE) if (rt >= a && rt < a + .12) v = Math.max(v, k * (1 - (rt - a) / .12)); D.end(v) }
 }

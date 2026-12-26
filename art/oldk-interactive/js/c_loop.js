@@ -29,10 +29,11 @@ const LATE = []; for (let i = 0; i < 58; i++) { const low = i < 42, r = i / 7 | 
 const latePos = (m, t) => { const u = seg(t, m.t0, m.t0 + 2.5), k = 1 - (1 - u) ** 1.6, near = seg(t, m.t0 + 2, T0.boom) * 5, d = Math.hypot(CX - m.x, CY - m.y) || 1; return [mix(m.x0, m.x, k) + (CX - m.x) / d * near + Math.sin(t * 3 + m.i) * 1.4, mix(m.y0, m.y, k) + (CY - m.y) / d * near] };
 // 手指：跟着上面那几件事走，返回 [x, y, 按没按, 有没有拖尾巴]
 function hand(t) {
-  const g = sim()(T0.bite), bx = g(0), by = g(1), K = q => { const p = pos(0, q); return [p[0] + 3, p[1] + 6] }, go = (a, b, u) => { const k = E.io(cl(u)); return [mix(a[0], b[0], k), mix(a[1], b[1], k)] };
+  const g = sim()(T0.bite), bx = g(0), by = g(1), K = q => { const p = pos(0, q); return [p[0] + 14, p[1] - 22] }, go = (a, b, u) => { const k = E.io(cl(u)); return [mix(a[0], b[0], k), mix(a[1], b[1], k)] };
   const a = [bx + 5, by - 12], b = [bx + 40, by - 44], h = [bx + 13, by - 10], j = [bx + 62, by + 40], d = [CX + 9, by + 4], P8 = pos(8, t), tail = [P8[0] + 9, P8[1] - 6];
-  if (t < T0.bite + .1) return [...K(t), 1, 1];
-  if (t < T0.flip - .12) return [...go(K(t), a, seg(t, T0.bite + .14, T0.bite + .75)), 1 - seg(t, T0.bite + .1, T0.bite + .2), 0];
+  const side = q => { const p = K(q), e = E.io(seg(q, T0.bite - .24, T0.bite - .02)); return [p[0] - 31 * e, p[1] + 26 * e] }; // 手点在老K 右半边身上，后头的黑桃Q 看得见；咬上去那一下让到左边，别挡着被咬的是谁
+  if (t < T0.bite + .1) return [...side(t), 1, 1];
+  if (t < T0.flip - .12) return [...go(side(t), a, seg(t, T0.bite + .5, T0.flip - .16)), 1 - seg(t, T0.bite + .36, T0.bite + .48), 0];
   if (t < T0.flip + .42) return [...go(a, b, seg(t, T0.flip, T0.flip + .4)), seg(t, T0.flip - .12, T0.flip - .02), t > T0.flip ? 1 : 0];
   if (t < T0.suck - .1) return [...go(b, h, seg(t, T0.up + .2, T0.suck - .16)), t < T0.up + .2 ? 1 - seg(t, T0.flip + .42, T0.flip + .55) : 0, 0];
   if (t < T0.boom) return [...h, seg(t, T0.suck - .1, T0.suck), 0];
@@ -69,11 +70,12 @@ function draw(rt) {
   { const u = t - TB; boom(CX, CY - 4, u, 76, 2); wave(CX, CY, u, .5, 210, ['wht', 'fa4', 'fa3', 'fa2'], 10, .8); wave(CX, CY, u - .09, .5, 165, ['fa4', 'fa2', 'fa1'], 6, .8); coins(CX, CY - 10, u - .08, 30, 5, 110, 1.15); paper(CX, CY - 20, u, 50, 7, 140, 1.7); if (u > .72 && u < 1.05) bits(CX, g(1) + 10, u - .72, 14, 9, [C.wht, C.p2, C.fa4], 70, .3) }
   if (UP && t < TB) for (let i = 0; i < 4; i++) { const k = E.out(seg(t, T0.up + i * .05, T0.up + .14 + i * .05)), hx = mix(g(0), CX, 0), hy = g(1) - 44, dx = P[i][0] - hx, dy = P[i][1] - 22 - hy, d = Math.hypot(dx, dy), a = 30 / d, b = mix(a, 1 - 15 / d, k); if (k > 0) for (const [w, c] of [[4, C.fa1], [2, C.fa4]]) D.line(hx + dx * a, hy + dy * a, hx + dx * b, hy + dy * b, w, c, 1) }
   if (UP && t < T0.suck) { const hx = g(0), hy = g(1) - 46; D.burst(hx, hy, seg(t - T0.up, 0, .4), 14, 16, 58, C.fa4, .1, 1); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 2; D.line(hx + Math.cos(a) * 34, hy + Math.sin(a) * 38, hx + Math.cos(a) * 42, hy + Math.sin(a) * 47, 1, C.fa4, 1) } }
-  const chip = (n, txt, w, u, o) => { const [x, y] = P[n]; tag(txt, x + 21 + w / 2, y - 14, { notail: 1, u: u * 3, ...o }); if (u > .04) for (let k = 0; k < 4; k++) D.line(x + 15 + k, y - 20 - k, x + 15 + k, y - 20 + k, 1, C[o.edge || 'fa3'], 1) };
-  if (t > 2.36 && t < T0.bite + .1) chip(4, '老K 咬 9：顺子', 76, t - 2.36, { c: 'fa4' }); if (t > 2.44 && t < T0.bite + .1) chip(7, '老K 咬 7：同花更狠', 100, t - 2.44, { edge: 'wht' });
+  // 梅花9 那块牌子快碰到黑桃10 的时候往下让一格，拿一根细线牵着，别糊住 10 的点数
+  const dn4 = 36 * E.io(seg(45 - P[4][1] + P[3][1], 0, 14)), chip = (n, txt, w, u, o) => { const [x, y] = P[n], dn = n === 4 ? dn4 : 0, lo = n === 7 ? Math.max(8, P[4][1] - y + 33 + dn4) : 0, ed = C[o.edge || 'fa3']; if (dn > 2) { D.line(x + 18, y - 20, x + 18, y - 34 + dn, 3, C.ink, 1); D.line(x + 18, y - 20, x + 18, y - 34 + dn, 1, ed, 1) } tag(txt, x + 21 + w / 2, y - 14 + dn + lo, { notail: 1, u: u * 3, ...o }); if (u > .04) for (let k = 0; k < 4; k++) D.line(x + 15 + k, y - 20 - k, x + 15 + k, y - 20 + k, 1, ed, 1) };
+  if (t > 2.36 && t < T0.bite + .1) chip(4, '老K 咬 9：顺子', 76, t - 2.36, { c: 'fa4' }); if (t > 2.44 && t < T0.bite + .1) chip(7, ['老K 咬 7：同花更狠', '可它快没命了'], D.tw('老K 咬 7：同花更狠') + 10, t - 2.44, { edge: 'wht', c: ['wht', 'hl'] });
   { const u = Math.min(t - .35, 2.4 - t); if (u > 0) { const k = Math.min(1, u * 6), x = g(0), y = g(1) - 58 - Math.abs(Math.sin(t * 5)) * 4; D.disc(x, y + 7, 10 * k, C.ink, 1); D.disc(x, y + 7, 8.6 * k, C.fa1, 1); if (k > .7) D.text('？', x + .5, y + 1, C.fa4, 0, 1, .5) } } // 背上那张扣着的牌：一开头就标出来，值得圈
   word('顺子', 'gold', 52, CX, CY - 146, t - T0.w1, T0.flip + .1 - T0.w1); if (t > T0.flip + .05 && t < T0.up) tag('这张也算！', g(0) - 2, g(1) + 4, { up: -1, u: t - T0.flip - .05, c: 'fa4' });
-  word('同花顺', 'red', 62, CX, CY - 148, t - T0.w2, 1.75); if (t > T0.join + .35 && t < T0.run + .2) tag('这张归你了', pos(8, t)[0] + 10, pos(8, t)[1] + 5, { up: -1, dx: 27, u: t - T0.join - .35, c: 'fa4' });
+  word('同花顺', 'red', 62, CX, CY - 162, t - T0.w2, 1.75); if (t < T0.w2 + 1.66) tag('9 到 K 连着，全是黑桃', CX, CY - 106, { u: t - T0.w2 - .1, c: 'fa4', edge: 'hl', notail: 1 }); if (t > T0.join + .35 && t < T0.run + .2) tag('这张归你了', pos(8, t)[0] + 10, pos(8, t)[1] + 5, { up: -1, dx: 27, u: t - T0.join - .35, c: 'fa4' });
   { const [x, y, press, drag] = hand(t), tr = []; if (drag) for (let i = 14; i >= 0; i--) { const p = hand(t - i * .013); tr.push([p[0], p[1]]) } finger(x, y + (press ? 0 : Math.sin(t * 5) * 2), { press, rot: -1.05 * seg(t, 2.5, 2.8) * (1 - seg(t, T0.bite + .3, T0.bite + .5)), tr: drag ? tr : null }) }
   D.end(flash(t, [[T0.bite, 90], [T0.up, 110], [TB, 230]]));
 }

@@ -295,7 +295,7 @@ function draw(rt) {
   if (t > T0.clear - .1) at(DECK[1] - 20, () => { const c = NEWC(t); deck(c[0], c[1], { lean: 1.15, sc: .92, glow: t < T0.poof ? C.fa3 : 0 }) });
   // 散开：一个个翻着跟头回原位；红桃Q 翻回扣着的样子飞下桌歇着
   if (late) {
-    [[9, 0, 1], [11, 1, -1], [7, 2, -1]].forEach(([r, k, dir]) => { const a = T0.poof + k * .03, d = .4 + k * .035, q = seg(t, a, a + d), c = h1(r), o = HOME[r], y0 = 284 - k * 30, x = mix(123, o[0], q), y = mix(318, o[1], q), z = mix(318 - y0, 0, q) + Math.sin(q * Math.PI) * (60 + k * 14), u = t - a - d; if (q < 1) at(400, () => { shade(x, y, 10, .6); pin(kicker(c, (t * 24 | 0) % 6), x, y - z - 20, MX, 38, dir * E.lin(q) * TAU * (r === 11 ? 2 : 1), 1.08, 1.08) }); else at(o[1], () => { const s = 1 - .34 * damp(u) * (1 - seg(u, .08, .16)); guy(c, ...o, { t: tt, sc: 1.08, pose: 'hit', sy: s, sx: 2 - s }); dust(o[0], o[1], u, 20, 6) }) });
+    [[9, 0, 1], [11, 1, -1], [7, 2, -1]].forEach(([r, k, dir]) => { const a = T0.poof + k * .03, d = .4 + k * .035, q = seg(t, a, a + d), c = h1(r), o = HOME[r], y0 = 284 - k * 30, x = mix(123, o[0], q), y = mix(318, o[1], q), z = mix(318 - y0, 0, q) + Math.sin(q * Math.PI) * (60 + k * 14), u = t - a - d; if (q < 1) at(400, () => { shade(x, y, 10, .6); pin(kicker(c, (t * 24 | 0) % 6), x, y - z - 20, MX, 38, dir * E.lin(q) * TAU * (r === 11 ? 2 : 1), 1.08, 1.08) }); else at(o[1], () => { const s = 1 - .34 * damp(u) * (1 - seg(u, .08, .16)); guy(c, ...o, { t: tt, sc: 1.08, pose: 'hit', sy: s, sx: 2 - s }); if (r !== 7) dust(o[0], o[1], u * 2, 20, 6) }) });
     const q = seg(t, T0.poof + .02, T0.poof + .5); if (q < 1) at(423, () => card(QH, mix(123, 284, q), mix(190, 262, q * q) - Math.sin(q * Math.PI) * 30, { mid: 1, yaw: Math.PI + E.lin(q) * Math.PI * 5, roll: q * 3, back: 1, sc: 1.05, noshadow: 1 }));
   }
   flush();
@@ -338,7 +338,7 @@ function draw(rt) {
   if (t > T0.bite && t < T0.bite + .5) { const u = t - T0.bite; bits(P.x - 20, 286, u, 14, 31, [C.p2, C.wht, C.hl, C.he], 80, .5); D.burst(P.x - 22, 284, seg(u, 0, .22), 9, 5, 30, C.wht, .2, 1) } dust(P ? P.x : 0, 318, t - T0.out - .12, 40, 8);
   { const u = t - T0.clear; paper(SPC[0], SPC[1] - 20, u + .16, 60, 8, 150, 1.6); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + .4; coins(120 + Math.cos(a) * 72, 276 + Math.sin(a) * 52, u + .1 - k * .035, 6, 5 + k * 9, 30, 1) } wave(SPC[0], SPC[1], u + .03, .3, 250, ['wht', 'fa4', 'fa3'], 9) }
   { const u = t - T0.poof; if (u > -.02 && u < .66) { for (let i = 0; i < 22; i++) { const q = E.out(seg(u, 0, .4 + H(i * 7) * .16)), dx = [0, 26, -26, 44, -44][i % 5] + (H(i * 3) - .5) * 26, dy = (i / 22 - .5) * 196 + (H(i * 13) - .5) * 24; D.puff(120 + dx * (1 + q * .9), 226 + dy * (1 + q * .3) - q * 10, (20 + H(i) * 12) * (1 - q * .62), i % 3 ? C.wht : C.p1, Math.min(1, 1.25 * (1 - q)), 1) } D.burst(123, 236, seg(u, 0, .3), 12, 40, 118, C.fa4, .3, 1); bits(123, 230, u, 26, 40, [C.wht, C.fa4, C.hl], 130, .6) } }
-  { const u = t - T0.help; if (u > 0 && u < .4) { wave(LOST[0], LOST[1] - 8, u, .2, 34, ['wht', 'fa4'], 3); bits(LOST[0], LOST[1] - 14, u, 8, 52, [C.fa4, C.hl, C.wht], 46, .4) } const v = t - T0.put; dust(BX, BY, v, 20, 6) }
+  { const u = t - T0.help; if (u > 0 && u < .4) { wave(LOST[0], LOST[1] - 8, u, .2, 34, ['wht', 'fa4'], 3); bits(LOST[0], LOST[1] - 14, u, 8, 52, [C.fa4, C.hl, C.wht], 46, .4) } }
 
   // ---- 牌子和大字：同一刻只看一处；只有两样里挑一样的时候才亮两块 ----
   if (t > .08 && t < T0.pick[2] + .02) say(['红桃往一块叠'], BX, BY + 4, { up: -1, u: t - .08 });

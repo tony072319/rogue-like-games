@@ -215,7 +215,7 @@ function hand5(t, rt) {
 }
 
 // 后面那个数是几倍速：慢下来都是为了让人看清字
-const SLOW = [[T.th0, T.th1, .21], [T.word1 + .14, T.tap1 - .2, .5], [T.tap1 + .04, T.go1, .56], [T.p2 + .06, T.w2, .4], [T.word2 + .14, T.tap2 - .2, .46], [T.tap2 + .04, T.go2, .5]];
+const SLOW = [[T.th0, T.th1, .21], [T.word1 + .14, T.tap1 - .2, .5], [T.tap1 + .04, T.go1, .56], [T.p2 + .06, T.w2, .4], [MISS + .12, T.nd, .62], [T.word2 + .14, T.tap2 - .2, .46], [T.tap2 + .04, T.go2, .5]];
 const clk = clock([[T.bite + .005, .14], [T.go1 + .17, .13], [T.r2 + .03, .05], [T.go2 + .055, .11]], T.end, SLOW);
 const when = q => { let a = 0, b = clk.len; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (clk(m) < q) a = m; else b = m } return b }; // 画面里的时间 → 真时间
 const RB = when(T.bite), RT1 = when(T.tap1), RT2 = when(T.tap2), RW1 = when(T.word1), RW2 = when(T.word2);
@@ -252,7 +252,7 @@ function draw(rt) {
     // 甩完了晕：东倒西歪、眼冒金星，半秒才站稳
     { const q = t - MISS - i * .012, n = q - DIZ; if (q > 0 && n < .3) { const k = 1 - E.in(seg(q, DIZ - .16, DIZ)), s = q * 20 + i * 2.3; if (n < 0) { o.pose = 'stand'; o.rot = Math.sin(s) * .38 * k; x += Math.sin(s + .5) * 5 * k; o.sy = 1 - .06 * k * (1 + Math.sin(q * 27 + i)); for (let j = 0; j < 3; j++) { const e = q * 8.5 + j * TAU / 3 + i, X = x + o.rot * 40 + Math.cos(e) * 10, Y = y - 49 + Math.sin(e) * 5; if (Q.some((_, k) => { if (k === i) return 0; const p = pos(k, t); return Math.abs(X - p[0]) < 17 && Y > p[1] - 41 && Y < p[1] })) continue; at(y + (Math.sin(e) > 0 ? .3 : -.3), () => D.spr('spin_star', R(X), R(Y), { ax: 3.5, ay: 3.5, top: 1 })) } } else { o.sx = 1 - .16 * kick(n, 12) * Math.cos(n * 30); o.sy = 1 + .2 * kick(n, 12) * Math.cos(n * 30) } } }
     // 差一格：站进来的四张红桃描粉边；外头那张没描边，急得直蹦
-    if (i >= 4 && t > MISS + DIZ && t < T.lit2 && !lt) { if (top5) o.glow = C.wm3; else { const s = (t - MISS) * 15, q = seg(t, MISS + DIZ, MISS + DIZ + .1) * (1 - seg(t, T.nd, T.nd + .06)); x += (6 + Math.sin(s) * 3) * q; y += 4 * q; o.up = Math.abs(Math.sin(s)) * 3; o.rot = Math.sin(s) * .16 * q } }
+    if (i >= 4 && t > MISS + DIZ && t < T.lit2 && !lt) { if (top5) o.glow = C.wm3; else { if (say('one', rt)) o.glow = (rt * 7 | 0) % 2 ? C.wht : C.fa4; const s = (t - MISS) * 15, q = seg(t, MISS + DIZ, MISS + DIZ + .1) * (1 - seg(t, T.nd, T.nd + .06)); x += (6 + Math.sin(s) * 3) * q; y += 4 * q; o.up = Math.abs(Math.sin(s)) * 3; o.rot = Math.sin(s) * .16 * q } }
     if (lt) { o.map = 0; o.sc *= pop(lt, .32); o.glow = lt < .08 ? C.wht : i >= 4 && t > T.lit2 ? C.wm3 : C.fa4; o.pose = 'cheer'; o.up = lt < .28 ? Math.sin(lt / .28 * 3.14) * 11 : Math.abs(Math.sin((t * 2.3 + (i % 5) * .17) * 3.14)) * 3.5 }
     let gh = null; if (i < 5 && t > T.tap1 + .04 && t < T.home1 + .4) { const d = dash(i, i, t); x = d.x; y = d.y + (t < T.go1 ? dp : 0); o = { ...o, ...d, y: 0, up: d.up || 0, rot: d.rot || 0, map: 0 }; if (d.ghost) gh = d }
     if (i >= 4 && t > T.tap2 + .04 && t < T.go2 + .6) { const k = i - 4, e = E.out(seg(t, T.tap2 + .05, T.go2 - .02)), g = G2; if (g < 0) { o.sx = 1 + .18 * e; o.sy = 1 - .26 * e; o.rot = (k - 2 || .6) * -.12 * e; o.pose = 'hit'; o.up = 0 } else { const z = seg(g, .06, .36); o.up = g < .06 ? E.out(g / .06) * 15 : 15 + Math.sin(z * 3.14) * 13 - 15 * z * z; o.rot = (k - 2) * .13 * (1 - z) + (k < 2 ? -1 : 1) * E.io(z) * TAU; o.sy = 1 + .22 * kick(g, 8); o.sx = 1 - .1 * kick(g, 8); o.sc *= 1.08; o.pose = g < .3 ? 'cheer' : 'cut'; o.glow = g < .1 ? C.wht : g < .3 ? C.wm3 : 0; if (g > .36) { const n = g - .36; o.pose = 'cheer'; o.sx = 1 + .2 * kick(n, 12) * Math.cos(n * 34); o.sy = 1 - .24 * kick(n, 12) * Math.cos(n * 34) } } }
@@ -312,7 +312,7 @@ function draw(rt) {
   if (u = say('call', rt)) sign('点一下：冲！', TP[0] - 12, TP[1] + 18, 'l', u);
   if (u = say('rear', rt)) { const k = (f0 * N + CRAB) * 2, X = mix(S.buf[k], S.buf[k + N * 2], fu), Y = mix(S.buf[k + 1], S.buf[k + N * 2 + 1], fu); tag('后头来了！', X, cl(Y + 5, 346, 386), { up: -1, u: u + .06, c: 'wm3', edge: 'hl' }) }
   // 差一格：盘子边上的箭头指着往哪转
-  if (u = say('one', rt)) { if (t < T.lit2) { const s = Math.max(0, Math.sin(rt * 9)) * 7; bend(106 - s, 78 - s, 1.5, 'hl', 'wm3') } sign('再转一格！', 164, 332, 'l', u, 'wm3', 'hl') }
+  if (u = say('one', rt)) { if (t < T.lit2) { const s = Math.max(0, Math.sin(rt * 9)) * 7; bend(106 - s, 78 - s, 1.5, 'hl', 'wm3') } sign('就差红桃2，再转一格！', 164, 332, 'l', u, 'wm3', 'hl') }
   if (u = say('heal', rt)) sign('咬掉的养回来了', SPOT[0] + 48, SPOT[1] - 62, 'r', u);
   { const f = hand5(t, rt); finger(f.x, f.y, { press: f.press, tr: f.tr, sc: f.sc }) }
   D.end(flash(t, [[T.bite, 90], [T.tap1, 60], [T.go1, 230], [T.r2, 80], [FULL, 70], [T.word2, 90], [T.tap2, 60], [T.go2, 230]]));

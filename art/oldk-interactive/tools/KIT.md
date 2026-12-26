@@ -1,11 +1,11 @@
 # 画动画的零件说明（看这一份 + 样板 js/c_loop.js 就能动手）
 
-目录：/tmp/claude-0/s/764275181609/scratchpad/play/ 。每段动画一个文件 `js/c_<名>.js`，末尾登记 `(root.Clips = root.Clips || {}).<名> = { len, draw }`。
+动画在 `../js/`，工具就在这个文件夹。每段动画一个文件 `js/c_<名>.js`，末尾登记 `(root.Clips = root.Clips || {}).<名> = { len, draw }`。
 `draw(rt)`：rt 是这一遍循环里过了几秒（0 到 len），画出那一刻的整张画面。**必须是纯函数**：不记上一帧，跳着看、倒着看都对。要“算着走”的东西用 record / swarm 先算好存下来。
 画布 240×424（竖屏手机），x 往右、y 往下。画法是像素画：所有东西都落在这 240×424 个格子里。
 
 ## 看效果
-`node strip.js <名> <每行几张> <每张多宽> t1 t2 t3 …`（在 play 目录里跑）→ 出图 `out/<名>.png`，用 Read 打开看。
+`node strip.js <名> <每行几张> <每张多宽> t1 t2 t3 …`（在 tools 文件夹里跑）→ 出图 `out/<名>.png`，用 Read 打开看。
 宽 240＝原大小，480＝放大两倍（看细节），160～200＝一次看很多张。不写时间就平均取 12 张。会自动把你文件里的中文字备好。会打印一共多长、每帧多少毫秒、报错。
 可用 `OUT=别的名 node strip.js …` 存成 out/别的名.png。
 
@@ -37,7 +37,7 @@ function draw(rt) {
   o：`t`（一定要传，会呼吸），`ph` 错开，`walk:3.4` 走路（一颠一颠），`pose`: stand 站 / hit 举着刀 / cut 砍下去 / cheer 举手 / none 不带胳膊，`sc`，`rot` 歪，`sx sy` 压扁拉长，`up` 离地，`lean yaw`，`glow:C.fa3` 描光，`dim:1` 睡着变暗，`mono`，`melt`，`top`，`noshadow`。
 - `finger(x, y, { press: 0..1, tr: [[x,y],…], rot, melt })` 手指，指尖在 (x,y)；tr 是拖出来的白尾巴（旧的在前）。
 
-## 怪。k＝'worm' 蛀虫 / 'fire' 火苗 / 'ink' 墨鱼 / 'moth' 飞蛾（会飞）/ 'crab' 大剪刀蟹（怪王，大约 70 宽 50 高）/ 'hermit' 寄居蟹（背上另外画一张扣着的小牌，看 c_loop.js）
+## 怪。k＝'worm' 蛀虫 / 'fire' 火苗 / 'ink' 墨鱼 / 'moth' 飞蛾（会飞）/ 'crab' 大剪刀蟹（大约 70 宽 50 高）/ 'hermit' 寄居蟹（背上另外画一张扣着的小牌，看 c_loop.js）
 - `mob(k, x, y, { t, ph, mad:1, flip, sc, up, seed })` 活的。死的：再加 `u`＝死了几秒，`die`: 'pop' 炸开 / 'fly' 打飞（dir 往哪、v 多快、dur）/ 'flat' 压扁贴地 / 'burn' 烧没 / 'cut' 两半。u<0 就当还活着。
 - `F.cat(f)` 大橘猫的头（精灵名，148×108，f：0 睁眼 1 眯眼 2 张嘴），`F.paw(f)` 猫爪子（50×86，f=1 伸爪，爪尖朝下，ax 25 ay 86），用 `D.spr(名, x, y, { ax, ay, rot, sc })` 画。
 - `swarm({ n, dur, spawn(i)→{k,x,y,ph}, goal(t,i,m)→[x,y], speed(t,i,m)→每秒像素, gap, walls(t)→[[x,y,半径]], kill(t,i,x,y,m) })` 一大群怪自己互相挤着走，返回 S；`S(t)` → 每只 `{ i, k, ph, x, y, flip, dead(几秒死的，0＝活着), m }`。60～130 只。dur 别超过 6 秒（算得久）。

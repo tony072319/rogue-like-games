@@ -4,7 +4,6 @@
 <meta name="claude:search" content="像素小游戏《老K别死》打怪的六种打法：绕、叠、推、夹、转、砸。每种一段自动循环的像素动画：扑克牌站起来当兵，手指一直在动，凑成牌型清掉一大片怪。最后是六种怪怎么祸害牌，和六样能往里加的料。只能看，不能玩。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#14101e;--ink:#fff8e4;--dim:#d8cbd8;--gold:#ffb62e;--red:#c9282c}
 *{box-sizing:border-box;min-width:0}
@@ -13,11 +12,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "PingFang SC",
 .wrap{max-width:1000px;margin:0 auto;padding:0 14px}
 header{padding:20px 0 14px;text-align:center}
 h1{margin:0 0 8px;line-height:0}h1 img{width:236px;height:74px}
-header p{margin:0 auto;max-width:26em}
-.pick{position:sticky;top:0;z-index:2;background:#14101ef2;border-block:2px solid #3b2d48}
+header p{margin:0 auto;max-width:26em;text-wrap:balance}
+.pick{position:sticky;top:0;z-index:2;background:#14101e;border-block:2px solid #3b2d48}
 .pick .wrap{display:flex;justify-content:center;gap:4px;padding:6px 8px}
 .pick a{flex:0 1 58px;height:46px;display:grid;place-items:center;font:400 27px/1 "ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;color:var(--ink);text-decoration:none;border:2px solid transparent;border-radius:6px}
 .pick a[aria-current]{background:var(--red);border-color:var(--gold);color:#fff0a0}
+.hands{margin:0;padding:16px 0 20px;text-align:center}
+.hands img{display:block;width:min(552px,100%);height:auto;margin:0 auto 10px}
+.hands figcaption{margin:0 auto;max-width:27em;color:var(--dim);font-size:15px}.hands span{display:inline-block}
 .play{background:linear-gradient(var(--f1),var(--f2));padding:22px 0 30px;border-bottom:2px solid #14101e}
 .play .wrap{display:grid;gap:14px;justify-items:center}
 .stage{position:relative;line-height:0;cursor:pointer;border:0;padding:0;background:none;display:block}
@@ -55,38 +57,40 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 <a href="#rao">绕</a><a href="#die">叠</a><a href="#tui">推</a><a href="#jia">夹</a><a href="#zhuan">转</a><a href="#za">砸</a>
 </div></nav>
 <main>
+<figure class="hands"><div class="wrap"><img src="img/hands.png" alt="牌型从小到大：一对、两对、三条、顺子、同花、葫芦、四条、同花顺" width="1104" height="360">
+<figcaption><span>牌型从小到大，越往后打得越狠。</span><span>顺子要五张连着，</span><span>同花要五张一个花色，</span><span>两样都占就是同花顺。</span></figcaption></div></figure>
 <section class="play" id="rao" style="--f1:#17513b;--f2:#0f3a2b"><div class="wrap">
 <button class="stage" aria-label="绕：停一下，或者接着放"><canvas data-clip="loop" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-rao.png" alt="绕">咬尾巴</h2>
-<p>拖着老K 到处跑，后面跟着一串牌兵。老K 咬住自己队里的谁，圈就合到谁，圈里的怪全炸。</p>
-<dl><div><dt>动脑</dt><dd>圈上五张凑成什么牌型，炸得就有多狠。咬近的来得及，再跑远点牌更大，可尾巴正被啃。</dd></div>
+<p>拖着老⁠K 到处跑，后面跟着一串牌兵。老⁠K 咬住自己队里的谁，圈就合到谁。按住勒紧，一松手，圈里的怪全炸；牌型够大，圈外的也掀飞。</p>
+<dl><div><dt>动脑</dt><dd>圈上五张的牌型越大，炸得越狠。咬近的马上就能炸；多跑两步咬尾巴，牌更大，可尾巴正被虫子啃。</dd></div>
 <div><dt>碰运气</dt><dd>有的怪背着一张扣着的牌。圈住它当场翻开，算进这一手，打完还归你。</dd></div></dl></div>
 </div></section>
 <section class="play" id="die" style="--f1:#3a1f52;--f2:#251238"><div class="wrap">
 <button class="stage" aria-label="叠：停一下，或者接着放"><canvas data-clip="stack" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-die.png" alt="叠">叠巨人</h2>
-<p>抓起一个兵，摞到另一个头上。摞够五张凑成牌型，就并成一个巨人，拿大脚踩怪。</p>
-<dl><div><dt>动脑</dt><dd>挨打从脚底那张先掉，谁垫底得想好。护着老K 的那个正好能凑上，拿不拿？</dd></div>
+<p>抓起一个兵，摞到另一个头上。摞够五张凑成牌型，就并成一个巨人：点哪儿踩哪儿，画个圈就抡一圈刀。</p>
+<dl><div><dt>动脑</dt><dd>挨打从脚底那张先掉，谁垫底得想好。护着老⁠K 的那个正好能凑上，拿不拿？</dd></div>
 <div><dt>碰运气</dt><dd>扣着的牌也能往头顶上拍。拍下去才知道是啥，凑不上就塌。</dd></div></dl></div>
 </div></section>
 <section class="play" id="tui" style="--f1:#1b2f68;--f2:#101c44"><div class="wrap">
 <button class="stage" aria-label="推：停一下，或者接着放"><canvas data-clip="push" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-tui.png" alt="推">推倒一片</h2>
 <p>牌一张张立好，推倒头一张，后面全跟着倒，一路压怪，最后一张砸得最狠。手一抹，又都站起来。</p>
-<dl><div><dt>动脑</dt><dd>最后那张立在哪儿：去砸大螃蟹，还是去救老K？</dd></div>
+<dl><div><dt>动脑</dt><dd>最后那张立在哪儿：去砸剪刀蟹，还是去救老⁠K？</dd></div>
 <div><dt>碰运气</dt><dd>怪和大橘猫也会碰倒你的牌。歪打正着，白赚一次。</dd></div></dl></div>
 </div></section>
 <section class="play" id="jia" style="--f1:#5a2d18;--f2:#37190f"><div class="wrap">
 <button class="stage" aria-label="夹：停一下，或者接着放"><canvas data-clip="snap" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-jia.png" alt="夹">一合夹扁</h2>
 <p>手里的牌留着缝，怪往缝里钻。等挤满了，手指一抹，啪，全夹成纸片。</p>
-<dl><div><dt>动脑</dt><dd>合早了夹得少，合晚了牌被啃烂，还漏怪。挨着的五张还得理成牌型，老K 夹在里头要先抽走。</dd></div>
-<div><dt>碰运气</dt><dd>合完手里少了牌，得现摸。慢慢搓开一点看，差的那张来没来？（动画里没演这一下）</dd></div></dl></div>
+<dl><div><dt>动脑</dt><dd>合早了夹得少，合晚了牌被啃烂，还漏怪。挨着的五张还得理成牌型，老⁠K 夹在里头要先抽走。</dd></div>
+<div><dt>碰运气</dt><dd>哪张真被啃没了，就得现摸一张补上。慢慢搓开一点看，差的那张来没来？（动画里没演摸牌）</dd></div></dl></div>
 </div></section>
 <section class="play" id="zhuan" style="--f1:#0f4650;--f2:#092c34"><div class="wrap">
 <button class="stage" aria-label="转：停一下，或者接着放"><canvas data-clip="spin" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-zhuan.png" alt="转">转着打</h2>
-<p>老K 站中间，一圈兵围着他，手指拨着整圈转。转到前头的五个出手，也是他们挨咬。</p>
+<p>老⁠K 站中间，一圈兵围着他，手指拨着整圈转。转到前头的五个出手，也是他们挨咬。</p>
 <dl><div><dt>动脑</dt><dd>点数就是血，挨一口掉一点。快死的转到后头歇着，换谁顶上？怪从后面来，也得转过去接。</dd></div>
 <div><dt>碰运气</dt><dd>挨咬也不全是坏事。6 被咬成 5，正好凑成顺子。</dd></div></dl></div>
 </div></section>
@@ -94,13 +98,13 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 <button class="stage" aria-label="砸：停一下，或者接着放"><canvas data-clip="slam" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2><img src="img/v-za.png" alt="砸">不看就砸</h2>
 <p>抓起一张扣着的牌，往怪堆里砸。砸在谁旁边，就跟谁凑成一手。</p>
-<dl><div><dt>动脑</dt><dd>先掀一角看看，稳，可劲小一半。砸哪儿也要挑，旁边得有能凑上的。</dd></div>
+<dl><div><dt>动脑</dt><dd>先掀一角看看，稳是稳，劲小一半。砸哪儿也要挑，旁边得有能凑上的。</dd></div>
 <div><dt>碰运气</dt><dd>不看就砸，凑上了翻倍，没凑上白砸。</dd></div></dl></div>
 </div></section>
 <section class="play" id="guai" style="--f1:#2b2740;--f2:#1b1829"><div class="wrap">
 <button class="stage" aria-label="六种怪：停一下，或者接着放"><canvas data-clip="foes" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
 <div class="say"><h2>怪也换了一批</h2>
-<p>都是专门祸害纸牌的，它们动你的牌，你的手得赶紧去救。头目是死人堆：你死了谁，它身上就多谁，伸手能把人拽回来。六种打法都用得上。</p></div>
+<p>都是专门祸害纸牌的，它们动你的牌，你得赶紧动手去救。满地爬的粉虫子是蛀虫，咬一口掉一点。头目是死人堆：死了谁，它身上就多谁，伸手能把人拽回来。六种打法都用得上。</p></div>
 </div></section>
 <section class="play" id="liao" style="--f1:#1d5a44;--f2:#123829"><div class="wrap">
 <button class="stage" aria-label="还能加的料：停一下，或者接着放"><canvas data-clip="more" width="240" height="424"></canvas><i hidden>点一下接着放</i></button>
@@ -115,4 +119,5 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 <script src="js/art.js"></script><script src="js/draw.js"></script><script src="js/soldier.js"></script><script src="js/tiles.js"></script><script src="js/army.js"></script><script src="js/bigcard.js"></script><script src="js/word.js"></script><script src="js/foe.js"></script><script src="js/kit.js"></script>
 <script src="js/c_loop.js"></script><script src="js/c_stack.js"></script><script src="js/c_push.js"></script><script src="js/c_snap.js"></script><script src="js/c_spin.js"></script><script src="js/c_slam.js"></script><script src="js/c_foes.js"></script>
 <script src="js/page.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap">
 </body></html>

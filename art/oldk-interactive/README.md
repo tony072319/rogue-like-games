@@ -16,6 +16,7 @@
 
 - `six.png`：六种打法各一格，拼在一张图上，发给人看用的（`tools/poster.js` 画的）。
 - `index.html`、`js/page.js`：网页。看到哪段放哪段，点一下停，再点接着放。
+- `img/hands.png`：开头那张牌型表，八种从小到大（`tools/hands.js` 画的）。
 - `js/kit.js`：共用零件（能倒能翻的牌、牌兵、怪潮、炸、手指、牌子、大字、停顿和慢动作），怎么用见 `tools/KIT.md`。
 - `js/foe.js`：怪。`js/draw.js`、`soldier.js`、`tiles.js`、`army.js`、`bigcard.js`、`word.js`：画图的底子，从 `art/oldk-newplay` 接着用的。
 - `js/art.js` 是烤出来的，别手改。改完动画要重新烤。
