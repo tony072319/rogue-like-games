@@ -134,6 +134,7 @@
 
 - 会往后想的几乎不挨咬，一局丢二十来张牌，差不多全是自己打光的。虫子得更凶，“别死”才揪心。
 - 从“看见能凑就帮一把”到“往后想两三步”，难度跳得太陡，中间得垫几级。
+- 边打边凑，来得及想吗？让会往后想的那个慢下来试：步步都能动，过 100%；隔一步才动一下，过 70%；隔两步才动，只剩 14%。快了就不是动脑，是拼手速。《Paw & Cards》也有玩家抱怨忙着躲怪、顾不上想牌型，多半只凑得出一对或同花。虫子爬一步，得留够想一下的工夫。留多久，得拿真人试。
 - 手机上五张牌的点数一直在变，看不过来。打算这样：差一下就能凑成的那张，头顶亮出“打一下，成顺子”；差两下以上的不提示，留给会玩的人。
 - 四个老K 平时坐后头，一个都不剩就输。能不能叫上前排拼一把，还没跑过。
 - 把小牌喂成老K，然后呢？试过让他自动坐到后头多顶一条命，反倒坏事：最能打的兵都走了，虫子多四成时，打穿的机会从 92% 掉到 73%。改成后头空了椅子才让他坐，又用不上：老K 一开始丢，当拨就垮了。
@@ -169,10 +170,26 @@
 
 ## 像谁
 
-没搜到一模一样的（有几页打不开，只看到搜索摘要，不敢说没有）。“命就是子弹”不新鲜，没见过的是“打一下牌就变小，牌型跟着变”。
+12 月 26 日把商店页面和预告片一款款打开查过，没有装来玩；分数和条数都是那天看到的。
+**没找到一样的**：自己的牌打一下小一级，变成另一张，牌型当场跟着变。敢说的只到这儿，不敢说没有。
 
-- [Regicide](https://gamerules.com/rules/regicide/)：拿普通扑克牌打 J Q K，点数又攻又守，可牌是整张用掉，不会 8 变 7。
-- [Read em'n'Reap](https://audaxxy.itch.io/reademandreap)：把牌上的花色符号打掉来凑牌型。想法最近，动手前得亲自玩一遍。
-- [Dead Man's Hand](https://c0r1ex.itch.io/dead-mans-hand)：西部枪战凑牌型，弃牌换子弹。
-- [Dice Knight](https://store.steampowered.com/app/1615890)：命是骰子，枪里打的也是骰子。
-- [Health is AMMO](https://moorty-perepa.itch.io/health-is-ammo)：开枪就掉血的小游戏。
+**拿牌型打怪的，这两个月扎堆了**，都还没火：
+
+- [Cold Hand](https://apps.apple.com/us/app/cold-hand-poker-tower-defense/id6816689267)（手机，10 月 20 日）：口号就是“每张牌都是一个兵”。五张牌站在墙后头开炮，凑成牌型加倍打；一回合一回合来，挨打的是墙，点数不掉。
+- [5 Card Mayhem](https://apps.apple.com/us/app/5-card-mayhem/id6826998472)（手机，11 月 5 日）：手指把牌往上甩，点数就是力气。它的牌越用越强。
+- [Ace Slash](https://apps.apple.com/us/app/ace-slash-card-roguelike/id6830774839)（手机，11 月 6 日）：八张里挑五张，牌型决定打到谁。一回合一回合来。
+- [Poker Blade](https://apps.apple.com/us/app/poker-blade/id6840861932)（手机，12 月初）：凑五张换一把剑，牌自己不上场。
+- 电脑上还有[愿你拿一手同花顺](https://store.steampowered.com/app/4034510)（试玩版）和 [Paw & Cards](https://store.steampowered.com/app/4386110)：都是边躲边凑，牌面不变。
+
+**“打一下少一点”也有人做过，只是没连上牌型**：
+
+- [Pixel Flow](https://apps.apple.com/app/id6751056652)（手机，美国十八万多条评分）：小猪头上的数就是能打几下，打一下少一，打光就退场。它认颜色不认数，40 变 39 还是那只猪。
+- [Cardborne](https://store.steampowered.com/app/4146480)（电脑，10 月 29 日先行版）：离得最近。花一下能把怪削掉一点，K 当场变成 Q。可变的是怪；自己的牌面从头到尾不动，牌型是拿打死的怪凑的。
+- [Regicide](https://gamerules.com/rules/regicide/)：拿普通扑克打 J Q K，点数又攻又守，牌是整张用掉，不会 8 变 7。
+
+**还没看清的**，网页不让程序进，得真人用浏览器打开看：
+
+- [Read em'n'Reap](https://audaxxy.itch.io/reademandreap)：听说是把牌上的花色符号打掉来凑牌型。动手前一定得亲自玩一遍，就看一件事：打掉一个符号，8 会不会变成 7。
+- [Dead Man's Hand](https://c0r1ex.itch.io/dead-mans-hand)、[Health is AMMO](https://moorty-perepa.itch.io/health-is-ammo)：一个是挨打丢牌、扔牌换子弹，一个是开枪就掉血，都是听搜索摘要说的。
+
+**所以亮相的时候**，别拿“同花顺清屏”打头，会淹在那一堆里。该亮别人没有的那一下：9 打一下，当场变成 8，旁边那张 8 立刻跟他站到一起。
