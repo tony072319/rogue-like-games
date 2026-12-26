@@ -1,5 +1,6 @@
 // 前排 ♥9 ♦8 ♣7 ♠9 ♥5：放手让一对自己打，还是憋着叫 ♠9 连打三下凑成顺子。三种来敌各试 400 回。
 // 编译：g++ -O2 -fopenmp -o two_ways two_ways.cpp，直接跑
+// 这里的虫子还是咬了不走的老算法。换成咬一口就跑重跑过，数一个没变：这三场里虫子一口都没咬着。
 #include <bits/stdc++.h>
 using namespace std;
 struct Card{ int s,p,o; }; struct Mon{ float hp,y,v; int eat; };

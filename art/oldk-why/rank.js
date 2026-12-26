@@ -75,4 +75,5 @@ function draw() {
   D.end();
 }
 (root.Clips = root.Clips || {}).rank = { len: 1, draw, tall: TALL };
+root.Rank = { face, bare, man, shot, say, knot, bug, pop, box, spot, W, Hh }; // 给 steal.js 用
 })(window);
