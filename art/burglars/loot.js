@@ -1,0 +1,23 @@
+// Treasures. All drawn by hand for this game.
+(function (root) {
+const P = root.Pen, O = '#1a1026';
+const G = { o: O, y: '#ffd23f', Y: '#fff0a0', h: '#c88a1c', d: '#8f5a14', r: '#e0484e', R: '#ff8a80', b: '#4a7ae0', B: '#8fc0ff', c: '#4fc0ff', w: '#ffffff', W: '#eef6ff', g: '#4cc083', G: '#1f7a56', p: '#8a5fd0', n: '#8f5a2c', N: '#b8783c', m: '#5a3420', s: '#8d99b6', S: '#d8deec', k: '#120a1c', q: '#f4a0ac', Q: '#d8707e', t: '#f0d8b0' };
+const L = {
+ crown: ['...oo......oo...', '..oyyo.oo.oyyo..', '..oyyooyyooyyo..', '...oo.oyyo.oo...', '.oo...oyyo...oo.', '.oyo.oyyyyo.oyo.', '.oyyoyyYYyyoyyo.', '.oyyyyYyyYyyyyo.', '.oyrryyyyyyrryo.', '.oyrryybbyyrryo.', '.oyyyyybbyyyyyo.', '.oYYYYYYYYYYYYo.', '.oyyyyyyyyyyyyo.', '.ohhhhhhhhhhhho.', '..oooooooooooo..'],
+ globe: ['....oooooo....', '..ooWWWWWWoo..', '.oWWwWWWWwWWo.', '.oWwWWGWWWWWo.', 'oWWWWGGGWWwWWo', 'oWwWGGgGGWWWWo', 'oWWWWGGGWWWwWo', 'oWWWGGgGGWWWWo', 'oWwGGGGGGGWWWo', '.owwwwNNwwwwo.', '.owwwwwwwwwwo.', '..oooooooooo..', '.onnNNNNNNnno.', '.onnnnnnnnnno.', '.oooooooooooo.'],
+ cuckoo: ['......oo......', '.....oNNo.....', '...ooNNNNoo...', '..oNNNooNNNo..', '.oNNNoyBoNNNo.', 'oNNNNoooooNNNo', '.onnnnnnnnnno.', '.onnowwwwonno.', '.onowwkwwwono.', '.onowwkkwwono.', '.onowwwwwwono.', '.onnowwwwonno.', '.onnnooooonno.', '..oooooooooo..', '...o..o...o...', '...o..o...o...', '..oyo.o..oyo..', '..oyo.o..oyo..', '...o.oyo..o...', '......o.......'],
+ fish: ['....................', '.......oooooo.......', 'oo...oobbbbbboo...oo', 'obo.obbBBBBBBbbo.obo', 'obbobbBBwkBBBBbbobbo', '.obbbBBBkkBBBBBbbbo.', '.obbBBBBBBBBBbbbbbo.', 'obbobWWWWWWWWbbbobbo', 'obo.oWWWWWWWWoo..obo', 'oo...oooooooo.....oo', '..oooooooooooooooo..', '..oNNNNNNNNNNNNNNo..', '..onnnnnnnnnnnnnno..', '..oooooooooooooooo..'],
+ gnome: ['......o.....', '.....oro....', '....orro....', '....orrro...', '...orrRro...', '..orrrRrro..', '.oooooooooo.', '..otktkto...', '..ottqtto...', '.owwwwwwwo..', '.owwwwwwwo..', '..owwwwwo...', '..obwwwbo...', '.obbbwbbbo..', '.otbbbbbto..', '..oyyyyyo...', '..obbobbo...', '..okkokko...', '..ooooooo...'],
+ gold: ['....oooooooooo..', '...oYYYYYYYYYo..', '..oYyyyyyyyyyho.', '.oYyyyyyyyyyyhho', '.ooooooooooooho.', '.oyyyyyyyyyyyho.', '.oyyhhhhhhyyyo..', '.oyyyyyyyyyyyo..', '.ooooooooooooo..'],
+ music: ['.....oqqo.......', '....oqqqqo......', '.....otto.......', '....owwwwo......', '...owwwwwwo.....', '.....otto.......', '.oooooooooooooo.', '.oppppppppppppo.', '.opyyppyyppyypo.', '.oppppppppppppooo', '.opyyppyyppyypoSo', '.oppppppppppppooo', '.oooooooooooooo.', '..oo........oo..'],
+ egg: ['....oooo....', '...oyYYyo...', '..oyYYyyyo..', '..oyYyyyyo..', '.oyyyyyyyyo.', '.oyyyyyyyyo.', 'oyyyyyyyyyho', 'oyyyyyyyyhho', 'oyyyyyyyyhho', '.oyyyyyhhho.', '.ohhhhhhhho.', '..oooooooo..'],
+ necklace: ['.oo........oo.', 'oWwo......owWo', 'oWWo......oWWo', '.oo........oo.', 'oWwo......owWo', 'oWWo......oWWo', '.ooo......ooo.', '.oWwo....owWo.', '.oWWooooooWWo.', '..oooWwWwooo..', '....oWWWWo....', '.....oooo.....', '.....occo.....', '....occcco....', '.....occo.....', '......oo......'],
+ paint: ['oooooooooooooooooooo', 'oyyyyyyyyyyyyyyyyyyo', 'oyhhhhhhhhhhhhhhhhyo', 'oyhBBBBBBBBBBwwBBhyo', 'oyhBBwwBBBBBwwwwBhyo', 'oyhBwwwwBBBBBBBBBhyo', 'oyhBBBBBBBoBBoBBBhyo', 'oyhBBBBBBoqooqoBBhyo', 'oyhggBBBBoqqqqoBBhyo', 'oyhggggBBokqqkoBBhyo', 'oyhgGgggBoqQQqogghyo', 'oyhGgggGgoqqqqogghyo', 'oyhggGggggooooggGhyo', 'oyhhhhhhhhhhhhhhhhyo', 'oyyyyyyyyyyyyyyyyyyo', 'oooooooooooooooooooo'],
+ trophy: ['..oooooooooo..', 'oooYyyyyyyhooo', 'oyoYyyyyyyhoyo', 'oyoYyyrryyhoyo', 'oyoYyyrryyhoyo', '.ooyyyyyyyhoo.', '...oyyyyyho...', '....oyyyho....', '.....oyho.....', '.....oyho.....', '....oyyyho....', '...oooooooo...', '...onnnnnno...', '...oooooooo...'],
+ candle: ['..o....o....o..', '.oyo..oyo..oyo.', '.oro..oro..oro.', '..o....o....o..', '.oWo..oWo..oWo.', '.oWo..oWo..oWo.', '.oWo..oWo..oWo.', 'oyyyo.oyo.oyyyo', '.oyyooyyyooyyo.', '..oyyyyYyyyyo..', '...oooyyyooo...', '.....oyyyo.....', '......oyo......', '......oyo......', '....ooyyyoo....', '...oyyyyyyyo...', '...ooooooooo...'],
+ bear: ['..ooo.....ooo..', '.oNNNo...oNNNo.', '.oNtNoooooNtNo.', '..oNNNNNNNNNo..', '..oNNkNNNkNNo..', '..oNNNtttNNNo..', '..oNNNtktNNNo..', '...oNNtttNNo...', '..oorrrrrrroo..', '.oNNoNNNNNoNNo.', '.oNNNNtttNNNNo.', '..ooNtttttNoo..', '...oNtttttNo...', '..oNNNtttNNNo..', '..oNNNoooNNNo..', '..oooo...oooo..'],
+};
+P.LOOT = Object.keys(L);
+P.loot = (n, x, y, o = {}) => { const r = L[n], z = o.z || 1, w = Math.max(...r.map(s => s.length)); P.art(r, Math.round(x - w * z / 2), Math.round(y - r.length * z), o.mono ? Object.fromEntries(Object.keys(G).map(k => [k, o.mono])) : G, { z, flip: o.flip }) }; // (x,y) bottom middle
+P.lootsize = n => [Math.max(...L[n].map(s => s.length)), L[n].length];
+})(window);

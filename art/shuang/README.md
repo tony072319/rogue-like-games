@@ -1,5 +1,7 @@
 # 爽的那一秒：三个点子各一段动图
 
+> **已放下。** 作者看完的原话：“感觉这些规则都太简单、太浅了”“Look up the games on Steam. Look up the overwhelming positive games. Just copy them.”。下面留作记录，不再往下做。接着想的在 `reports/2026-12-31-what-steam-players-love.md`。
+
 作者 12 月 28 日说：“感觉都不行 没有真正的爽点 简单 易上手 随机 和游戏深度 你先思考几个点子”。
 这里每个点子只画爽的那几秒，再接上过关挑东西，循环着看。都不是游戏，点不动。
 
