@@ -1,7 +1,7 @@
 # Not a Squeak (别吱声): pictures only, nothing here can be played
 
 Five tiny thieves are five dice. They rob a giant's house while the cat sleeps. Whoever picks up a treasure rolls the treasure from then on.
-The idea, the rules and where they come from: `reports/2026-12-31-what-steam-players-love.md`.
+The idea, the rules and where they come from: `reports/2026-12-31-what-steam-players-love.md`. The rules in Chinese: `reports/2026-12-31-别吱声-怎么玩.md`.
 
 | File | What it shows |
 |---|---|
@@ -13,7 +13,10 @@ The idea, the rules and where they come from: `reports/2026-12-31-what-steam-pla
 | `plenty.png` | How many pieces there would be: 12 animals, 24 treasures, 30 sides |
 | `poster.png` | The idea in one picture |
 
+`turn-zh.gif`, `treasures-zh.png`, `sell-zh.png` and `house-map-zh.png` are the same pictures with Chinese words.
+
 Draw them again with `node draw.js turn turn.gif 3` or `node draw.js sell sell.png 4`.
+For the Chinese ones put `ZH=1` in front and end the name in `-zh`: `ZH=1 node draw.js turn turn-zh.gif 3`. The words are in `zh.js`.
 `node draw.js turn look.png 2 0,60,120` puts only those frames side by side. The program warns when a text does not fit.
 
 - `draw.js` loads the parts and draws one scene. The pen and the small letters come from `../no-fight`, some furniture and treasures from `../shuang` and `../burglars`, so keep those folders.

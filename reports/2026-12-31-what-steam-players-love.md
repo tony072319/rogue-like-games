@@ -2,6 +2,8 @@
 
 31 December 2026. Your message: "What type of games will customer like? Look up the games on Steam. Look up the overwhelming positive games. Just copy them."
 
+游戏怎么玩，有一份中文的：[《别吱声》是什么，怎么玩](2026-12-31-别吱声-怎么玩.md)。
+
 **The short version**
 
 1. Of the types I compared, players love **cute, cozy and cat** games most. **Random runs where you build something up** keep them for a long time: about 30 hours, against 3 to 9 for the cute ones. (Survival and base building get even more hours, but far fewer of those games are loved.) Few games do both.
@@ -164,7 +166,7 @@ Three weeks of four nights, Thursday to Sunday. The Sunday night is a big one, a
 
 1. **The music box** with a silver bell inside. It plays while you carry it, and nothing can hush it.
 2. **The ribbon.** It is so long that two animals must carry it, and both roll the ribbon.
-3. **Her.** The whole night happens on her back, from the tail to the neck. Every blank you leave on the table tickles her. At the neck you hang the bell on her: you stick it on *her* die, over one of her eyes. Then you run.
+3. **Her.** The whole night happens on her back, from the tail to the neck. Every blank you leave on the table tickles her: 1 noise. At the neck you hang the bell on her: you stick it on *her* die, over one of her eyes. Then you run.
 
 Win, and the next cat has one nastier side. She has nine lives, so there are nine levels.
 

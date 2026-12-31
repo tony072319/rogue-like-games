@@ -16,7 +16,7 @@ function house(P) {
   R.forEach((row, r) => row.forEach((n, c) => room(P, X(c), Y(r), n)));
   // under the floor: home
   P.rect(0, 212, 180, 50, '#3a241e'); P.rect(0, 212, 180, 1, O); for (let k = 0; k < 60; k++) P.rect(P.hs(k + 4) * 180, 214 + P.hs(k + 40) * 46, 2 + P.hs(k) * 3, 1, k % 2 ? '#2c1a18' : '#543630');
-  P.blob(44, 219, 92, 38, (i, j) => j > 22 ? true : ((i - 46) / 46) ** 2 + ((j - 22) / 22) ** 2 <= 1, (i, j) => j > 35 ? '#6a4028' : '#5a3a4a', O); P.halo(90, 240, 40, '#ffb85a', .6, .6); ['mouse', 'cricket', 'bat', 'hamster', 'frog'].forEach((n, k) => P.pal(n, [56, 128, 91, 73, 110][k], 256, { flip: k === 1 || k === 4 })); P.text('HOME', 10, 232, '#ffd8a0', O);
+  P.blob(44, 219, 92, 38, (i, j) => j > 22 ? true : ((i - 46) / 46) ** 2 + ((j - 22) / 22) ** 2 <= 1, (i, j) => j > 35 ? '#6a4028' : '#5a3a4a', O); P.halo(90, 240, 40, '#ffb85a', .6, .6); ['mouse', 'cricket', 'bat', 'hamster', 'frog'].forEach((n, k) => P.pal(n, [56, 128, 91, 73, 110][k], 256, { flip: k === 1 || k === 4 })); P.text(window.ZH_ON ? '家' : 'HOME', 10, 232, '#ffd8a0', O);
   // the ways up inside the walls: dots, the chosen ones bright
   const up = (x0, y0, x1, y1, on) => { const n = Math.round(Math.hypot(x1 - x0, y1 - y0) / 5); for (let k = 0; k <= n; k++) { const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n; P.rect(x - 2, y - 1, 4, 3, O); P.rect(x - 1, y, 2, 1, on ? '#ffe066' : '#e8d8c0') } }, cx = c => X(c) + W / 2;
   up(90, 224, cx(0), 212, 1); up(90, 224, cx(1), 212, 1); up(90, 224, cx(2), 212, 1);
@@ -39,5 +39,5 @@ function room(P, x, y, n) {
 function info(P, y) {
   P.rect(0, y, 180, 58, '#1f1a3c'); P.rect(0, y, 180, 1, O); P.rect(0, y + 1, 180, 1, '#4a4478');
   P.text('KITCHEN', 6, y + 1, '#ffe066', O); P.text('6 stops', 174, y + 1, '#a8a0dc', null, { al: 1 }); P.text('Food sells double tonight.', 6, y + 14, '#d8d0ff', null);
-  P.rect(5, y + 31, 124, 23, O); P.rect(6, y + 32, 122, 21, '#4a2438'); P.text('Sunday: THE RIBBON', 9, y + 30, '#ffb0a0', null, { max: 127 }); P.text('needs two to carry', 9, y + 41, '#ffd8c8', null, { max: 127 }); P.btn('GO', 134, y + 32, 40, 19, '#3f9a5e');
+  const h = window.ZH_ON ? 2 : 0; P.rect(5, y + 31 - h, 124, 23 + h, O); P.rect(6, y + 32 - h, 122, 21 + h, '#4a2438'); P.text('Sunday: THE RIBBON', 9, y + 30 - h, '#ffb0a0', null, { max: 127 }); P.text('needs two to carry', 9, y + 41 - (h ? 1 : 0), '#ffd8c8', null, { max: 127 }); P.btn('GO', 134, y + 32, 40, 19, '#3f9a5e');
 }
