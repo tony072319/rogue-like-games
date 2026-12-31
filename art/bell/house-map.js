@@ -3,7 +3,7 @@ const O = '#1a1026';
 function scene() {
   const P = Pen; P.size(180, 320); P.bands(0, 0, 180, 262, ['#0d1036', '#151a50', '#1f2768', '#2c3580', '#3d4694'], 8); for (let k = 0; k < 40; k++) P.px(P.hs(k) * 180, 14 + P.hs(k + 60) * 100, k % 5 ? '#8fa0e0' : '#ffffff'); P.disc(161, 33, 10, '#fff4c8'); P.disc(157, 30, 9, '#1a2058');
   house(P); info(P, 262);
-  P.rect(0, 0, 180, 13, '#0c0f30'); P.rect(0, 13, 180, 1, O); P.text('WEEK 2', 5, -2, '#fff4c8', O); P.cheese(57, 3); P.text('910', 68, -2, '#ffe066', O); P.text('SUNDAY: 1450', 175, -2, '#ff9a8a', O, { al: 1 });
+  P.rect(0, 0, 180, 13, '#0c0f30'); P.rect(0, 13, 180, 1, O); P.text('WEEK 2', 5, -2, '#fff4c8', O); P.cheese(57, 3); P.text('910', 68, -2, '#ffe066', O); P.text('SUNDAY: 1350', 175, -2, '#ff9a8a', O, { al: 1 });
 }
 const W = 52, H = 42, X = c => 9 + c * 55, Y = r => 77 + r * 45; // rows from the top
 function frame(P, x, y, w, h, c) { P.rect(x - 2, y - 2, w + 4, 2, c); P.rect(x - 2, y + h, w + 4, 2, c); P.rect(x - 2, y - 2, 2, h + 4, c); P.rect(x + w, y - 2, 2, h + 4, c) }

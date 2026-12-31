@@ -17,7 +17,7 @@ const scene = { n: 318, fps: 16, init() {}, draw(f) {
   room(P, f, j); cat(P, f, j); paw(P, f); fly(P, f); tray(P, 216, f); head(P, f); clockPanel(P, f); catRoll(P, f); shout(P, f);
 } };
 const eyesAt = f => [2, 5, 1].map((k, i) => [k, T.eye + 3 + i * 4]), openNow = f => { const o = [0, 0, 0, 0, 0, 0], a = [99, 99, 99, 99, 99, 99]; for (const [k, s] of eyesAt(f)) if (f >= s) { o[k] = 1; a[k] = f - s } return [o, a] };
-function head(P) { P.rect(0, 0, 180, 13, '#0c0f30'); P.rect(0, 13, 180, 1, O); P.text('NIGHT 3', 5, -2, '#fff4c8', O); P.text('450 of 650', 175, -2, '#ffe066', O, { al: 1 }); P.cheese(173 - P.tw('450 of 650') - 9, 3) }
+function head(P) { P.rect(0, 0, 180, 13, '#0c0f30'); P.rect(0, 13, 180, 1, O); P.text('NIGHT 3', 5, -2, '#fff4c8', O); P.text('400 of 600', 175, -2, '#ffe066', O, { al: 1 }); P.cheese(173 - P.tw('400 of 600') - 9, 3) }
 function cat(P, f, [jx, jy]) {
   P.rect(0, 14, 180, 95, O); P.bands(46, 15, 132, 92, ['#1a1c4c', '#22265e', '#2b2f70', '#333a80'], 8);
   const wx = 54, wy = 19; P.rect(wx - 2, wy - 2, 34, 42, O); P.rect(wx - 1, wy - 1, 32, 40, '#6a5aa0'); P.rect(wx + 1, wy + 1, 28, 36, '#0e1440'); P.disc(wx + 14, wy + 12, 7, '#fff4c8'); P.disc(wx + 11, wy + 10, 1, '#f0dca0'); for (let k = 0; k < 9; k++) P.px(wx + 2 + P.hs(k) * 26, wy + 3 + P.hs(k + 9) * 30, '#cfe0ff'); P.rect(wx + 14, wy, 2, 38, '#6a5aa0'); P.rect(wx, wy + 18, 30, 2, '#6a5aa0');

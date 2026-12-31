@@ -4,8 +4,8 @@
 
 **The short version**
 
-1. Players give the most love to **cute and funny** games. They give the most hours to **random runs where you build something up**. Few games do both.
-2. My last ideas were shallow because each one was a single trick with three or four things in it. That had nothing to do with you writing in Chinese. Loved games have simple moves too, but stack several systems and 80 to 500 pieces on top.
+1. Of the types I compared, players love **cute, cozy and cat** games most. **Random runs where you build something up** keep them for a long time: about 30 hours, against 3 to 9 for the cute ones. (Survival and base building get even more hours, but far fewer of those games are loved.) Few games do both.
+2. My last ideas were shallow because each one was a single trick with three or four things in it. That had nothing to do with you writing in Chinese. Loved games have simple moves too, but stack several systems and 100 to 700 pieces on top.
 3. So nothing here is invented from zero. The rules come from *Slice & Dice* (97% positive), *R.E.P.O.* (96%), *Lethal Company* (97%) and *Slay the Spire* (97%). I added one rule: **what you steal, you roll.** It is a game for one player, without fighting.
 4. No person has played it yet. A test program has, thousands of times. It shows that thinking pays. It cannot show that it is fun.
 
@@ -39,6 +39,8 @@ I went through Steam's list: 75,221 games with reviews. 10,077 of them cost mone
 | Colony sim | 161 | 6% | 44 h |
 | Survival | 497 | 4% | 97 h |
 | Auto battler | 94 | 2% | not counted |
+
+I chose these types because they are near what you asked for. A few others also score high: wholesome 55%, logic puzzles 51%, romance 40%, visual novels 32%.
 
 *How long fans play* is the middle play time of the most helpful reviewers of the Overwhelmingly Positive games. Normal buyers play less.
 
@@ -89,9 +91,9 @@ What gets the thumbs down: too short, the same every run, luck you cannot answer
 
 ## 4. The game: *Not a Squeak* / 《别吱声》
 
-> **Not a Squeak** (*Slice & Dice* × *R.E.P.O.*): five tiny thieves are your five dice. They rob a giant's house while the cat sleeps. Whoever picks up a treasure **rolls the treasure from then on**: carry the alarm clock and you roll the alarm clock all the way home, and one of its six sides rings.
+> **Not a Squeak** (*Slice & Dice* × *R.E.P.O.*): five tiny thieves are your five dice. They rob a giant's house while the cat sleeps. Pick up a treasure and that die *becomes* the treasure: steal the alarm clock, and you must roll the alarm clock all the way home. One of its six sides rings.
 >
-> 《别吱声》（骰子 × 偷了就跑）：五只小家伙就是五颗骰子，趁大猫睡着溜进巨人家偷宝贝。谁抱了宝贝，谁的骰子就变成那件宝贝：抱着闹钟，就得一路掷闹钟，掷响了，猫就醒了。
+> 《别吱声》（骰子 × 偷了就跑）：五只小家伙就是五颗骰子，趁大猫睡着，溜进巨人家偷宝贝。谁抱了宝贝，谁的骰子就变成那件宝贝：抱着闹钟，就得掷着闹钟回家，六面里有一面会响，一响，猫就可能醒。
 
 ### What is copied and what is added
 
@@ -109,36 +111,45 @@ Rules are free to copy. Names, art, text, characters, music and code are not, so
 ### One turn
 
 1. **Look.** Everything in the room shows two things: how many Teeth it needs, and how much noise it will make.
-2. **Roll.** Keep the dice you like and roll the rest again, up to twice. Every extra roll rattles: 1 noise. A treasure cannot be kept. It rolls every time you roll, and whatever lands happens at once.
+2. **Roll.** Keep the dice you like and roll the rest again, up to twice. Every extra roll rattles: 1 noise. A treasure cannot be kept. It rolls every time you roll, what lands happens at once, and everything it rolled this turn counts.
    *Your animals listen to you. Treasures don't.*
-3. **Use your dice** in any order. Teeth open the box, open the door, or stop a noisy thing. Hush covers noise. Half-finished work stays. Undo is free until you end the turn.
+3. **Use your dice** in any order. Teeth open the box, open the door, or stop a noisy thing. Hush covers noise. Half-finished work stays. Undo is free until something new is shown: a roll or an open box.
 4. **End the turn.** Every noise you did not cover opens one of her six eyes. If there was any, **she rolls her die.** A closed eye: she sleeps on. An open eye: she is up.
+5. **Move, if you like.** Everybody goes through an open door together, and that opens one more eye. Or everybody goes home through a mouse hole. Only some rooms have one.
 
-Stay too long in one room and the house gets louder: +1 from the third turn, +2 from the fourth. Every door you go through opens one of her eyes too. Deeper rooms have better boxes. The way home is a mouse hole, and only some rooms have one.
+Stay too long and the house gets louder: 1 noise in your third turn in a room, 2 in the fourth, and so on. Deeper rooms have better boxes.
+
+**Carrying.** Any animal with empty paws can take a treasure, and taking it costs nothing. From the next roll on it rolls the treasure instead of itself, until the treasure is home, thrown, lost, or swapped for another one. One treasure each. The hamster has room for a second, small one in its cheeks, and that one does not roll. A treasure that slips falls on the floor. Anyone with empty paws can pick it up at the end of the turn. What still lies there when you leave is lost.
 
 ### When she is up
 
-She stares at whoever carries the best thing. At the end of every turn she rolls again. Closed eye: she misses. Open eye: she gets that animal **and** what it carries. The odds are always on the screen. You can
+She stares at whoever carries the dearest thing, or at your best die if nobody carries anything. The things in the room no longer matter. Only your rattling and your treasures make noise now. At the end of every turn:
 
-- **throw her a treasure.** She plays with it and does not roll this turn. A button will do, if you brought one.
-- **jump.** The frog can, sometimes.
+1. Noise opens eyes.
+2. **She rolls.** Her open eyes are her chance: three open eyes are 3 in 6. Closed eye: she misses. Open eye: she gets that animal **and** what it carries.
+3. You run. Everybody goes through an open door together, or up to three things go through a mouse hole: an animal counts as one, a treasure as one, a big treasure as two.
+4. Two of her eyes droop shut. All six shut: she is asleep again.
+
+Before she rolls you can
+
+- **throw her a treasure.** It is gone, but she plays with it and does not roll this turn. A button will do, if you brought one.
+- **jump.** If the frog shows its Jump, nobody is caught this turn.
 - **risk it.**
 
-Every turn one of her eyes droops shut by itself. But your treasures keep rolling while you run, and a ringing clock opens them again. A mouse hole lets three things through each turn: an animal counts as one, a treasure as one, a big treasure as two. All eyes shut: she is asleep again.
-A caught animal sits in her basket. You can win it back until the big night of that week. After that it is gone for good.
+A caught animal sits in her basket. On the big night of that week the basket stands in one of the rooms, and Teeth open it. If you leave without it, that friend is gone for good.
 
 ### Two turns, as in the moving picture
 
 You need 200 more cheese by Sunday.
 **Turn 1.** The mouse rolls Teeth 3. You keep it and roll the rest again. The hamster shows Teeth 2, and the cricket's Hush covers the rattle. 3 + 2 opens the box. Its light climbs from white to green, blue, purple, gold. **A golden alarm clock, 208 cheese.** The frog takes it, and the frog's die becomes the clock's die: tick, tick, nothing, nothing, hush 2, RING 5.
 **Now: home, or one more room?** The mouse hole is right behind you, and 208 pays Sunday. But the next box could be better.
-**Turn 2.** You stay. The door needs Teeth 3 and you have 1. Roll again? The clock rolls too: 1 in 6, it rings. You roll. The mouse shows 3 and the door opens. The clock rings. That is 6 noise. Cricket and bat cover 3, so three eyes open. She rolls. She is up, and she wants the frog.
-**Throw her the clock and lose 208? Or risk it: 3 in 6, and she gets both.**
+**Turn 2.** You stay. The door needs Teeth 3 and you have 1. The clock shows nothing so far. Roll again? The clock rolls too: 1 in 6, it rings. You roll. The mouse shows 3 and the door opens. The clock rings: 5, plus 1 for the extra roll. Cricket and bat cover 3, so three eyes open. She rolls. An open eye: she is up, and she wants the frog.
+**Throw her the clock and lose 208? Or risk it?** Three open eyes are 3 in 6, if the clock keeps quiet. She misses: the frog is home with the clock. She hits: she gets both.
 
 ### Back home
 
 - **Not a squeak:** if she never woke, tonight's loot sells for 40% more.
-- Each treasure asks one question: **sell it** for Sunday's bill, or **keep it** for the rest of the run? A kept treasure gives you a strong new side to stick on a die, or a power for the shelf (six at most). So the loot is also how you get stronger.
+- Each treasure asks one question: **sell it** for Sunday's bill, or **keep it** for the rest of the run? A kept treasure gives you a strong new side to stick over an old one, or a power for the shelf. The shelf holds six. So the loot is also how you get stronger.
 - Then you choose tomorrow's place on the map of the house. Each one has its own rule.
 
 ![Every treasure is a die](../art/bell/treasures.png)
@@ -149,7 +160,7 @@ You need 200 more cheese by Sunday.
 
 ### A run
 
-Three weeks of four nights. On Sunday the family behind the wall eats: 650 cheese, then 1,450, then 2,800. If you cannot pay, the run is over. The fourth night of each week is a big one, and you know its rule from the first day:
+Three weeks of four nights, Thursday to Sunday. The Sunday night is a big one, and you know its rule from the first day. When it is over, the family behind the wall eats: 600 cheese, then 1,350, then 2,600. If you cannot pay, the run is over. The three big nights:
 
 1. **The music box** with a silver bell inside. It plays while you carry it, and nothing can hush it.
 2. **The ribbon.** It is so long that two animals must carry it, and both roll the ribbon.
@@ -165,7 +176,7 @@ Not random: every number, every chance and every bill is shown before you decide
 ### Where the thinking is
 
 - **Roll again?** Your animals may get better. The dice rattle, and your treasures may go off.
-- **Who carries it?** The mouse has your best Teeth, so better not the mouse. The bat rolled a blank and is free, but next turn you will miss its Hush.
+- **Who carries it?** The mouse has your best Teeth, so better not the mouse. The bat? Then you will miss its Hush, just when you carry something noisy.
 - **One more room?** The boxes get better, and every door opens an eye.
 - **She is up:** throw, jump or risk it?
 - **Sell or keep?** False teeth: 136 cheese makes Sunday safe. Or keep them, and every bite is 1 stronger until the run ends.
@@ -193,29 +204,31 @@ I wrote these rules into a small program and let it play thousands of runs. It f
 | Who plays | Wins the run |
 |---|---|
 | Careless | 0% |
-| Always goes home early | 1% |
-| In between | 6% |
-| Always greedy | 9% |
-| The best of 200 fixed recipes ("go home with 3 things or when 5 eyes are open", and so on) | 18% |
-| **Tries every choice 32 times in its head before it moves** | **63%** |
+| Always goes home early | 2% |
+| In between | 7% |
+| Always greedy | 6% |
+| The best of 200 fixed recipes ("go home with 2 things or when 4 eyes are open", and so on) | 25% |
+| **Tries every choice 32 times in its head before it moves** | **55%** |
 
 Then I took that strong player and gave it one bad habit at a time:
 
 | One habit | Wins the run |
 |---|---|
-| none | 63% |
-| never goes home while the cat still sleeps | 55% |
-| always throws her something | 55% |
-| never carries more than two treasures | 48% |
-| rolls again as if rolling were free | 37% |
-| never throws her anything | 33% |
+| none | 55% |
+| always throws her something | 49% |
+| never goes home while the cat still sleeps | 48% |
+| never carries more than two treasures | 44% |
+| rolls again as if rolling were free | 33% |
+| never throws her anything | 16% |
 
-So no single habit is best, and each of these choices matters. 640 runs per line here, 800 for the simple players. Differences under 6 points could be luck.
+So each of these habits makes the player worse, and each of these choices matters.
 
-**The test already changed the rules.** At first an extra roll was free and she never lost interest. Then "always throw her something" was as good as thinking, and rolling again was hardly a question. Now every extra roll rattles, her eyes droop, and she takes the treasure together with the animal. Both choices became real.
+**The test already changed the rules.** At first an extra roll was free and her eyes did not droop. Then "always throw her something" was as good as thinking, and rolling again was hardly a question. Now every extra roll rattles, her eyes droop, and she takes the treasure together with the animal. Both choices became real.
 
-**Still weak: sell or keep.** Keeping a lot of treasures wins 73%, keeping some 63%, selling everything 22%. So "keep" is too often the right answer now. That is why the shelf holds only six. I have not tested that limit yet. A crew built on Teeth wins 59% and a quiet one 55%, so different styles can win.
+**Still weak: sell or keep.** Keeping a lot of treasures wins 67%, keeping some 55%, selling everything 21%. So "keep" is too often the right answer, even though the shelf holds only six. Those prices are the first thing I would change.
+A crew built on Teeth wins 50% and a quiet one 49%. So at least these two styles can win.
 
+**How sure is this?** 640 runs per line, 800 for the simple players, about 600 for the best recipe. Differences under 6 points could be luck.
 **Not in the program:** the special rules of the places, the tools, the meetings, the big nights, most kinds of side, and three of the six ways to play. People also don't think 32 times ahead, so they will win less often. The bills can be lowered for that.
 
 ---
@@ -241,7 +254,7 @@ So the pitch should start with **dice, turn by turn, no fighting**, never with "
 - **Nobody has played it.** One night on a table with five real dice will tell more than another thousand program runs.
 - Much of the love for *Lethal Company* and *R.E.P.O.* is about playing with friends. This is a game for one. We copy their greed, not their sales.
 - Dice games of this kind are loved but not huge: *Slice & Dice* has 2,673 reviews, [DICEOMANCER](https://store.steampowered.com/app/2501600/) 5,710. Think "thousands of reviews if it goes very well".
-- Five animals with six sides each is a lot to read. The first night should have three animals and only Teeth and Hush.
+- Five animals with six sides each is a lot to read. In the finished game the first night should start with three animals and only Teeth and Hush, and the rest comes one by one.
 - The first version has about 115 pieces. *Omelet You Cook* started with 124, *Slice & Dice* had 267 when people first praised it. So 115 is the least we can sell, not the end.
 - The cat must be great. She is on every screen.
 
@@ -268,7 +281,7 @@ About 115 pieces. The ones marked * are in the test program. The other numbers a
 
 **Seven to find:** hedgehog (once a night she drops it at once), snail (rolls only once a turn, but its numbers are doubled), mole (digs one mouse hole a night), magpie (what it carries shines for double), squirrel (may save one side for the next turn), gecko (loses its tail instead of being caught, once), firefly (rooms are never dark around it).
 
-**24 treasures\*.** Each one is a die. "Shine" makes it dearer by that much. "Slips" means it falls on the floor. Each can also turn up golden: same sides, double price.
+**24 treasures\*.** Each one is a die. "Shine" makes it dearer by that much. "Slips" means it falls on the floor (see Carrying). Each can also turn up golden: same sides, double price.
 
 | Treasure | Price | Colour | Six sides while you carry it | If you keep it |
 |---|---|---|---|---|
@@ -297,7 +310,7 @@ About 115 pieces. The ones marked * are in the test program. The other numbers a
 | snow globe (big) | 270 | gold | shine 40, Hush 2, noise 2 ×2, slips, nothing | a second animal gets cheeks |
 | gold watch | 290 | gold | shine 40 ×2, noise 2 ×2, noise 3, nothing | one more roll every turn |
 
-**30 kinds of side.** Teeth*, Hush*, Teeth or Hush*, Teeth and Hush*, Jump*, Look*, Lullaby*, Loud Teeth (strong, but 2 noise), Echo (copies the side used just before), Again (a friend's side works twice), Relay (hand a treasure to a friend at once), Greedy (+1 for each treasure you carry), Brave (+1 for each open eye), Twins (doubled if the side before had the same number), Finisher (if it opens something, use it again), Growing (+1 each time you use it tonight), Careful (doubled if no noise is left), Once a night 8, Hide (she looks for somebody else), Grip (one treasure does not roll this turn), Shake (roll one treasure again), Polish (a shine counts twice), Bait (a button is good enough to throw), Squeeze (a mouse hole lets two more through), Sniff (see what is in the box), Headcount (as many Teeth as animals that still roll themselves), Patience (doubled if not used last turn), Purr (Hush 1 every time it lands, even while rolling), Lucky (one more roll this turn), Nudge (turn a die to a side next to the one it shows).
+**30 kinds of side.** Teeth*, Hush*, Teeth or Hush*, Teeth and Hush*, Jump*, Look*, Lullaby*, Loud Teeth (strong, but 2 noise), Echo (copies the side used just before), Again (a friend's side works twice), Relay (hand a treasure to a friend, which nobody else can do), Greedy (+1 for each treasure you carry), Brave (+1 for each open eye), Twins (doubled if the side before had the same number), Finisher (if it opens something, use it again), Growing (+1 each time you use it tonight), Careful (doubled if no noise is left), Once a night 8, Hide (she looks for somebody else), Grip (one treasure does not roll this turn), Shake (roll one treasure again), Polish (a shine counts twice), Bait (a button is good enough to throw), Squeeze (a mouse hole lets two more through), Sniff (see what is in the box), Headcount (as many Teeth as animals that still roll themselves), Patience (doubled if not used last turn), Purr (Hush 1 every time it lands, even while rolling), Lucky (one more roll this turn), Nudge (turn a die to a side next to the one it shows).
 
 **14 things in the rooms.** Living things fall asleep for good if you cover them with more Hush than they make.
 Creaky board (1 noise, cannot be stopped). Dripping tap (1). Wall clock (1, then 2, then 3). Toy train (2). Parrot (2, says everything twice when she is up). Dog on a chain (3). Baby (1, and 1 more each turn). Radio (hides all noise for two turns, then 4). Goldfish (stares; every treasure you carry is 1 louder here). Glass at the edge of the table (falls after two turns for 5, unless you spend Teeth 3). Mousetrap (snaps at whoever opens the box, Teeth 3 disarms it). Glue (one animal's die is out next turn). Robot vacuum (eats what lies on the floor). Mirror (shows the next rooms).
@@ -310,7 +323,7 @@ Creaky board (1 noise, cannot be stopped). Dripping tap (1). Wall clock (1, then
 
 **3 big nights and 9 lives** as above. The first four lives: her eyes open in pairs; one eye never closes; she sniffs out your best die instead of your best treasure; the bills go up.
 
-If you say yes, the first thing to make is much smaller: **one night, again and again.** Five animals, 12 treasures, ten rooms, the cat. No map, no shop. It has to answer one question: do you groan, and press ROLL AGAIN anyway?
+If you say yes, the first thing to make is much smaller: **one night, again and again.** Five animals, 12 treasures, ten rooms, the cat. No map, no shop. One goal: bring home 200 cheese, then beat your best night. It has to answer one question: do you groan, and press ROLL AGAIN anyway?
 
 ## 10. How I counted
 
@@ -320,4 +333,4 @@ If you say yes, the first thing to make is much smaller: **one night, again and 
 - *Slice & Dice*: 537 longer positive reviews in English, sorted by words, not by hand.
 - Corrected: earlier I said *Probably Stolen* had 97% of 53,800 reviews. It is 95.4% of 53,840 in all languages, 98% in English, 94% in Simplified Chinese.
 - Pieces and rules of the other games: [Slice & Dice on Steam](https://store.steampowered.com/app/1775490/), [a guide to its classes](https://steamcommunity.com/sharedfiles/filedetails/?id=3234507089), [Automaton on Slice & Dice](https://automaton-media.com/en/news/slice-dice-strategic-monster-battling-roguelike-with-tons-of-variety/), [Clank!](https://en.wikipedia.org/wiki/Clank!:_A_Deck-Building_Adventure), [how to play Deep Sea Adventure](https://happypiranha.com/blogs/board-game-rules/how-to-play-deep-sea-adventure-board-game-rules-instructions).
-- The pictures are drawn for this project with code. Nothing in them comes from another game. More of them are in `art/bell/`: [the week map](../art/bell/house-map.png), [the crew](../art/bell/crew6.png), [the poster](../art/bell/poster.png).
+- The pictures are drawn for this project with code. Nothing in them comes from another game. Two more are in `art/bell/`: [the crew](../art/bell/crew6.png) and [the poster](../art/bell/poster.png).
