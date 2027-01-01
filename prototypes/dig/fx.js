@@ -68,7 +68,7 @@ function beam(B, x0, y0, x1, y1, t, lv, hot) {
   const w = 1 + lv * .7 + hot * 1.6 + Math.sin(t * 70) * .35, n = Math.hypot(x1 - x0, y1 - y0), dx = (x1 - x0) / n, dy = (y1 - y0) / n;
   for (let q = 0; q < 2; q++) { let px = x0, py = y0; for (let d = 6; d < n; d += 6) { const o = Math.sin(d * .11 - t * 46 + q * 3.1) * (1.6 + lv * .5) * Math.min(1, d / 30), x = x0 + dx * d - dy * o, y = y0 + dy * d + dx * o; B.line(px, py, x, y, C.za, 1); px = x; py = y } }
   B.limb(x0, y0, w + 1.2, x1, y1, w + 1.2, C.za, 1); B.limb(x0, y0, w + .2, x1, y1, w + .2, C.zb, 1); B.limb(x0, y0, Math.max(.7, w - .8), x1, y1, Math.max(.7, w - .8), C.zc, 1);
-  for (let d = 0; d < n; d += 22) B.glow(x0 + dx * d, y0 + dy * d, 15 + lv * 3 + hot * 8, [26, 92, 100], .8);
+  const g = Math.min(.8, .25 + n / 160); for (let d = 0; d < n; d += 22) B.glow(x0 + dx * d, y0 + dy * d, 15 + lv * 3 + hot * 8, [26, 92, 100], g); // 贴脸打的时候别晃眼
   B.disc(x0, y0, w + 2.4 + hot * 2, C.zc, 1);
 }
 const API = { FX, crack, rope, lump, beam, puff, lumpArt };

@@ -22,7 +22,7 @@ const bigs = new WeakMap(), big = (s, z) => { let m = bigs.get(s); if (!m) bigs.
 class Hud {
   constructor() { this.B = null; this.hot = []; this.z = 3; this.seen = { iron: 0, cobalt: 0 }; this.pop = { iron: 0, cobalt: 0 }; this.hpv = null; this.hpt = 0 }
   // dw、dh 是屏幕有多少个真像素
-  resize(dw, dh) { const z = Math.max(1, Math.floor(Math.min(dw / 284, dh / 330))), W = Math.ceil(dw / z), H = Math.ceil(dh / z); this.z = z; if (!this.B || this.B.W !== W || this.B.H !== H) this.B = new Board(W, H); this.W = W; this.H = H }
+  resize(dw, dh) { const z = Math.max(1, Math.floor(Math.min(dw / 284, dh / 290))), W = Math.ceil(dw / z), H = Math.ceil(dh / z); this.z = z; if (!this.B || this.B.W !== W || this.B.H !== H) this.B = new Board(W, H); this.W = W; this.H = H }
   ico(name, x, y, o = {}) { const I = root.ICON, s = I && I.S[name]; if (!s) { this.B.rect(x - 5, y - 5, 10, 10, C.ue, 1); return } if (o.z > 1) this.B.spr(big(s, o.z), x, y, { top: 1 }); else I.draw(this.B, name, x, y, { top: 1, ...o }) }
   text(s, x, y, c = C.uh, al = 0, z = 1, ol = C.ua) { this.B.text(s, x, y, c, ol, z, al) }
   // 板子：深底、细边、四个铜角
@@ -48,8 +48,8 @@ class Hud {
     B.end(true);
   }
   title(st) {
-    const B = this.B, { W, H, t } = this, y = Math.round(H * .17), z = W > 420 ? 4 : 4; B.L.fill(0); this.text(TXT.title, W / 2, y, C.vc, .5, z, C.ua); this.text(TXT.sub, W / 2, y + 14 * z + 2, C.ug, .5, 1);
-    if (Math.sin(t * 4) > -.5) this.text(st.touch ? TXT.tap : TXT.key, W / 2, Math.round(H * .86), C.uh, .5, 1); this.hot.push({ id: 'start', x: 0, y: 0, w: W, h: H });
+    const B = this.B, { W, H, t } = this, z = 4, y = Math.round(Math.max(6, Math.min(H * .17, st.muzzle - 14 * z - 16))); B.L.fill(0); this.text(TXT.title, W / 2, y, C.vc, .5, z, C.ua); this.text(TXT.sub, W / 2, y + 14 * z + 2, C.ug, .5, 1);
+    if (Math.sin(t * 4) > -.5) this.text(st.touch ? TXT.tap : TXT.key, W / 2, Math.round(Math.min(H - 20, Math.max(H * .86, st.cellar + 6))), C.uh, .5, 1); this.hot.push({ id: 'start', x: 0, y: 0, w: W, h: H });
   }
   // ---- 顶上那一条 ----
   top(st, dt) {
@@ -68,7 +68,7 @@ class Hud {
     }
     if (this.hpv == null) this.hpv = G.hp; if (G.hp < this.hpv) this.hpt = .5; this.hpv += (G.hp - this.hpv) * Math.min(1, dt * 7); this.hpt = Math.max(0, this.hpt - dt);
     if (fight || G.hp < G.maxHp) { const u = G.hp / G.maxHp, w = 84, x = mid - w / 2 + 8, sh = this.hpt > 0 ? Math.round(Math.sin(t * 60) * 1.4) : 0, low = u < .3; this.ico('heart', x - 10 + sh, yy + 6, low && Math.sin(t * 10) > 0 ? { mono: C.vd } : {}); this.bar(x + sh, yy + 4, w, 4, this.hpv / G.maxHp, C.vd, C.vd); const n = Math.round(w * cl(u, 0, 1)); B.rect(x + sh, yy + 4, n, 4, low ? C.ve : C.vg, 1); B.rect(x + sh, yy + 4, n, 1, low ? C.vf : C.vh, 1) }
-    if (st.mode === 'play') { this.ico('pause', W - 12, 14, st.down('pause') ? { mono: C.vc } : { mono: C.ug }); this.hot.push({ id: 'pause', x: W - 28, y: 0, w: 28, h: 30 }); this.depth(st) }
+    if (st.mode === 'play') { const x = W - 13; B.rect(x - 8, 5, 17, 19, C.ua, 1); B.rect(x - 9, 6, 19, 17, C.ua, 1); this.ico('pause', x, 14, { mono: st.down('pause') ? C.vc : C.uh }); this.hot.push({ id: 'pause', x: W - 28, y: 0, w: 28, h: 30 }); if (!st.far) this.depth(st) }
   }
   // 右边一条：现在多深，宝贝在最底下
   depth(st) {
@@ -110,7 +110,7 @@ class Hud {
     this.hot.push({ id: 'none', x, y, w: pw, h: ph }); this.panel(x, y, pw, ph, { nail: 1 }); this.ico('iron', x + 18, y + 16); this.text(G.store.iron, x + 27, y + 9, C.vc); this.ico('cobalt', x + 62, y + 16); this.text(G.store.cobalt, x + 71, y + 9, C.uh); this.ico('x', x + pw - 16, y + 15, { mono: st.down('close') ? C.vc : C.ug }); this.hot.push({ id: 'close', x: x + pw - 32, y, w: 32, h: 28 });
     GRID.forEach((row, j) => { const yy = y + 28 + j * (ch + 3); this.text(TXT.row[j], x + 6, yy + ch / 2 - 7, C.uf); row.forEach((id, i) => {
       const xx = x + 20 + i * (cw + 2), cost = G.cost(id), can = G.can(id), on = sel === id, k = G.kind(id), full = cost == null; this.panel(xx, yy, cw, ch, { edge: on ? C.vc : can ? C.ue : C.uc, fill: on ? C.uc : C.ub }); const dim = full || !can;
-      this.ico(id, xx + cw / 2, yy + 16, dim && !full ? { mono: C.ue } : {}); this.text(TXT.up[id], xx + cw / 2, yy + 28, on ? C.vd : dim && !full ? C.uf : C.uh, .5);
+      this.ico(id, xx + cw / 2, yy + 16); if (dim && !full) B.dith(Math.round(xx + cw / 2) - 12, yy + 4, 24, 24, on ? C.uc : C.ub, .55, 1); this.text(TXT.up[id], xx + cw / 2, yy + 28, on ? C.vd : dim && !full ? C.uf : C.uh, .5);
       const n = UP[id].many ? 0 : UP[id].cost.length; for (let p = 0; p < n; p++) { B.rect(xx + 7 + p * 6, yy + 47, 4, 4, p < G.lv[id] ? C.vc : C.uc, 1); if (p >= G.lv[id]) { B.rect(xx + 7 + p * 6, yy + 47, 4, 1, C.ue, 1); B.rect(xx + 7 + p * 6, yy + 50, 4, 1, C.ue, 1); B.px(xx + 7 + p * 6, yy + 48, C.ue, 1); B.px(xx + 7 + p * 6, yy + 49, C.ue, 1); B.px(xx + 10 + p * 6, yy + 48, C.ue, 1); B.px(xx + 10 + p * 6, yy + 49, C.ue, 1) } }
       if (full) this.text('满', xx + cw - 9, yy + 42, C.vg, .5); else { const s = '' + cost; this.ico(k, xx + cw - 12, yy + 49, can ? {} : { mono: C.ue }); this.text(s, xx + cw - 19, yy + 42, can ? C.uh : C.ue, 1) } this.hot.push({ id: 'up:' + id, x: xx, y: yy, w: cw, h: ch }) }) });
     const yy = y + 30 + 3 * (ch + 3); if (sel) { const cost = G.cost(sel), can = G.can(sel), k = G.kind(sel), bw = 78, full = cost == null, hurtless = sel === 'fix' && G.hp >= G.maxHp; wrap(what(G, sel), pw - bw - 34).slice(0, 3).forEach((l, i) => this.text(l, x + 12, yy + 4 + i * 14, C.ug)); this.plate('buy', x + pw - bw - 11, yy + 9, bw, 30, full ? '满了' : hurtless ? '没坏' : can ? `换上 ${cost}` : `还差 ${cost - G.store[k]}`, { off: !can, icon: full || hurtless ? null : k, down: st.down('buy'), hot: Math.sin(t * 6) > 0 }) }

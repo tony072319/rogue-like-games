@@ -237,14 +237,14 @@ class Game {
   }
   // 这一拨有多凶：挖碎的矿越多越凶，拖得越久越凶
   power() { const g = this.cut, c = this.wave, d = this.diff; return Math.max(15, (10 + g.iron * .6 + g.cobalt * 2.2 + this.got.box * 8 + Math.round(c * (9 + d + c * .15)) + c * 2) * (1 + d * .1)) }
-  start(extra = 1) {
-    this.phase = 'fight'; this.left = 0; let w = this.power() * extra; this.due = []; let t = .4, side = this.rng() < .5 ? -1 : 1; const all = Object.keys(FOE).filter(k => FOE[k].min <= w), list = [];
+  start(extra = 1, wait = .4) {
+    this.phase = 'fight'; this.left = 0; let w = this.power() * extra; this.due = []; let t = wait, side = this.rng() < .5 ? -1 : 1; const all = Object.keys(FOE).filter(k => FOE[k].min <= w), list = [];
     while (w > 8) { const ok = all.filter(k => FOE[k].w <= w + 8); if (!ok.length) break; const k = ok[this.rng() * ok.length | 0]; list.push(k); w -= FOE[k].w }
     for (const k of list) { side = this.rng() < .5 ? -1 : 1; if (k === 'tick') for (let n = 0; n < FOE.tick.pack; n++) this.due.push({ t: t + n * .16 + this.rng() * .2, k, side }); else this.due.push({ t, k, side }); t += list.length > 6 ? .9 + this.rng() * .9 : 1.4 + this.rng() * 1.6 }
     this.due.sort((a, b) => a.t - b.t); this.ft = 0; this.say('wave', { n: this.wave, list, final: this.final });
   }
-  // 宝贝到家：最后一拨
-  last() { this.final = true; this.due = []; if (this.phase === 'quiet') this.start(2.6); else { const f = this.foes; this.start(2.6); this.foes = f } }
+  // 宝贝到家：最后一拨。先静三秒，让人来得及站稳。这一拨守不守得住都算赢（罩子破了，宝贝自己会救场），跟原作一样
+  last() { this.final = true; this.due = []; if (this.phase === 'quiet') this.start(2.6, 3.2); else { const f = this.foes; this.start(2.6, 3.2); this.foes = f } }
   spawn(k, side) {
     const F = FOE[k], f = { id: ++this.ids, type: k, x: side * (this.edge + this.rng() * 20), y: 0, dir: -side, walk: this.rng() * 30, st: 'go', u: 0, t: 0, hurt: 0, hp: F.hp, max: F.hp, side, v: F.v * (.9 + this.rng() * .2) * Math.max(.3, (this.edge - 80) / (EDGE - 80)), off: this.rng() * 6 - 1 };
     if (k === 'flyer') { f.y = -150 - this.rng() * 60; f.x = side * (this.edge + 10); this.spot(f); f.rest = 1.2 + this.rng() } this.foes.push(f); this.say('spawn', { f });
