@@ -70,7 +70,7 @@ function drill(B, x, y, dx, dy, t, k, lv = 0) {
 }
 // 画人。m＝{x,y,vx,vy,face 1/-1, dig:{dx,dy,k,lv}|null, ground, t, boost}
 function draw(B, m, ox, oy) {
-  const x = m.x - ox, y = m.y - oy, sp = Math.hypot(m.vx, m.vy), t = m.t, fl = m.face < 0, D = m.dig, bob = D || m.ground ? 0 : Math.sin(t * 3.2) * .9;
+  const x = m.x - ox, y = m.y - oy, sp = Math.hypot(m.vx, m.vy), t = m.t, fl = m.face < 0, D = m.dig, bob = D || m.ground || m.still ? 0 : Math.sin(t * 3.2) * .9;
   const k = D ? (D.dy === 0 ? 'drill' : 'fly') : m.ground ? 'stand' : Math.abs(m.vx) > 38 ? 'go' : 'fly', im = (t % 3.7 < .12 ? blink : S)[k], tilt = D ? 0 : cl(m.vx / 190, -.26, .26);
   const kx = D ? -D.dx * D.k : 0, ky = D ? -D.dy * D.k : 0, X = x + kx, Y = y + ky + bob;
   // 喷气：往上飞喷得长，往下几乎不喷

@@ -43,18 +43,21 @@ class FX {
       else if (p.k === 'dust') puff(B, x, y, p.r + (p.r1 - p.r) * Math.sqrt(u), p.c, (1 - u) * .62);
       else if (p.k === 'spark') { const c = p.cs[Math.min(p.cs.length - 1, u * p.cs.length | 0)], q = .022; if (p.w > 1) B.line(x, y, x - p.vx * q, y - p.vy * q, c, 1, 2); else B.line(x, y, x - p.vx * q, y - p.vy * q, c, 1) }
       else if (p.k === 'ash') { if (p.r > 1 && u < .6) B.rect(x, y, 2, 2, p.c, 1); else B.px(x, y, p.c, 1) }
+      else if (p.k === 'mote') { if (u > .12 && u < .88) B.px(x, y, p.c) }
       else if (p.k === 'star') { const r = p.r * (1 - u * u), w = Math.max(0, r * .22); B.line(x - r, y, x + r, y, p.c, 1); B.line(x, y - r, x, y + r, p.c, 1); if (w > .8) B.disc(x, y, w + 1, p.c, 1); B.glow(x, y, r * 1.6 + 4, [140, 130, 110], 1 - u) }
       else if (p.k === 'ring') { const e = 1 - (1 - u) * (1 - u); B.ring(x, y, p.r0 + (p.r1 - p.r0) * e, Math.max(.9, p.w * (1 - u)), p.c, 1) }
     }
+    // 土碎那一下的白块，盖在灰上头
+    for (const p of this.p) if (p.k === 'pop') { const r = Math.round(11 * (1 - p.t / p.life * .45)); B.rect(p.x - ox - r, p.y - oy - r, r * 2, r * 2, p.c, 1) }
   }
 }
 // 一团散开的灰：网点越来越稀
 function puff(B, x, y, r, c, a) { const t = a * 16, S = B.S, X0 = Math.max(0, Math.ceil(x - r)), X1 = Math.min(B.W - 1, Math.floor(x + r)), Y0 = Math.max(0, Math.ceil(y - r)), Y1 = Math.min(B.H - 1, Math.floor(y + r)); for (let j = Y0; j <= Y1; j++) for (let i = X0; i <= X1; i++) { const d = ((i - x) * (i - x) + (j - y) * (j - y)) / (r * r); if (d < 1 && BAY[(j & 3) * 4 + (i & 3)] < t * (1.25 - d)) { B.A[j * S + i] = c; B.T[j * S + i] = 0 } } }
 
 // 正在挖的那格：裂口从钻头顶着的那边往里爬，u 是挖掉几成
-function crack(B, c, r, u, x0, y0, dx, dy) {
-  if (u <= 0) return; const n = 2 + Math.floor(u * 5), cx = x0 + TS / 2 - dx * TS * .46, cy = y0 + TS / 2 - dy * TS * .46, base = Math.atan2(dy, dx);
-  for (let i = 0; i < n; i++) { let a = base + (hash(c, r, 300 + i) - .5) * 2.5, x = cx + (dx ? 0 : (hash(c, r, 310 + i) - .5) * 14), y = cy + (dy ? 0 : (hash(c, r, 320 + i) - .5) * 14); const m = 1 + Math.ceil(u * 3.4); for (let j = 0; j < m; j++) { a += (hash(c * 7 + i, r * 5 + j, 330) - .5) * 1.5; const l = 3 + hash(c + i, r + j, 340) * 4.5, x1 = cl(x + Math.cos(a) * l, x0 + 1, x0 + TS - 2), y1 = cl(y + Math.sin(a) * l, y0 + 1, y0 + TS - 2); B.line(x, y, x1, y1, C.blk); if (u > .45 && (i + j) % 2) B.line(x + 1, y, x1 + 1, y1, C.blk); B.line(x, y + 1, x1, y1 + 1, C.e0s); x = x1; y = y1 } }
+function crack(B, c, r, u, x0, y0, dx, dy, hot) {
+  if (u <= 0) return; const ck = hot ? C.fa4 : C.e0, cs = hot ? C.fa2 : C.blk, top = hot ? 1 : 0; const n = 2 + Math.floor(u * 5), cx = x0 + TS / 2 - dx * TS * .46, cy = y0 + TS / 2 - dy * TS * .46, base = Math.atan2(dy, dx);
+  for (let i = 0; i < n; i++) { let a = base + (hash(c, r, 300 + i) - .5) * 2.5, x = cx + (dx ? 0 : (hash(c, r, 310 + i) - .5) * 14), y = cy + (dy ? 0 : (hash(c, r, 320 + i) - .5) * 14); const m = 1 + Math.ceil(u * 3.4); for (let j = 0; j < m; j++) { a += (hash(c * 7 + i, r * 5 + j, 330) - .5) * 1.5; const l = 3 + hash(c + i, r + j, 340) * 4.5, x1 = cl(x + Math.cos(a) * l, x0 + 1, x0 + TS - 2), y1 = cl(y + Math.sin(a) * l, y0 + 1, y0 + TS - 2); B.line(x, y + 1, x1, y1 + 1, cs, top); B.line(x, y, x1, y1, ck, top); if (u > .45 && (i + j) % 2) B.line(x + 1, y, x1 + 1, y1, ck, top); x = x1; y = y1 } }
 }
 // 拖绳：人 → 第一块 → 第二块 …… 亮一节暗一节，绷得越重越直
 function rope(B, pts, ox, oy, t) { let k = Math.floor(t * 10) % 4; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))), sag = Math.max(0, 5 - n * .22); for (let j = 0; j < n; j++, k++) { const u = j / n, x = a[0] + (b[0] - a[0]) * u - ox, y = a[1] + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag - oy; B.px(x, y, (k & 3) < 3 ? C.fa3 : C.fa4, (k & 3) < 3) } } }

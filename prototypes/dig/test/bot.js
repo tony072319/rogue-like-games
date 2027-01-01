@@ -3,7 +3,7 @@
 const R = require('../rules.js'), { TS, MID, TOP, COLS, ROWS, N } = R;
 const CAP = [3, 6, 9, 14], PLAN = ['drill', 'meter', 'carry', 'speed', 'gun', 'drill', 'turn', 'speed', 'carry', 'gun', 'drill', 'hull', 'turn', 'speed', 'carry', 'gun'];
 class Bot {
-  // o.skill 1＝老手：看着表回家；0＝新手：拖够了或者怪来了才回家
+  // o.skill 1＝老手：看着表回家；0＝新手：拖够了或者怪来了才回家。o.slop 手有多笨：发愣、瞄不准、瞄得慢
   constructor(g, o = {}) { this.g = g; this.o = { skill: 1, deep: true, ...o }; this.r = R.rnd(g.seed * 31 + 5); this.goal = null; this.wait = 0; this.log = [] }
   cell() { const m = this.g.me; return [Math.floor(m.x / TS + .5) + MID, Math.max(-1, Math.floor((m.y - TOP) / TS))] }
   // 从人在的地方到每一格要多久：空的只算飞，实的还要算挖
@@ -18,8 +18,10 @@ class Bot {
   act() {
     const g = this.g, m = g.me, out = { x: 0, y: 0 }; if (g.over) return out; if (g.offer) { g.pick(g.offer[this.r() * g.offer.length | 0]); return out }
     for (const k of ['bomb', 'mole']) if (g.ready(k) && this.r() < .004) { out.use = k; return out }
+    if (this.o.slop && g.t < this.idle) { if (!g.gun.seat) return out } else if (this.o.slop && this.r() < .012 * this.o.slop) this.idle = g.t + .3 + this.r() * 1.3 * this.o.slop; // 发愣
     if (g.gun.seat) { // 打离家最近的；飞的先打
-      let b = null, bd = 1e9; for (const f of g.foes) { const F = R.FOE[f.type], a = Math.atan2(-(f.y - F.cy - R.CY), f.x), d = Math.hypot(f.x, f.y) - R.R + Math.abs(a - g.gun.a) * 30 + (f.type === 'brute' ? 20 : 0); if (d < bd) { bd = d; b = a } } out.aim = b; return out }
+      if (this.o.slop) { if (g.t < (this.look || 0)) { out.aim = this.held; return out } this.look = g.t + .18 + this.r() * .35 * this.o.slop }
+      let b = null, bd = 1e9; for (const f of g.foes) { const F = R.FOE[f.type], a = Math.atan2(-(f.y - F.cy - R.CY), f.x), d = Math.hypot(f.x, f.y) - R.R + Math.abs(a - g.gun.a) * 30 + (f.type === 'brute' ? 20 : 0); if (d < bd) { bd = d; b = a } } if (b != null && this.o.slop) b += (this.r() - .5) * .26 * this.o.slop; this.held = b; out.aim = b; return out }
     const w = g.weigh(), cap = CAP[g.lv.carry], [c, r] = this.cell(), key = c + ',' + r + ',' + g.dug + ',' + w; if (this.key !== key || g.t - this.ft > .7) { this.key = key; this.ft = g.t; this.F = this.field() } const F = this.F, homeT = F.D[MID] + 1.2;
     const late = g.phase === 'fight' || this.o.skill && g.lv.meter + this.o.skill > 0 && g.go && g.left < homeT + 2.5;
     if (m.y < 10 && g.phase === 'quiet') { // 在家：先换东西
@@ -45,11 +47,12 @@ class Bot {
   }
 }
 module.exports = { Bot };
+// node test/bot.js 几局 最多几秒 难度 手多笨（0 老手 … 1 很笨） 从第几个种子起 只要一行
 if (require.main === module) {
-  const seeds = +process.argv[2] || 6, max = +process.argv[3] || 600;
-  for (let s = 1; s <= seeds; s++) {
-    const g = new R.Game({ seed: s, diff: +process.argv[4] || 0 }), b = new Bot(g), L = []; let f = 0; const T = () => g.t.toFixed(0);
-    while (!g.over && g.t < max) { const i = b.act(); if (i.buy) { if (g.buy(i.buy)) L.push(`${T()}秒 换${i.buy}${g.lv[i.buy]}`) } for (const e of g.step(i)) { if (e.k === 'bank' && g.got.iron  + g.got.cobalt === 1) L.push(`${T()}秒 头一块入库`); if (e.k === 'wave') L.push(`【${T()}秒 第${e.n}拨 ${g.power().toFixed(0)}：${e.list.join(' ')} 家${Math.round(g.hp)} 铁${g.got.iron}】`); if (e.k === 'calm') L.push(`${T()}秒 打完，家${Math.round(g.hp)}`); if (e.k === 'find') L.push(`${T()}秒 挖到${e.what}`); if (e.k === 'relic' || e.k === 'save' || e.k === 'box') L.push(`${T()}秒 ${e.k}`) } f++ }
-    console.log(`种子${s} ${g.over || '没完'} ${T()}秒 第${g.wave}拨 挖${g.dug}格 铁${g.got.iron}/${g.iron} 钴${g.got.cobalt} 家${Math.round(g.hp)}\n  ` + L.join('，'));
+  const [n, max, diff, slop, from, brief] = process.argv.slice(2).map(Number), A = [];
+  for (let s = from || 1; s < (from || 1) + (n || 6); s++) {
+    const g = new R.Game({ seed: s, diff: diff || 0 }), b = new Bot(g, { slop: slop || 0, skill: slop >= 1 ? 0 : 1 }), L = [], H = []; const T = () => g.t.toFixed(0);
+    while (!g.over && g.t < (max || 600)) { const i = b.act(); if (i.buy) { if (g.buy(i.buy)) L.push(`${T()}秒 换${i.buy}${g.lv[i.buy]}`) } for (const e of g.step(i)) { if (e.k === 'bank' && g.got.iron + g.got.cobalt === 1) L.push(`${T()}秒 头一块入库`); if (e.k === 'wave') L.push(`【${T()}秒 第${e.n}拨 ${g.power().toFixed(0)}：${e.list.join(' ')} 家${Math.round(g.hp)} 铁${g.got.iron}】`); if (e.k === 'calm') { L.push(`${T()}秒 打完，家${Math.round(g.hp)}`); H.push(Math.round(g.hp)) } if (e.k === 'box' || e.k === 'relic' || e.k === 'save') L.push(`${T()}秒 ${e.k}`); if (e.k === 'find') L.push(`${T()}秒 挖到${e.what}`) } }
+    A.push(g.over || '没完'); console.log(`种子${s} ${g.over || '没完'} ${T()}秒 第${g.wave}拨 挖${g.dug}格 铁${g.got.iron}/${g.iron} 钴${g.got.cobalt} 家${Math.round(g.hp)}` + (brief ? ` ｜ ${H.join(' ')}` : '\n  ' + L.join('，')));
   }
 }

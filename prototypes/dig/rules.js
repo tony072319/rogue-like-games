@@ -28,12 +28,12 @@ const UP = {
 const GAD = ['lift', 'tele', 'bomb', 'mole'];
 // 怪：w 多难缠，min 攒到多凶才会来，hp 血，hit 打一下多疼，gap 隔多久打一下，v 走多快，r、cy 身子多大、身子中心比脚高多少
 const FOE = {
-  walker: { w: 20, min: 0, hp: 40, hit: 12, gap: 1.33, v: 34, r: 11, cy: 11, stop: 15 },
+  walker: { w: 20, min: 0, hp: 40, hit: 12, gap: 1.33, v: 50, r: 11, cy: 11, stop: 15 },
   flyer: { w: 25, min: 30, hp: 20, hit: 15, gap: 7.3, v: 74, r: 11, cy: 0, shot: 105 },
-  tick: { w: 30, min: 70, hp: 2, hit: 10, v: 25, r: 5.5, cy: 5, stop: 9, pack: 14 },
-  brute: { w: 100, min: 150, hp: 200, hit: 40, gap: 2.6, v: 17, r: 25, cy: 27, stop: 30 },
+  tick: { w: 30, min: 70, hp: 2, hit: 10, v: 34, r: 5.5, cy: 5, stop: 9, pack: 14 },
+  brute: { w: 100, min: 150, hp: 200, hit: 40, gap: 2.6, v: 24, r: 25, cy: 27, stop: 30 },
 };
-const EDGE = 350; // 怪从多远的地方走过来
+const EDGE = 350; // 怪从多远的地方走过来；网页会按屏幕多宽改它（g.edge），走到家要的工夫不变
 const LUMP = { iron: { r: 4, n: 1 }, cobalt: { r: 4, n: 1 }, box: { r: 8, n: 2 }, relic: { r: 9, n: 3 } }; // n：一件顶几块重
 const BIN = { iron: [-43, 30], cobalt: [-25, 30], box: [30, 20], relic: [0, 12] };
 
@@ -79,7 +79,7 @@ class Game {
     this.me = { x: 0, y: -24, vx: 0, vy: 0, face: 1, dig: null, cd: 0, gt: 0, ground: false }; this.trail = [[0, -24]]; this.load = []; this.lumps = []; this.ids = 0;
     this.store = { iron: 0, cobalt: 0 }; this.got = { iron: 0, cobalt: 0, box: 0 }; this.cut = { iron: 0, cobalt: 0 }; this.lv = {}; for (const k in UP) this.lv[k] = 0;
     this.hp = N.hull[0]; this.wave = 1; this.phase = 'quiet'; this.len = this.left = N.quiet; this.foes = []; this.shots = []; this.due = [];
-    this.go = false; this.gad = {}; this.offer = null; this.bombs = []; this.moles = []; this.boxes = 0;
+    this.edge = o.edge || EDGE; this.go = false; this.gad = {}; this.offer = null; this.bombs = []; this.moles = []; this.boxes = 0;
     this.gun = { a: Math.PI / 2, on: false, seat: false, hit: null, len: 0 }; this.over = null; this.final = false; this.dug = 0; this.bankT = 0; this.stuck = 0; this.near = null;
     this.iron = this.map.g.reduce((s, t) => s + (t.ore === 'iron' ? t.n : 0), 0);
     // 给画矿洞的那一头看的
@@ -139,7 +139,8 @@ class Game {
     // 打起来了，人一进罩子就上炮台；往下推就下来
     if (this.phase === 'fight' && m.y < FLOOR - 6 && !(y > .5)) this.sit(true); else if (i.seat && m.y < FLOOR) this.sit(true);
   }
-  sit(on) { const g = this.gun, m = this.me; if (g.seat === on) return; g.seat = on; g.on = false; m.vx = m.vy = 0; m.dig = null; if (!on) { m.x = 0; m.y = -30 } this.say('seat', { on }) }
+  // drop：打到一半自己跳下来，落到地板的洞口；往上一飞又坐回去
+  sit(on, drop) { const g = this.gun, m = this.me; if (g.seat === on) return; g.seat = on; g.on = false; m.vx = m.vy = 0; m.dig = null; m.x = 0; m.y = on ? -27 : drop ? -9 : -30; this.trail = [[m.x, m.y]]; this.say('seat', { on }) }
   // 敲一下
   knock(t, pow, d = [0, 0]) {
     const x = (t.c - MID) * TS, y = TOP + t.r * TS + TS / 2; if (t.wall) { this.say('wall', { x, y, dx: d[0], dy: d[1] }); return }
@@ -245,8 +246,8 @@ class Game {
   // 宝贝到家：最后一拨
   last() { this.final = true; this.due = []; if (this.phase === 'quiet') this.start(2.6); else { const f = this.foes; this.start(2.6); this.foes = f } }
   spawn(k, side) {
-    const F = FOE[k], f = { id: ++this.ids, type: k, x: side * (EDGE + this.rng() * 20), y: 0, dir: -side, walk: this.rng() * 30, st: 'go', u: 0, t: 0, hurt: 0, hp: F.hp, max: F.hp, side, v: F.v * (.9 + this.rng() * .2), off: this.rng() * 6 - 1 };
-    if (k === 'flyer') { f.y = -150 - this.rng() * 60; f.x = side * (EDGE - 60); this.spot(f); f.rest = 1.2 + this.rng() } this.foes.push(f); this.say('spawn', { f });
+    const F = FOE[k], f = { id: ++this.ids, type: k, x: side * (this.edge + this.rng() * 20), y: 0, dir: -side, walk: this.rng() * 30, st: 'go', u: 0, t: 0, hurt: 0, hp: F.hp, max: F.hp, side, v: F.v * (.9 + this.rng() * .2) * Math.max(.3, (this.edge - 80) / (EDGE - 80)), off: this.rng() * 6 - 1 };
+    if (k === 'flyer') { f.y = -150 - this.rng() * 60; f.x = side * (this.edge + 10); this.spot(f); f.rest = 1.2 + this.rng() } this.foes.push(f); this.say('spawn', { f });
   }
   // 飞的挑一个地方悬着：家的斜上方
   spot(f) { const a = f.side > 0 ? .5 + this.rng() * .85 : Math.PI - .5 - this.rng() * .85, d = 118 + this.rng() * 34; f.tx = Math.cos(a) * d; f.ty = CY - Math.sin(a) * d }
@@ -278,7 +279,7 @@ class Game {
   // ---- 炮 ----
   shoot(i, dt) {
     const g = this.gun, lv = this.lv, full = N.turn[lv.turn] * Math.PI; let fire = !!i.fire, want = 0;
-    if ((i.y || 0) > .6 && i.aim == null || i.seat) { g.out = (g.out || 0) + dt; if (g.out > .18 || i.seat) { g.out = 0; this.sit(false); return } } else g.out = 0;
+    if ((i.y || 0) > .6 && i.aim == null || i.seat) { g.out = (g.out || 0) + dt; if (g.out > .18 || i.seat) { g.out = 0; this.sit(false, true); return } } else g.out = 0;
     // 手指按在哪儿，炮先全速跑过去，快到了才开；拖着手指走就一边烧一边追
     if (i.aim != null) { const d = cl(i.aim, .02, Math.PI - .02) - g.a; fire = Math.abs(d) < (g.on ? .2 : .1); const v = full * (fire ? N.slow[lv.gun] : 1) * dt; g.a += Math.abs(d) <= v ? d : sgn(d) * v }
     else { const x = i.x || 0; if (Math.abs(x) > .15) want = -sgn(x); g.v = (g.v || 0) + (want * full * (fire ? N.slow[lv.gun] : 1) - (g.v || 0)) * (1 - Math.exp(-dt * 18)); g.a = cl(g.a + g.v * dt, .02, Math.PI - .02) }

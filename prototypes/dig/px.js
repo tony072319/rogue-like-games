@@ -128,6 +128,8 @@ class Board {
     s = String(s); if (al) x -= tw(s, z) * al; x = Math.round(x); y = Math.round(y); const q = ol ? Math.max(1, z - 1) : 0;
     for (let k = ol ? 0 : 1; k < 2; k++) { let X = x; for (const ch of s) { if (!GR[ch]) { X += 6 * z; continue } const g = glyph(ch, z, q), sp = k ? g.m : g.e; for (let i = 0; i < sp.length; i += 3) this.row(X - g.p + sp[i + 1], X - g.p + sp[i + 2], y - g.p + sp[i], k ? c : ol, 1); X += g.a } }
   }
+  // 只把画过的换成真颜色，别处透明：人单独一层，浮在地底上面
+  cut(x0, y0, x1, y1) { const { S, A, T, L, out } = this; for (let y = y0; y < y1; y++) for (let i = y * S + x0, e = y * S + x1; i < e; i++) { const t = T[i], a = A[i]; out[i] = t ? FULL[t] : a ? LUT[a * LV + (L[i] >> 2)] : 0 } }
   // 换成真颜色。clear 为真：没画的地方透明，底光当成“盖一层黑”有多黑（界面用）
   end(clear) {
     const { S, W, H, A, T, L, out } = this;

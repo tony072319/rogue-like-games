@@ -5,7 +5,7 @@
 const PX = root.PX || require('./px.js'), { C, BAY, cl } = PX, TS = 24;
 // 固定的骰子：同一个格子每次画出来都一样
 const hash = (x, y, s = 0) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 };
-const sm = u => u * u * (3 - 2 * u);
+const sm = u => u * u * (3 - 2 * u), NZ = new Map();
 // 一团一团的软噪声，q 是一团多大
 const fog = (x, y, q, s = 0) => { const X = Math.floor(x / q), Y = Math.floor(y / q), u = sm(x / q - X), v = sm(y / q - Y), a = hash(X, Y, s), b = hash(X + 1, Y, s), c = hash(X, Y + 1, s), d = hash(X + 1, Y + 1, s); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v };
 
@@ -40,18 +40,22 @@ const oreC = k => ORE[k].map(n => C[n]);
 // ==================== 大底稿 ====================
 // w：{cols, rows, x0, y0, at(c,r)}，at 给出 {solid, hard, ore, layer, wall}；出了边界要当成实心
 class Mine {
-  constructor(w) { this.w = w; this.W = w.cols * TS; this.H = w.rows * TS; this.d = new Uint8Array(this.W * this.H); this.crack = new Map(); this.all() }
+  constructor(w) { this.w = w; this.W = w.cols * TS; this.H = w.rows * TS; this.d = new Uint8Array(this.W * this.H); this.todo = []; this.all() }
   all() { for (let r = 0; r < this.w.rows; r++) for (let c = 0; c < this.w.cols; c++) this.tile(c, r) }
-  // 挖开 (c,r) 以后，周围两格都要重画
-  dirty(c, r) { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (c + i >= 0 && r + j >= 0 && c + i < this.w.cols && r + j < this.w.rows) this.tile(c + i, r + j) }
+  // 挖开 (c,r) 以后，周围两格都要重画：挨着的当场画，外头一圈差别很小，记下来往后几帧慢慢补，免得那一下卡一顿
+  dirty(c, r) { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = c + i, b = r + j; if (a < 0 || b < 0 || a >= this.w.cols || b >= this.w.rows) continue; if (Math.abs(i) < 2 && Math.abs(j) < 2) this.tile(a, b); else { const k = b * this.w.cols + a; if (!this.todo.includes(k)) this.todo.push(k) } } }
+  // 一下子挖开好几格（炸药）：挨着的只画一遍
+  open(l) { const near = new Set(), out = new Set(); for (const [c, r] of l) for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = c + i, b = r + j; if (a >= 0 && b >= 0 && a < this.w.cols && b < this.w.rows) (Math.abs(i) < 2 && Math.abs(j) < 2 ? near : out).add(b * this.w.cols + a) } for (const k of near) this.tile(k % this.w.cols, Math.floor(k / this.w.cols)); for (const k of out) if (!near.has(k) && !this.todo.includes(k)) this.todo.push(k) }
+  work(n) { while (n-- > 0 && this.todo.length) { const k = this.todo.shift(); this.tile(k % this.w.cols, Math.floor(k / this.w.cols)) } }
   tile(c, r) {
     const w = this.w, open = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) open.push(!w.at(c + i, r + j).solid);
     const op = (i, j) => open[(j + 2) * 5 + i + 2], me = w.at(c, r), d = this.d, W = this.W, bx = c * TS, by = r * TS;
     let near = false; for (const o of open) if (o) near = true;
     if (!near) { for (let y = 0; y < TS; y++) d.fill(C.blk, (by + y) * W + bx, (by + y) * W + bx + TS); return }
-    const k = me.layer, H = [C['h' + k + 'd'], C['h' + k], C['h' + k + 'l']], E = C['e' + k], ES = C['e' + k + 's'], RA = [0, C['r' + k + 'a'], C['r' + k + 'b'], C['r' + k + 'c']], t = rocks(k);
+    const k = me.layer, H = [C['h' + k + 'd'], C['h' + k], C['h' + k + 'l']], E = C['e' + k], ES = C['e' + k + 's'], RA = [0, C['r' + k + 'a'], C['r' + k + 'b'], C['r' + k + 'c']], SA = [0, C.s0, C.s1, C.s2], t = rocks(k);
     // 离最近的洞有多远（像素）；在洞里就是负的，负多少＝离石头多远
-    const RD = 6, far = (x, y) => { let m = 99; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (op(i, j)) { const a = Math.max(i * TS - x, x - i * TS - TS, 0), b = Math.max(j * TS - y, y - j * TS - TS, 0), e = a * a + b * b; if (e < m * m) m = Math.sqrt(e) } return m };
+    const RD = 6, hole = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (op(i, j)) hole.push(i * TS, j * TS);
+    const far = (x, y) => { let m = 9801; for (let q = 0; q < hole.length; q += 2) { const a0 = hole[q], b0 = hole[q + 1], a = x < a0 ? a0 - x : x > a0 + TS ? x - a0 - TS : 0, b = y < b0 ? b0 - y : y > b0 + TS ? y - b0 - TS : 0, e = a * a + b * b; if (e < m) m = e } return Math.sqrt(m) };
     const inn = (x, y) => { // 在这一格洞里：离石头多远，四个角磨圆
       const L = !op(-1, 0), R = !op(1, 0), U = !op(0, -1), D = !op(0, 1); let m = 99; if (L) m = Math.min(m, x); if (R) m = Math.min(m, TS - x); if (U) m = Math.min(m, y); if (D) m = Math.min(m, TS - y);
       const co = (cx, cy) => { m = Math.min(m, RD - Math.hypot(x - cx, y - cy)) };
@@ -59,20 +63,23 @@ class Mine {
       const dg = (i, j, cx, cy) => { if (!op(i, j)) m = Math.min(m, Math.hypot(x - cx, y - cy)) }; if (!L && !U) dg(-1, -1, 0, 0); if (!R && !U) dg(1, -1, TS, 0); if (!L && !D) dg(-1, 1, 0, TS); if (!R && !D) dg(1, 1, TS, TS);
       return m;
     };
+    // 这一格每个点的软噪声只跟位置有关：算过一回就存着，下回重画快得多
+    const nk = r * 64 + c; let nz = NZ.get(nk); if (!nz) { nz = new Float32Array(TS * TS * 3); for (let y = 0, q = 0; y < TS; y++) for (let x = 0; x < TS; x++) { nz[q++] = (fog(bx + x, by + y, 5, 3) - .5) * 2.6; nz[q++] = fog(bx + x, by + y, 3, 8) * 1.4; nz[q++] = 2.2 + fog(bx + x, by + y, 7, 7) * 4.5 } NZ.set(nk, nz) }
     const memo = new Map(), rim = (X, Y) => { const q = X * 4096 + Y; let v = memo.get(q); if (v == null) { v = far(X - bx, Y - by); memo.set(q, v) } return v };
     for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-      const X = bx + x, Y = by + y, wob = (fog(X, Y, 5, 3) - .5) * 2.6; let v; // 在洞里为负
+      const X = bx + x, Y = by + y, z = (y * TS + x) * 3, wob = nz[z]; let v; // 在洞里为负
       if (!me.solid) v = -(inn(x + .5, y + .5) + wob * .6); else v = far(x + .5, y + .5) + wob * .4;
       let o;
       if (v <= 0) { // 洞里的底
-        const i = -v, n = fog(X, Y, 13, 5) * .6 + fog(X, Y, 5, 6) * .4, ed = 2.2 + fog(X, Y, 7, 7) * 4.5;
+        const i = -v, n = fog(X, Y, 13, 5) * .6 + fog(X, Y, 5, 6) * .4, ed = nz[z + 2];
         o = i < ed ? H[0] : n > .66 ? H[2] : n < .33 ? H[0] : H[1];
         if (hash(X >> 1, Y >> 1, 9) > .992) o = H[2];
-      } else if (v <= 1.25) o = E; else if (v <= 2.2 + fog(X, Y, 3, 8) * 1.4) o = ES;
+      } else if (v <= 1.25) o = E; else if (v <= 2.2 + nz[z + 1]) o = ES;
       else {
         const q = (Y % Q) * Q + X % Q, g = t.tone[q], cxx = X + t.cx[q], cyy = Y + t.cy[q], rd = rim(cxx, cyy), keep = 7 + hash(cxx, cyy, 21) * 14;
-        o = C.blk; if (rd < keep && g) o = RA[Math.max(1, rd > 12 ? g - 2 : rd > 7 ? g - 1 : g)]; else if (v < 5) o = C.ink;
-        if (me.hard && me.solid && g) o = [0, C.s0, C.s1, C.s2][rd > 14 ? Math.max(1, g - 1) : g];
+        const hd = me.solid ? me.hard : 1, few = hd === 0 && hash(cxx, cyy, 22) < .46; o = C.blk;
+        if (few) { if (v < 5) o = C.ink; else if (rd < 15 && hash(X, Y, 23) > .965) o = RA[2] }
+        else if (rd < keep + (hd > 1 ? 5 : 0) && g) { const q = Math.max(1, rd > 13 ? g - 2 : rd > 8 ? g - 1 : g); o = hd > 1 ? SA[hd > 2 && q > 1 && (X + Y * 2) % 7 < 2 ? 1 : q] : RA[q] } else if (v < 5) o = C.ink;
       }
       d[Y * W + X] = o;
     }

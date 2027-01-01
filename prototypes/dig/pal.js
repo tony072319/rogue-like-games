@@ -56,5 +56,5 @@ const P = {
   va: '#b8502c', vb: '#f48c3c', vc: '#ffc864', vd: '#fff0b8', ve: '#d83c48', vf: '#ff7c74', vg: '#4cb888', vh: '#a4f0b8',
   wht: '#ffffff',
 };
-if (typeof module !== 'undefined') module.exports = P; root.PALDEF = P;
+if (typeof module !== 'undefined') module.exports = P; root.PALDEF = P; if (root.PX) root.PX.colors(P);
 })(typeof window !== 'undefined' ? window : globalThis);

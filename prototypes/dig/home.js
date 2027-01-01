@@ -187,10 +187,10 @@ function back(B, ox, oy, s) {
   // 吊灯跟着晃
   const la = Math.sin(t * 1.1) * .03 + sw, lx = -20 + Math.sin(la) * 17, ly = CY - R + 9 + Math.cos(la) * 13; B.line(X(-20), Y(CY - R + 7), X(lx), Y(ly), C.ga); B.spr(ART.lamp, X(lx), Y(ly), { a: -la }); s.lx = lx; s.ly = ly + 7;
   const ba = s.alarm ? Math.sin(t * 26) * .5 : 0; B.spr(ART.bell, X(20 + ba * 4), Y(CY - R + 10), { a: ba });
-  // 地窖里：左边三个箱子放矿，右边工作台
+  // 地窖里：左边两个箱子放矿，架子上搁挖来的宝贝，右边工作台
   B.spr(ART.bench, X(33), Y(CELL - 4));
-  const bins = [['iron', -43], ['water', -25]], st = s.store || {}; for (const [k, x] of bins) { pile(B, k, st[k] || 0, X(x), Y(CELL - 8)); B.spr(ART.crate, X(x), Y(CELL - 3)) }
-  pile(B, 'cobalt', st.cobalt || 0, X(-34), Y(CELL - 23)); B.rect(X(-44), Y(CELL - 21), 21, 2, C.lc); B.rect(X(-44), Y(CELL - 19), 21, 1, C.la);
+  const bins = [['iron', -43], ['cobalt', -25]], st = s.store || {}; for (const [k, x] of bins) { pile(B, k, st[k] || 0, X(x), Y(CELL - 8)); B.spr(ART.crate, X(x), Y(CELL - 3)) }
+  (s.shelf || []).forEach((q, i) => { const x = i % 2 ? 34 : -34; if (i) { B.rect(X(23), Y(CELL - 21), 22, 2, C.lc); B.rect(X(23), Y(CELL - 19), 22, 1, C.la) } B.spr(q, X(x), Y(CELL - 32)) }); B.rect(X(-44), Y(CELL - 21), 21, 2, C.lc); B.rect(X(-44), Y(CELL - 19), 21, 1, C.la);
 }
 // 一堆矿：数目摆在眼前，越攒越高
 function pile(B, kind, n, x, y) { const K = M.oreC(kind), m = Math.min(n, 15); let i = 0; for (let row = 0; row < 5 && i < m; row++) for (let c = 0; c < 5 - row && i < m; c++, i++) { const px = x - (4 - row) * 1.5 + c * 3 - .5, py = y - row * 3; B.rect(px - 1, py - 1, 3, 3, K[1]); B.px(px - 1, py - 1, K[2]); B.px(px, py - 1, K[2]); B.px(px + 1, py + 1, K[0]); if ((i & 3) === 1) B.px(px - 1, py - 1, K[3]) } }
