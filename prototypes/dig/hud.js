@@ -19,6 +19,8 @@ const what = (G, id) => {
 // 小图放大几倍，给大卡片用
 const bigs = new WeakMap(), big = (s, z) => { let m = bigs.get(s); if (!m) bigs.set(s, m = {}); return m[z] || (m[z] = make(s.w * z, s.h * z, p => { for (let y = 0; y < s.h * z; y++) for (let x = 0; x < s.w * z; x++) { const c = s.d[(y / z | 0) * s.w + (x / z | 0)]; if (c) p(x, y, c) } })) };
 
+// 眼下按不了的：图还认得出来，只是发暗
+const DIM = Array.from(PX.FULL, v => { const l = (v & 255) * .3 + (v >> 8 & 255) * .59 + (v >> 16 & 255) * .11; return l < 40 ? C.ua : l < 110 ? C.ud : l < 190 ? C.ue : C.uf });
 class Hud {
   constructor() { this.B = null; this.hot = []; this.z = 3; this.seen = { iron: 0, cobalt: 0 }; this.pop = { iron: 0, cobalt: 0 }; this.hpv = null; this.hpt = 0 }
   // dw、dh 是屏幕有多少个真像素
@@ -33,7 +35,7 @@ class Hud {
   // 圆按钮
   round(id, name, x, y, r, o = {}) {
     const B = this.B, on = o.down, off = o.off; B.disc(x, y + 1, r + 1, C.ua, 1); B.disc(x, y, r, off ? C.uc : on ? C.vd : o.hot ? C.vc : C.va, 1); B.disc(x, y, r - 1.6, off ? C.ub : on ? C.vb : C.uc, 1); if (!off && !on) B.ring(x, y - .5, r - 3.4, 1, C.ud, 1);
-    this.ico(name, x, y + (on ? 1 : 0), off ? { mono: C.ue } : {}); if (o.cd) { for (let a = 0; a < 48; a++) if (a / 48 > o.cd) { const q = a / 48 * 6.283 - 1.571; B.px(x + Math.cos(q) * (r - 1), y + Math.sin(q) * (r - 1), C.vc, 1) } }
+    this.ico(name, x, y + (on ? 1 : 0), off ? { map: DIM } : {}); if (o.cd) { for (let a = 0; a < 48; a++) if (a / 48 > o.cd) { const q = a / 48 * 6.283 - 1.571; B.px(x + Math.cos(q) * (r - 1), y + Math.sin(q) * (r - 1), C.vc, 1) } }
     if (o.label) this.text(o.label, x, y + r + 1, off ? C.ue : C.ug, .5); this.hot.push({ id, x, y, r: r + 5 });
   }
   // 长方按钮
@@ -60,14 +62,14 @@ class Hud {
     }
     // 怪：没买钟，只有一只闭着的眼；买了，看得见还有多久
     const mid = Math.round(W / 2), fight = G.phase === 'fight', left = G.foes.length + G.due.length; let yy = 7;
-    if (G.go || fight) {
+    if ((G.go || fight) && !G.over) {
       const near = !fight && G.lv.meter && G.left < 10, w = 84, x = mid - w / 2 + 8, lit = fight ? Math.sin(t * 9) > -.3 : near && Math.sin(t * 12) > 0;
       if (fight) { const s = G.final ? `最后一拨 ${left}` : `还有 ${left} 只`; this.ico('eye', mid - tw(s) / 2 - 2, yy + 7, lit ? {} : { mono: C.ve }); this.text(s, mid + 7, yy, C.vc, .5) }
       else if (G.lv.meter) { this.ico('eye', x - 10, yy + 7, lit || near ? {} : { mono: C.uf }); this.bar(x, yy + 5, w, 4, 1 - G.left / G.len, near ? C.ve : C.ue, near ? C.vf : C.uf) } else this.ico('eye', mid, yy + 7, { mono: C.ue });
       yy += 17;
     }
     if (this.hpv == null) this.hpv = G.hp; if (G.hp < this.hpv) this.hpt = .5; this.hpv += (G.hp - this.hpv) * Math.min(1, dt * 7); this.hpt = Math.max(0, this.hpt - dt);
-    if (fight || G.hp < G.maxHp) { const u = G.hp / G.maxHp, w = 84, x = mid - w / 2 + 8, sh = this.hpt > 0 ? Math.round(Math.sin(t * 60) * 1.4) : 0, low = u < .3; this.ico('heart', x - 10 + sh, yy + 6, low && Math.sin(t * 10) > 0 ? { mono: C.vd } : {}); this.bar(x + sh, yy + 4, w, 4, this.hpv / G.maxHp, C.vd, C.vd); const n = Math.round(w * cl(u, 0, 1)); B.rect(x + sh, yy + 4, n, 4, low ? C.ve : C.vg, 1); B.rect(x + sh, yy + 4, n, 1, low ? C.vf : C.vh, 1) }
+    if ((fight || G.hp < G.maxHp) && !G.over) { const u = G.hp / G.maxHp, w = 84, x = mid - w / 2 + 8, sh = this.hpt > 0 ? Math.round(Math.sin(t * 60) * 1.4) : 0, low = u < .3; this.ico('heart', x - 10 + sh, yy + 6, low && Math.sin(t * 10) > 0 ? { mono: C.vd } : {}); this.bar(x + sh, yy + 4, w, 4, this.hpv / G.maxHp, C.vd, C.vd); const n = Math.round(w * cl(u, 0, 1)); B.rect(x + sh, yy + 4, n, 4, low ? C.ve : C.vg, 1); B.rect(x + sh, yy + 4, n, 1, low ? C.vf : C.vh, 1) }
     if (st.mode === 'play') { const x = W - 13; B.rect(x - 8, 5, 17, 19, C.ua, 1); B.rect(x - 9, 6, 19, 17, C.ua, 1); this.ico('pause', x, 14, { mono: st.down('pause') ? C.vc : C.uh }); this.hot.push({ id: 'pause', x: W - 28, y: 0, w: 28, h: 30 }); if (!st.far) this.depth(st) }
   }
   // 右边一条：现在多深，宝贝在最底下
@@ -87,14 +89,15 @@ class Hud {
   // ---- 玩的时候能按的 ----
   keys(st) {
     const B = this.B, { G, touch } = st, { W, H, t } = this, home = G.me.y < TOP - 6, seat = G.gun.seat, rich = this.rich(G), D = id => st.down(id);
+    if (G.over) return;
     // 看不见的怪从哪边来
     for (const f of st.off || []) { const on = Math.sin(t * 10 + f.y) > -.4, x = f.x < 0 ? 5 : W - 6, y = cl(f.y, 60, H - 60), d = f.x < 0 ? 1 : -1; if (on) for (let i = 0; i < 6; i++) B.rect(x + (d > 0 ? i : -i), y - i, 1, i * 2 + 1, C.vf, 1) }
     if (st.stick) { const s = st.stick; B.ring(s.x, s.y, 25, 1.5, C.ue, 1); B.dith(s.x - 7, s.y - 7, 14, 14, C.ue, .25, 1); B.disc(s.x + s.dx * 25, s.y + s.dy * 25, 10, C.ua, 1); B.disc(s.x + s.dx * 25, s.y + s.dy * 25, 9, C.uf, 1); B.disc(s.x + s.dx * 25, s.y + s.dy * 25 - 1, 7, C.ug, 1) }
     else if (st.demo && touch) { const u = (t % 1.9) / 1.9, k = cl((u - .18) * 3.4, 0, 1), x = W * .32, y = H * .7, e = k * k * (3 - 2 * k); B.ring(x, y, 25, 1.5, C.ue, 1); if (u < .9) { B.disc(x, y + e * 22, 10, C.ua, 1); B.disc(x, y + e * 22, 9, C.uf, 1); B.disc(x, y + e * 22 - 1, 7, C.ug, 1) } for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) B.rect(x - 4 + i, y + 34 + j * 6 + i, 8 - i * 2, 1, j === (t * 4 | 0) % 2 ? C.vc : C.ue, 1) }
     if (touch) {
-      if (seat) this.round('down', 'down', W / 2, H - 30, 17, { down: D('down'), label: '' });
-      else if (home) { if (G.go) this.round('shop', 'up', W - 38, H - 50, 23, { down: D('shop'), hot: rich && Math.sin(t * 6) > 0, label: '升级' }) }
-      if (!seat && (!home || G.load.length)) { this.round('grab', 'hand', W - 38, H - 62, 24, { down: D('grab'), off: !G.near, hot: G.near && Math.sin(t * 7) > 0, label: '捡' }); if (G.load.length) this.round('drop', 'drop', W - 89, H - 42, 17, { down: D('drop'), label: '放' }) }
+      if (seat) this.round('down', 'climb', W / 2, H - 30, 20, { down: D('down'), label: '' });
+      else if (home) { if (G.go) this.round('shop', 'build', W - 38, H - 50, 23, { down: D('shop'), hot: rich && Math.sin(t * 6) > 0, label: '升级' }) }
+      if (!seat && (!home || G.load.length)) { this.round('grab', 'grab', W - 38, H - 62, 24, { down: D('grab'), off: !G.near, hot: G.near && Math.sin(t * 7) > 0, label: '捡' }); if (G.load.length) this.round('drop', 'release', W - 89, H - 42, 18, { down: D('drop'), label: '放' }) }
       let i = 0; for (const k in G.gad) { if (k === 'lift' || seat) continue; const g = G.gad[k], ok = G.ready(k); if (k !== 'tele' && home) continue; if (k === 'tele' && home && !ok) continue; this.round('gad:' + k, k, W - 32 - i * 46, H - 124, 18, { down: D('gad:' + k), off: !ok, cd: g.cd ? 1 - g.cd / { bomb: N.boomGap, mole: N.moleGap, tele: N.teleGap }[k] : 0 }); i++ }
     } else {
       // 电脑上：只写现在按得动的键

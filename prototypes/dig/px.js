@@ -77,8 +77,8 @@ const wrap = (s, w, z = 1) => {
 // mw、mh 是最大多大；W、H 是眼下用多大，可以随时改小（拉近、拉远用），每行之间隔 mw
 class Board {
   constructor(mw, mh) {
-    this.S = mw; this.M = mh; this.W = mw; this.H = mh;
-    this.A = new Uint8Array(mw * mh); this.T = new Uint8Array(mw * mh); this.L = new Uint8Array(mw * mh);
+    mw = mw + 3 & ~3; this.S = mw; this.M = mh; this.W = mw; this.H = mh;
+    this.A = new Uint8Array(mw * mh); this.T = new Uint8Array(mw * mh); this.L = new Uint8Array(mw * mh); this.T4 = new Uint32Array(this.T.buffer);
     this.buf = new Uint8ClampedArray(mw * mh * 4); this.out = new Uint32Array(this.buf.buffer); this.G = [];
   }
   size(w, h) { this.W = Math.min(w, this.S); this.H = Math.min(h, this.M) }
@@ -113,9 +113,10 @@ class Board {
     for (let j = Math.max(0, -Y); j < h && Y + j < this.H; j++) { const b = (Y + j) * S + X; for (let i = Math.max(0, -X); i < w && X + i < this.W; i++) { const e = d[j * w + (fl ? w - 1 - i : i)]; if (!e) continue; if (me && BAY[((Y + j) & 3) * 4 + ((X + i) & 3)] < me) continue; P[b + i] = m || (map ? map[e] || e : e); if (!o.top) this.T[b + i] = 0 } }
   }
   // 从一张大底稿上剪一块过来：src 宽 sw，从 (sx,sy) 开始铺满整块画布。底稿里的 0 是空的：over 为真就留着下面的
-  copy(src, sw, sh, sx, sy, over, y0 = 0, y1 = this.H) {
+  // kind：每一行是空的(0)、有空有实(1)、全实(2)，见 rows()。有它就只在该挑的行里挑
+  copy(src, sw, sh, sx, sy, over, y0 = 0, y1 = this.H, kind) {
     sx |= 0; sy |= 0; const a = Math.max(0, -sx), b = Math.min(this.W, sw - sx), S = this.S, A = this.A; if (b <= a) return;
-    for (let y = Math.max(y0, -sy); y < y1 && y + sy < sh; y++) { const p = (y + sy) * sw + sx, q = y * S; if (!over) A.set(src.subarray(p + a, p + b), q + a); else for (let x = a; x < b; x++) { const e = src[p + x]; if (e) A[q + x] = e } }
+    for (let y = Math.max(y0, -sy); y < y1 && y + sy < sh; y++) { const p = (y + sy) * sw + sx, q = y * S; const k = over ? kind ? kind[y + sy] : 1 : 2; if (!k) continue; if (k === 2) A.set(src.subarray(p + a, p + b), q + a); else for (let x = a; x < b; x++) { const e = src[p + x]; if (e) A[q + x] = e } }
   }
   // 灯：往底光上加。k 越大越集中在中间
   light(x, y, r, v, k = 1) {
@@ -132,15 +133,20 @@ class Board {
   cut(x0, y0, x1, y1) { const { S, A, T, L, out } = this; for (let y = y0; y < y1; y++) for (let i = y * S + x0, e = y * S + x1; i < e; i++) { const t = T[i], a = A[i]; out[i] = t ? FULL[t] : a ? LUT[a * LV + (L[i] >> 2)] : 0 } }
   // 换成真颜色。clear 为真：没画的地方透明，底光当成“盖一层黑”有多黑（界面用）
   end(clear) {
-    const { S, W, H, A, T, L, out } = this;
+    const { S, W, H, A, T, T4, L, out } = this;
     if (clear) for (let y = 0; y < H; y++) for (let i = y * S, e = i + W; i < e; i++) { const t = T[i]; out[i] = t ? FULL[t] : L[i] ? (L[i] << 24) >>> 0 : 0 }
-    else for (let y = 0; y < H; y++) for (let i = y * S, e = i + W; i < e; i++) { const t = T[i]; out[i] = t ? FULL[t] : LUT[A[i] * LV + (L[i] >> 2)] }
+    else for (let y = 0; y < H; y++) for (let i = y * S, e = i + W; i < e; i += 4) {
+      if (T4[i >> 2] === 0) { out[i] = LUT[A[i] * LV + (L[i] >> 2)]; out[i + 1] = LUT[A[i + 1] * LV + (L[i + 1] >> 2)]; out[i + 2] = LUT[A[i + 2] * LV + (L[i + 2] >> 2)]; out[i + 3] = LUT[A[i + 3] * LV + (L[i + 3] >> 2)] } // 四个一组，大多数地方没有发亮的东西
+      else for (let j = i; j < i + 4; j++) { const t = T[j]; out[j] = t ? FULL[t] : LUT[A[j] * LV + (L[j] >> 2)] }
+    }
     const b = this.buf; for (let g = 0; g < this.G.length; g += 5) {
       const x = this.G[g], y = this.G[g + 1], r = this.G[g + 2], c = this.G[g + 3], k = this.G[g + 4], r2 = r * r, X0 = Math.max(0, Math.ceil(x - r)), X1 = Math.min(W - 1, Math.floor(x + r)), Y0 = Math.max(0, Math.ceil(y - r)), Y1 = Math.min(H - 1, Math.floor(y + r));
       for (let j = Y0; j <= Y1; j++) { const q = (j - y) * (j - y); for (let i = X0, p = (j * S + X0) * 4; i <= X1; i++, p += 4) { let f = 1 - ((i - x) * (i - x) + q) / r2; if (f <= 0) continue; f = f * f * k; b[p] += c[0] * f; b[p + 1] += c[1] * f; b[p + 2] += c[2] * f } }
     }
   }
 }
-const PX = { C, NAMES, BAY, FULL, DARK, LUT, LV, colors, sprite, make, up2, turn, font, tw, wrap, Board, cl, pack, hex };
+// 一张大底稿里，每一行是空的、有空有实，还是全实
+const rows = (d, w, h) => { const k = new Uint8Array(h); for (let y = 0; y < h; y++) { let n = 0; for (let i = y * w, e = i + w; i < e; i++) if (d[i]) n++; k[y] = n === 0 ? 0 : n === w ? 2 : 1 } return k };
+const PX = { rows, C, NAMES, BAY, FULL, DARK, LUT, LV, colors, sprite, make, up2, turn, font, tw, wrap, Board, cl, pack, hex };
 if (typeof module !== 'undefined') module.exports = PX; root.PX = PX;
 })(typeof window !== 'undefined' ? window : globalThis);

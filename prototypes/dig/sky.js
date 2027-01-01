@@ -89,11 +89,12 @@ function build() {
     for (let i = 0; i < 26; i++) { const x = hash(i, 1, 95) * SW; if (Math.abs(x - SX) < 78) continue; const y = SY + ground(Math.round(x) - SX), r = 2 + hash(i, 2, 95) * 4; B.disc(x, y + 1, r, C.n1, 0, .7); B.disc(x - 1, y, r * .7, C.n2, 0, .6) }
   });
   const stars = []; for (let i = 0; i < 90; i++) stars.push([hash(i, 1, 96) * SW | 0, 20 + hash(i, 2, 96) ** 1.4 * 420 | 0, hash(i, 3, 96), hash(i, 4, 96) < .12]);
-  return LAY = { sky, far, mid, near, gnd, stars };
+  const k = [far, mid, near, gnd].map(d => PX.rows(d, SW, SH)); let full = SH; while (full > 0 && k[3][full - 1] === 2) full--; // 从这一行往下，全被脚下的土盖住了
+  return LAY = { sky, far, mid, near, gnd, stars, k, full };
 }
 // 画到画布上。ox、oy：画布左上角在世界里的哪一点。t 秒。远处的层以画面正中为准，镜头偏多少，它只跟一点点
 function draw(B, ox, oy, t) {
-  const L = build(), { S, W, H, A } = B, cx = ox + W / 2, dip = Math.max(0, oy + H / 2 + 60), horizon = Math.min(H, Math.ceil(-oy + 20));
+  const L = build(), { S, W, H, A } = B, cx = ox + W / 2, dip = Math.max(0, oy + H / 2 + 60), horizon = Math.min(H, Math.ceil(-oy + 20), L.full - Math.round(oy) - SY);
   const lx = k => Math.round(cx * k - W / 2) + SX, ly = k => Math.round(oy - dip * (1 - k)) + SY; // 这一层从底稿的哪儿开始剪
   if (horizon > 0) {
     // 天几乎不跟着镜头走；每一行慢慢往一边飘，高处快一点
@@ -104,8 +105,8 @@ function draw(B, ox, oy, t) {
     // 几条云从太阳前面过去
     for (let i = 0; i < 5; i++) { const y = sy - 20 + i * 11, w = 22 + 16 * Math.sin(i * 2.3 + t * .05), x = sx + 20 * Math.sin(i * 1.9 + t * .07); for (let j = 0; j < 3 - (i & 1); j++) B.row(Math.round(x - w + j * 7), Math.round(x + w * .9 - j * 9), Math.round(y + j), i < 2 ? C.t7 : C.t6) }
   }
-  const put = (d, k, kx, y1) => B.copy(d, SW, SH, lx(kx), ly(k), true, 0, Math.min(H, y1));
-  put(L.far, .95, .15, horizon); put(L.mid, .97, .3, horizon); put(L.near, .985, .62, horizon + 4); put(L.gnd, 1, 1, H);
+  const put = (i, d, k, kx, y1) => B.copy(d, SW, SH, lx(kx), ly(k), true, 0, Math.min(H, y1), L.k[i]);
+  put(0, L.far, .95, .15, horizon); put(1, L.mid, .97, .3, horizon); put(2, L.near, .985, .62, horizon); put(3, L.gnd, 1, 1, H);
 }
 const API = { draw, build, ground, SUN, tree, layer };
 if (typeof module !== 'undefined') module.exports = API; root.SKY = API;
